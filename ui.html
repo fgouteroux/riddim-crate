@@ -1,0 +1,2010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RiddimCrate</title>
+<!-- same drawing as icon.ico -->
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Crect x='8' y='8' width='240' height='240' rx='52' fill='%23f08a24'/%3E%3Ccircle cx='128' cy='108' r='80' fill='%2317181a'/%3E%3Cg fill='none' stroke='%2344484f' stroke-width='4'%3E%3Ccircle cx='128' cy='108' r='61'/%3E%3Ccircle cx='128' cy='108' r='44'/%3E%3C/g%3E%3Cg fill='%23fff1dc'%3E%3Ccircle cx='128' cy='108' r='27'/%3E%3Crect x='40' y='144' width='176' height='32' rx='7'/%3E%3Crect x='40' y='184' width='176' height='32' rx='7'/%3E%3Crect x='40' y='132' width='20' height='88' rx='7'/%3E%3Crect x='196' y='132' width='20' height='88' rx='7'/%3E%3C/g%3E%3Ccircle cx='128' cy='108' r='6' fill='%2317181a'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #141517; --panel: #1c1e21; --line: #303338; --text: #eceded; --muted: #a0a4aa;
+  --accent: #f08a24; --accent-ink: #1b1002; --blue: #6db3f2; --green: #6fce8d; --red: #ff8278;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100vh; display: flex; background: var(--bg); color: var(--text);
+  font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+.page { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+aside { width: 186px; flex: none; display: flex; flex-direction: column; gap: 14px; padding: 16px 10px 14px; background: var(--panel); border-right: 1px solid var(--line); overflow: auto; }
+aside h1 { padding: 0 10px; }
+header { padding: 14px 20px 6px; display: grid; gap: 10px; }
+footer { padding: 12px 20px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
+footer.idle { display: none; }
+h1 { margin: 0; font-size: 17px; font-weight: 600; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.grow { flex: 1; min-width: 180px; }
+.right { margin-left: auto; }
+.muted { color: var(--muted); }
+input[type=text] { width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--text); font: inherit; }
+button { padding: 8px 14px; border-radius: 6px; border: 1px solid var(--line); background: #2a2d32;
+  color: var(--text); font: inherit; cursor: pointer; }
+button:hover:not(:disabled) { background: #363a40; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+button.primary:hover:not(:disabled) { background: #ffa04a; }
+button:disabled { opacity: .45; cursor: default; }
+button.link { padding: 4px 6px; border: 0; background: none; color: var(--muted); }
+button.link:hover { color: var(--text); background: none; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+label.option { display: flex; align-items: center; gap: 8px; }
+label.field { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+#serato::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%;
+  background: var(--muted); }
+#serato.closed::before { background: var(--green); }
+#serato.open::before { background: var(--red); }
+main { flex: 1; overflow: auto; padding: 8px 12px; }
+#tree { list-style: none; margin: 0; padding: 0; }
+#tree li { display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 5px; min-height: 30px; }
+#tree li:hover { background: var(--panel); }
+.toggle { width: 22px; padding: 0; border: 0; background: none; color: var(--muted); flex: none; }
+.slot { width: 16px; flex: none; display: flex; }
+.name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.idle .name { color: var(--muted); }
+.count { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.state { width: 92px; text-align: right; white-space: nowrap; color: var(--muted); }
+.state.new { color: var(--blue); }
+.state.update { color: var(--accent); }
+.state.unreadable { color: var(--red); }
+.message { text-align: center; color: var(--muted); padding: 60px 20px; }
+.notice { padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); overflow-wrap: anywhere; }
+.notice.error { border-color: var(--red); }
+.notice.done { border-color: var(--green); }
+.notice p { margin: 0 0 4px; }
+select { padding: 7px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
+nav { flex: 1; display: flex; flex-direction: column; gap: 1px; }
+nav span { padding: 12px 10px 3px; color: var(--muted); font-size: 12px; }
+nav button { padding: 6px 10px; border: 0; background: none; text-align: left; }
+nav .low { margin-top: auto; }
+#serato { padding: 0 10px; color: var(--muted); font-size: 13px; }
+details.more > summary { width: fit-content; color: var(--muted); }
+details.more > summary:hover { color: var(--text); }
+details.more[open] > summary { margin-bottom: 8px; }
+@media (max-width: 940px) {
+  body { flex-direction: column; }
+  aside { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
+  nav { order: 1; flex: 0 0 100%; flex-direction: row; flex-wrap: wrap; } nav span { display: none; } nav .low { margin: 0; }
+}
+.group { margin: 0 8px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.group .list li { padding: 2px 0; min-height: 0; }
+.group .list li.copy { padding: 3px 0; }
+.copy .facts { color: var(--muted); font-size: 13px; }
+.group .quiet { opacity: 0; }
+.group:hover .quiet, .group:focus-within .quiet { opacity: 1; }
+.mini aside, .mini header, .mini .full, .mini #liveNext .head, .mini #liveNext .count { display: none; }
+#miniBar { display: none; position: sticky; top: -4px; z-index: 1; align-items: center; gap: 8px; padding: 2px 4px 4px; background: var(--bg); }
+.mini #miniBar { display: flex; }
+.mini main { padding: 4px 6px; }
+.mini footer { padding: 6px 8px; }
+.mini .notice { padding: 6px 8px; }
+.mini #message { padding: 20px 10px; }
+.mini #liveDecks { margin: 2px 4px 6px !important; gap: 6px; flex-wrap: nowrap; }
+.mini .deck { flex: 1 1 0; padding: 4px 8px; font-size: 12px; }
+.mini .deck strong { font-size: 13px; }
+.mini #liveNext li { padding: 1px 6px; min-height: 0; }
+.mini #liveNext .song { display: grid; grid-template-columns: 34px 32px minmax(0, 1fr) auto; column-gap: 6px; row-gap: 0; line-height: 1.3; }
+.mini #liveNext .bpm, .mini #liveNext .key { width: auto; grid-row: 1 / 3; }
+.mini #liveNext .name { min-width: 0; grid-column: 3; grid-row: 1; font-size: 14px; }
+.mini #liveNext .artist { width: auto; grid-column: 3; grid-row: 2; font-size: 12px; color: var(--muted); }
+.mini #liveNext .badge { grid-column: 4; grid-row: 1 / 3; font-size: 11px; }
+@media (hover: none) { .group .quiet { opacity: 1; } }
+.total { font-size: 18px; font-weight: 600; }
+.differs { color: var(--accent); font-weight: 600; }
+.play { width: 34px; height: 30px; padding: 0; flex: none; }
+.play.on { border-color: var(--accent); color: var(--accent); }
+#player audio { height: 36px; flex: 1; min-width: 260px; }
+.path { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
+nav button[aria-pressed=true] { background: var(--bg); box-shadow: inset 3px 0 var(--accent); }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 5px; min-height: 34px; }
+.list li:hover { background: var(--panel); }
+.list button.song { display: flex; gap: 10px; align-items: center; flex: 1; min-width: 0; padding: 4px 0; border: 0; background: none; text-align: left; }
+.list label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.bpm { width: 64px; text-align: right; font-variant-numeric: tabular-nums; flex: none; }
+.key { width: 40px; text-align: center; flex: none; color: var(--muted); }
+.artist { width: clamp(100px, 18vw, 300px); flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.list li.head, .list li.head:hover { min-height: 0; padding-bottom: 0; background: none; color: var(--muted); font-size: 12px; }
+.key.good { color: var(--green); }
+.titled { display: flex; align-items: center; gap: 8px; }
+.titled > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.version { flex: none; padding: 0 6px; border: 1px solid; border-radius: 4px; color: var(--accent); font-size: 11px; line-height: 16px; }
+.name.titled { min-width: 130px; }
+span.link { min-width: 0; flex-shrink: 5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.deck { flex: 1 1 260px; min-width: 0; padding: 10px 14px; text-align: left; }
+.deck[aria-pressed=true] { border-color: var(--accent); }
+.deck strong { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#liveNext li:not(.head) .name { font-size: 15px; }
+.versions { margin-top: 8px; gap: 4px 14px; }
+.version.clean { color: var(--green); }
+.version.raw { color: var(--red); }
+.version.same { color: var(--muted); }
+.badge { color: var(--accent); white-space: nowrap; }
+section h2 { margin: 18px 8px 4px; font-size: 15px; font-weight: 600; }
+section p { margin: 0 8px 10px; }
+section .row { margin: 0 8px 6px; }
+summary { cursor: pointer; }
+.pick { margin: 8px 0; }
+.where { margin: 8px 12px; gap: 4px; }
+.here { background: var(--panel); box-shadow: inset 3px 0 var(--accent); }
+.in { flex: 0 1 auto; max-width: 35%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick summary { font-weight: 600; }
+.folded { max-height: 300px; overflow: auto; }
+progress { width: 260px; accent-color: var(--accent); }
+</style>
+</head>
+<body>
+<aside>
+  <h1>RiddimCrate</h1>
+  <nav aria-label="Tools">
+    <span>Crates</span>
+    <button type="button" data-tab="import" aria-pressed="true">Import folders</button>
+    <button type="button" data-tab="auto" aria-pressed="false">Automatic crates</button>
+    <span>Mix</span>
+    <button type="button" data-tab="live" aria-pressed="false">Live now</button>
+    <button type="button" data-tab="match" aria-pressed="false">Find matches</button>
+    <button type="button" data-tab="set" aria-pressed="false">Build a set</button>
+    <span>Clean up</span>
+    <button type="button" data-tab="dup" aria-pressed="false">Duplicates</button>
+    <button type="button" data-tab="bad" aria-pressed="false">Problems</button>
+    <span>Export</span>
+    <button type="button" data-tab="copy" aria-pressed="false">Clean copy</button>
+    <button type="button" data-tab="rb" aria-pressed="false">Rekordbox</button>
+    <button type="button" data-tab="restore" aria-pressed="false" class="low">Restore</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
+  </nav>
+  <div id="serato" role="status">Checking Serato…</div>
+</aside>
+
+<div class="page">
+<header>
+  <form id="folder" class="row">
+    <input id="source" class="grow" type="text" style="width:auto" aria-label="Music folder" placeholder="Music folder" spellcheck="false">
+    <button id="pick" type="button">Choose folder…</button>
+  </form>
+  <details class="more" data-view="import"><summary>Options</summary>
+  <div class="row">
+    <label class="field grow">Main crate <input id="name" type="text" placeholder="Same as the folder" spellcheck="false"></label>
+    <label class="option"><input id="update" type="checkbox" checked> Update existing crates</label>
+    <label class="option" title="A crate that you moved or renamed in Serato is recognized by its tracks, and updated where it is"><input id="follow" type="checkbox" checked> Recognize moved crates</label>
+  </div>
+  <p class="muted" style="margin:8px 0 0">An unchecked subfolder gets no crate of its own, but its tracks stay in the crate above it.</p>
+  </details>
+  <form id="find" class="row" data-view="match" hidden>
+    <input id="query" class="grow" type="text" style="width:auto" aria-label="Search a track" placeholder="Search a title, an artist, a riddim or a folder" spellcheck="false">
+    <button type="submit">Search</button>
+  </form>
+  <form id="setFind" class="row" data-view="set" hidden>
+    <input id="setQuery" class="grow" type="text" style="width:auto" aria-label="Search the first track" placeholder="Search a title, an artist, a riddim or a folder" spellcheck="false">
+    <button type="submit">Search</button>
+  </form>
+  <div id="test" class="muted" hidden></div>
+</header>
+
+<main>
+  <div id="message" class="message">Choose a music folder to see the crates it would create.</div>
+  <ul id="tree" data-view="import"></ul>
+  <div id="matchView" data-view="match" hidden>
+    <div id="chosen" class="notice" hidden>
+      <div class="row"><strong id="chosenName" class="grow"></strong><button id="back" type="button">Choose another track</button></div>
+      <div class="row" style="margin-top:8px">
+        <label class="option">Tempo within <select id="gap"><option value="1">1 BPM</option><option value="2">2 BPM</option><option value="3" selected>3 BPM</option><option value="5">5 BPM</option></select></label>
+        <label class="option">Lyrics <select id="words"><option value="" selected>all</option><option value="clean">Clean only</option><option value="notraw">all but Raw / Dirty</option><option value="raw">Raw / Dirty only</option></select></label>
+        <label class="option"><input id="goodKey" type="checkbox"> Compatible keys only</label>
+        <label class="option"><input id="sameRiddim" type="checkbox"> Same riddim only</label>
+      </div>
+      <details class="more" style="margin-top:10px"><summary>Versions</summary><div id="versions" class="row versions"></div></details>
+    </div>
+    <details id="matchPick" class="notice pick" open hidden></details>
+    <ul id="songs" class="list"></ul>
+  </div>
+  <div id="liveView" data-view="live" hidden>
+    <div id="miniBar"><span id="miniTitle" class="name muted"></span><button id="miniOff" class="link" type="button">Enlarge</button></div>
+    <div id="liveBox" hidden>
+      <div id="liveDecks" class="row" style="margin:4px 8px 12px"></div>
+      <div class="row full" style="margin:0 8px">
+        <button id="miniOn" type="button" title="RiddimCrate becomes a small window that stays above Serato">Small window</button>
+        <label class="option">Tempo within <select id="liveGap"><option value="1">1 BPM</option><option value="2">2 BPM</option><option value="3" selected>3 BPM</option><option value="5">5 BPM</option><option value="8">8 BPM</option></select></label>
+        <label class="option">Lyrics <select id="liveWords"><option value="" selected>all</option><option value="clean">Clean only</option><option value="notraw">all but Raw / Dirty</option><option value="raw">Raw / Dirty only</option></select></label>
+        <label class="option"><input id="liveKey" type="checkbox"> Compatible keys only</label>
+      </div>
+      <details class="more full" style="margin:8px"><summary>Versions</summary><div id="liveVersions" class="row versions"></div></details>
+      <section class="full"><h2 id="liveTitle"></h2></section>
+      <ul id="liveNext" class="list"></ul>
+      <details class="more full" style="margin:14px 8px"><summary id="liveCount"></summary><ul id="livePlayed" class="list"></ul></details>
+    </div>
+  </div>
+  <div id="setView" data-view="set" hidden>
+    <div id="setBox" class="notice" hidden>
+      <div class="row"><strong id="setFirst" class="grow"></strong><button id="setAgain" type="button">Propose another set</button><button id="setBack" type="button">Choose another track</button></div>
+      <div class="row" style="margin-top:8px">
+        <label class="option">Length <select id="setLength"><option value="30">30 min</option><option value="60" selected>1 h</option><option value="90">1 h 30</option><option value="120">2 h</option><option value="180">3 h</option></select></label>
+        <label class="option">Each track plays <select id="setEach"><option value="1.5">1 min 30</option><option value="2">2 min</option><option value="3" selected>3 min</option><option value="4">4 min</option></select></label>
+        <label class="option">Tempo <select id="setDirection"><option value="0" selected>stays the same</option><option value="1">goes slowly up</option><option value="-1">goes slowly down</option></select></label>
+      </div>
+      <details class="more" style="margin-top:10px"><summary>More options</summary>
+      <div class="row">
+        <label class="option">Same riddim <select id="setJuggle"><option value="1">1 track</option><option value="3" selected>up to 3 in a row</option><option value="5">up to 5 in a row</option><option value="10">up to 10 in a row</option></select></label>
+        <label class="option">Lyrics <select id="setWords"><option value="" selected>all</option><option value="clean">Clean only</option><option value="notraw">all but Raw / Dirty</option><option value="raw">Raw / Dirty only</option></select></label>
+      </div>
+      <div id="setVersions" class="row versions"></div>
+      </details>
+    </div>
+    <details id="setPick" class="notice pick" open hidden></details>
+    <ul id="setList" class="list"></ul>
+  </div>
+  <div id="autoView" data-view="auto" hidden></div>
+  <div id="dupView" data-view="dup" hidden></div>
+  <div id="badView" data-view="bad" hidden></div>
+  <section id="copyView" data-view="copy" hidden>
+    <h2>Copy your music to another drive, without the duplicates</h2>
+    <p class="muted">Each recording is copied once. Nothing is changed or deleted in the original folder.</p>
+    <details class="more" style="margin:0 8px 12px"><summary>How it works</summary><p class="muted" style="margin:0">Your crates are created again on that drive: where there was a copy, the crate uses the file that was kept. The one with cue points, a beatgrid and a BPM is preferred. Only music files are copied.</p></details>
+    <form id="destForm" class="row">
+      <input id="dest" type="text" class="grow" style="width:auto" aria-label="Copy to" placeholder="Copy to: a drive or folder, such as E:\" spellcheck="false">
+      <button id="pickDest" type="button">Choose…</button>
+      <button id="planCopy" type="submit">Check</button>
+    </form>
+    <div id="plan" class="notice" style="margin:12px 8px" role="status" hidden></div>
+    <div id="copying" class="notice" style="margin:12px 8px" hidden><p id="copyStage" role="status"></p><progress id="copyBar" style="width:100%"></progress><p id="copySize" class="muted"></p></div>
+  </section>
+  <section id="rbView" data-view="rb" hidden>
+    <h2>Use your playlists in rekordbox</h2>
+    <p class="muted">This writes a file that rekordbox can import, with your playlists and the title, artist, BPM, key, cue points and loops of each track. Beatgrids are not included. Your music and your Serato library are only read, and the music stays where it is.</p>
+    <div class="row">
+      <label class="option"><input type="radio" name="rbKind" value="crates" checked> My Serato crates, all those of this drive</label>
+      <label class="option"><input type="radio" name="rbKind" value="folders"> The music folder above, with its subfolders</label>
+    </div>
+    <h2>Then, in rekordbox</h2>
+    <ol class="muted" style="margin:4px 8px">
+      <li>Open File › Preferences › Bridge, and choose the exported file under Imported Library.</li>
+      <li>Your playlists appear in the Bridge pane. Start with a small one.</li>
+      <li>Analyze the tracks in rekordbox to get its beatgrids and waveforms.</li>
+      <li>Hot cues keep their place, and Serato loops become memory loops. Check a few by ear: they can be slightly off in some MP3s.</li>
+    </ol>
+  </section>
+  <ul id="restoreView" class="list" data-view="restore" hidden></ul>
+  <section id="settingsView" data-view="settings" hidden>
+    <h2>Language</h2>
+    <div class="row"><select id="lang" aria-label="Language"><option value="en">English</option><option value="fr">Français</option></select></div>
+    <p class="muted">The names of the crates stay the same in both languages.</p>
+    <h2>When RiddimCrate starts</h2>
+    <div class="row"><label class="option">Open <select id="startTab"></select></label></div>
+    <h2>Preferences</h2>
+    <div class="row"><label class="option"><input id="remember" type="checkbox"> Remember the music folder and my choices in each tab</label></div>
+    <p class="muted">Such as the length and folders of a set, the tempo gap, or the drive of the clean copy. Unchecking this box erases them.</p>
+    <h2>Log</h2>
+    <p class="muted">Every file removed, every crate changed, and every copy, export or restore is written there with its date and time. RiddimCrate never erases it.</p>
+    <div class="row"><button id="openLog" type="button">Open the log</button><span id="logPath" class="muted"></span></div>
+  </section>
+</main>
+
+<footer>
+  <div id="player" class="row" hidden>
+    <span id="playing" class="name" style="flex:0 1 auto;max-width:40%"></span>
+    <audio id="audio" controls preload="none"></audio>
+    <label class="option"><input id="skip" type="checkbox" checked> Skip the first 30 s</label>
+  </div>
+  <div id="notice" class="notice" role="status" hidden></div>
+  <div class="row" data-view="match" hidden>
+    <span id="matchHint" class="muted"></span>
+    <button id="saveMatches" class="primary right" type="button" disabled>Save as a crate</button>
+  </div>
+  <div class="row" data-view="live" hidden></div>
+  <div class="row" data-view="set" hidden>
+    <span id="setHint" class="muted"></span>
+    <label class="field right">Name <input id="setName" type="text" style="width:260px" spellcheck="false"></label>
+    <button id="saveSet" class="primary" type="button" disabled>Save as a crate</button>
+  </div>
+  <div class="row" data-view="auto" hidden>
+    <span id="autoHint" class="muted">Your files are only read. The content of the "Auto" crates is replaced each time.</span>
+  </div>
+  <div class="row" data-view="dup" hidden>
+    <span id="dupHint" class="muted"></span>
+    <button id="saveDup" class="link right" type="button" disabled>Save as crates to compare in Serato</button>
+    <button id="removeDup" type="button" disabled>Move to the Recycle Bin…</button>
+  </div>
+  <div class="row" data-view="bad" hidden>
+    <span id="badHint" class="muted"></span>
+    <button id="saveBad" class="link right" type="button" disabled>Save as crates</button>
+    <button id="removeBad" type="button" disabled>Move to the Recycle Bin…</button>
+  </div>
+  <div class="row" data-view="copy" hidden>
+    <span id="copyHint" class="muted"></span>
+    <button id="stopCopy" class="right" type="button" hidden>Stop</button>
+    <button id="startCopy" class="primary right" type="button" disabled>Start the copy</button>
+  </div>
+  <div class="row" data-view="rb" hidden>
+    <span id="rbHint" class="muted"></span>
+    <button id="exportRb" class="primary right" type="button">Export to rekordbox</button>
+  </div>
+  <div class="row" data-view="restore" hidden>
+    <span id="restoreHint" class="muted"></span>
+  </div>
+  <div class="row" data-view="settings" hidden>
+    <span id="settingsPath" class="muted">Settings are saved as you change them.</span>
+  </div>
+  <div class="row" data-view="import">
+    <button id="all" class="link" type="button" disabled>Select all</button>
+    <button id="none" class="link" type="button" disabled>Select none</button>
+    <span id="hint" class="muted right"></span>
+    <button id="import" class="primary" type="button" disabled>Import</button>
+  </div>
+</footer>
+</div>
+
+<script>
+const token = new URLSearchParams(location.search).get('token');
+const $ = id => document.getElementById(id);
+
+// ---- Language ----
+
+let lang = 'en', FR = { ui: {}, messages: {} }, patterns = [];
+const tx = text => text; // marks a text that is translated later
+const WORDS = { track: ['morceau', 'morceaux'], crate: ['crate', 'crates'], subcrate: ['sous-crate', 'sous-crates'], file: ['fichier', 'fichiers'],
+  recording: ['enregistrement', 'enregistrements'], playlist: ['playlist', 'playlists'], 'cue point': ['point cue', 'points cue'],
+  loop: ['boucle', 'boucles'], 'extra file': ['fichier en trop', 'fichiers en trop'] };
+const number = n => typeof n === 'number' ? n.toLocaleString(lang) : n;
+const plural = (n, word) => number(n) + ' ' + (lang === 'fr' ? WORDS[word][n >= 2 ? 1 : 0] : word + (n === 1 ? '' : 's'));
+
+// tr translates a text and fills it: {0} is a value, {0:track} a number of
+// tracks, and {0?s} an s if there are several.
+function tr(text, ...values) {
+  return (lang === 'fr' && FR.ui[text] || text).replace(/\{(\d)(?::([a-z ]+)|\?([a-z]+))?\}/g, (_, i, word, end) =>
+    word ? plural(values[i], word) : end ? (values[i] >= 2 ? end : '') : number(values[i]));
+}
+
+// message translates a text sent by the program, with what it contains.
+function message(text) {
+  if (lang !== 'fr' || !text) return text;
+  if (FR.messages[text]) return FR.messages[text];
+  for (const [re, order, to] of patterns) {
+    const m = re.exec(text);
+    if (m) return to.replace(/\{(\d)\}/g, (_, i) => message(m[order.indexOf(i) + 1]));
+  }
+  return text;
+}
+
+function setFrench(texts) {
+  FR = texts;
+  patterns = Object.entries(FR.messages).filter(([k]) => k.includes('{0}')).map(([k, to]) =>
+    [new RegExp('^' + k.split(/\{\d\}/).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$', 's'), [...k.matchAll(/\{(\d)\}/g)].map(m => m[1]), to]);
+}
+
+let fixed = null; // the texts written in the page, with a way to replace each
+function setLanguage(next) {
+  if (!fixed) {
+    fixed = [];
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; n = walk.nextNode();) {
+      const text = n.data.trim(), node = n;
+      if (text && !['SCRIPT', 'STYLE'].includes(n.parentNode.tagName)) fixed.push([text, n.data, to => { node.data = to; }]);
+    }
+    for (const name of ['placeholder', 'title', 'aria-label'])
+      document.querySelectorAll('[' + name + ']').forEach(e => { const v = e.getAttribute(name); fixed.push([v, v, to => e.setAttribute(name, to)]); });
+  }
+  lang = next; document.documentElement.lang = lang;
+  for (const [text, whole, put] of fixed) put(whole.replace(text, () => tr(text)));
+  paintSerato(); paintTest();
+}
+
+const LABEL = { new: tx('new'), update: tx('to update'), unchanged: tx('up to date'), empty: tx('empty'), unreadable: tx('unreadable') };
+
+let nodes = [], byCrate = new Map(), selected = new Set(), open = new Set();
+let serato = 'unknown', busy = false, testMode = false, turn = 0;
+
+async function call(path, body = {}) {
+  let res;
+  try {
+    res = await fetch('/api/' + path + '?token=' + encodeURIComponent(token), { method: 'POST', body: JSON.stringify(body) });
+  } catch {
+    throw new Error(tr('The program has stopped. Close this window and start it again.'));
+  }
+  const data = await res.json().catch(() => ({ error: tr('Unexpected answer from the program.') }));
+  if (!res.ok) throw new Error(message(data.error));
+  return data;
+}
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+
+const importable = n => n.action === 'new' || n.action === 'update';
+
+function build(rows) {
+  nodes = []; byCrate = new Map(); selected = new Set(); open = new Set();
+  for (const row of rows) {
+    const cut = row.crate.lastIndexOf('%%');
+    const parent = cut < 0 ? null : byCrate.get(row.crate.slice(0, cut)) || null;
+    const n = { ...row, parent, children: [], depth: parent ? parent.depth + 1 : 0,
+      label: parent ? row.crate.slice(cut + 2) : row.crate };
+    if (parent) parent.children.push(n); else nodes.push(n);
+    byCrate.set(n.crate, n);
+    if (importable(n)) selected.add(n.crate);
+  }
+  for (const n of nodes) open.add(n.crate);
+}
+
+function* family(n) { yield n; for (const c of n.children) yield* family(c); }
+
+function setSelected(n, on) {
+  for (const f of family(n)) if (importable(f)) on ? selected.add(f.crate) : selected.delete(f.crate);
+  // a subcrate needs the crates above it
+  if (on) for (let p = n.parent; p; p = p.parent) if (importable(p)) selected.add(p.crate);
+}
+
+function render(focus) {
+  const list = $('tree');
+  list.textContent = '';
+  const draw = n => {
+    const li = el('li', importable(n) ? '' : 'idle');
+    li.style.paddingLeft = 8 + n.depth * 22 + 'px';
+
+    const toggle = el('button', 'toggle', n.children.length ? (open.has(n.crate) ? '▾' : '▸') : '');
+    toggle.type = 'button';
+    toggle.dataset.key = 'toggle:' + n.crate;
+    if (n.children.length) {
+      toggle.setAttribute('aria-expanded', open.has(n.crate));
+      toggle.setAttribute('aria-label', tr('Subcrates of {0}', n.label));
+      toggle.onclick = () => { open.has(n.crate) ? open.delete(n.crate) : open.add(n.crate); render(toggle.dataset.key); };
+    } else {
+      toggle.style.visibility = 'hidden';
+    }
+
+    const slot = el('span', 'slot');
+    const choices = [...family(n)].filter(importable);
+    if (choices.length) {
+      const box = el('input');
+      box.type = 'checkbox';
+      box.dataset.key = 'box:' + n.crate;
+      const on = choices.filter(c => selected.has(c.crate)).length;
+      box.checked = on === choices.length;
+      box.indeterminate = on > 0 && on < choices.length;
+      box.disabled = busy;
+      box.setAttribute('aria-label', tr('Import {0}', n.label));
+      box.onchange = () => { setSelected(n, box.checked); render(box.dataset.key); };
+      slot.append(box);
+    }
+
+    const name = el('span', 'name', n.label);
+    name.title = n.label;
+    const count = n.action === 'update' ? tr('+{0} of {1:track}', n.added, n.total)
+      : n.total ? plural(n.total, 'track') : '';
+    if (n.place) {
+      const at = n.place.replaceAll('%%', ' › '), where = el('span', 'badge', n.action === 'new' ? tr('goes to {0}', at) : tr('in Serato: {0}', at));
+      where.style.cssText = 'max-width:45%;overflow:hidden;text-overflow:ellipsis'; where.title = where.textContent;
+      li.append(toggle, slot, name, where);
+    } else li.append(toggle, slot, name);
+    li.append(el('span', 'count', count), el('span', 'state ' + n.action, tr(LABEL[n.action])));
+    list.append(li);
+    if (open.has(n.crate)) n.children.forEach(draw);
+  };
+  nodes.forEach(draw);
+  if (focus) [...list.querySelectorAll('[data-key]')].find(e => e.dataset.key === focus)?.focus();
+  refresh();
+}
+
+function refresh() {
+  const any = [...byCrate.values()].some(importable);
+  $('all').disabled = $('none').disabled = busy || !any;
+  $('pick').disabled = $('source').disabled = $('name').disabled = $('update').disabled = $('follow').disabled = busy;
+  const blocked = !testMode && serato !== 'closed';
+  refreshTools(blocked);
+  $('import').disabled = busy || blocked || !selected.size;
+  $('import').textContent = selected.size ? tr('Import {0:crate}', selected.size) : tr('Import');
+  $('hint').textContent = busy ? busy : blocked && selected.size
+    ? (serato === 'open' ? tr('Close Serato to import.') : tr('Waiting for the state of Serato…'))
+    : byCrate.size && !any ? tr('Everything is already up to date.') : '';
+}
+
+function notice(kind, ...lines) {
+  const box = $('notice');
+  box.hidden = !kind;
+  box.className = 'notice ' + kind;
+  box.replaceChildren(...lines.map(l => typeof l === 'string' ? el('p', '', l) : l));
+  if (kind) document.querySelector('footer').classList.remove('idle'); else refresh();
+}
+
+async function preview(unticked = []) {
+  const mine = ++turn;
+  const source = $('source').value.trim();
+  build([]); render();
+  if (tab !== 'import') return;
+  $('message').hidden = false;
+  if (!source) { $('message').textContent = tr('Choose a music folder to see the crates it would create.'); return; }
+  $('message').textContent = tr('Reading the folders…');
+  try {
+    const data = await call('preview', { source, name: $('name').value, update: $('update').checked, follow: $('follow').checked });
+    if (mine !== turn) return;
+    keepFolder(source);
+    build(data.rows);
+    for (const crate of unticked) selected.delete(crate);
+    $('message').hidden = true;
+    const moved = data.rows.filter(r => r.place && r.action !== 'new');
+    if (moved.length) {
+      for (const r of moved) for (let p = byCrate.get(r.crate)?.parent; p; p = p.parent) open.add(p.crate);
+      if ($('notice').hidden) notice('info', tr('{0:crate} found elsewhere in Serato: not created again.', moved.length));
+    }
+    render();
+  } catch (err) {
+    if (mine === turn) $('message').textContent = err.message;
+  }
+}
+
+async function runImport() {
+  const crates = [...selected];
+  const unticked = [...byCrate.values()].filter(n => importable(n) && !selected.has(n.crate)).map(n => n.crate);
+  busy = tr('Backing up and importing…'); notice(''); render();
+  try {
+    const r = await call('import', { source: $('source').value.trim(), name: $('name').value, update: $('update').checked, follow: $('follow').checked, crates });
+    busy = false;
+    const lines = [tr('{0:crate} created, {1} updated.', r.created, r.updated)];
+    done(lines, r.backup, tr('To get BPMs and keys in Serato: right-click the crate, then Analyze Files.'));
+  } catch (err) {
+    busy = false;
+    notice('error', err.message);
+  }
+  await preview(unticked);
+}
+
+function done(lines, backup, tip) {
+  if (backup) lines.push(tr('Backup: {0}', backup));
+  if (!testMode) {
+    if (tip) lines.push(tip);
+    const go = el('button', '', tr('Open Serato'));
+    go.type = 'button';
+    go.onclick = async () => {
+      go.disabled = true;
+      try { await call('open-serato'); } catch (err) { notice('error', err.message); }
+    };
+    lines.push(go);
+  }
+  notice('done', ...lines);
+}
+
+// ---- Find matches and automatic crates ----
+
+let tab = 'import', music = null, chosen = null, picked = new Set(), found = [], ask = 0;
+const folderNow = () => $('source').value.trim();
+
+function refreshTools(blocked) {
+  const why = blocked ? tr('Close Serato to save.') : '';
+  document.querySelectorAll('nav button').forEach(b => { b.disabled = !!busy; });
+  $('saveMatches').disabled = !!busy || blocked || !chosen || !picked.size;
+  $('saveMatches').textContent = chosen && picked.size ? tr('Save {0:track} as a crate', picked.size + 1) : tr('Save as a crate');
+  $('matchHint').textContent = busy || (chosen && picked.size ? why : '');
+  document.querySelectorAll('#matchView input, #matchView select, #matchView button, #find input, #find button')
+    .forEach(e => { e.disabled = !!busy; });
+  $('saveDup').disabled = !!busy || blocked || !dups || !(dups.same.length + dups.title.length);
+  $('dupHint').textContent = busy || (blocked && dups ? tr('Close Serato to save or remove.') : testMode && dupPicked.size ? tr('Files cannot be removed in test mode.') : '');
+  $('removeDup').hidden = !dupPicked.size;
+  $('removeDup').disabled = !!busy || blocked || testMode || !dups || !dupPicked.size;
+  $('removeDup').textContent = dupPicked.size ? tr('Move {0:file} to the Recycle Bin…', dupPicked.size) : tr('Move to the Recycle Bin…');
+  document.querySelectorAll('#dupView button, #dupView input, #dupView select').forEach(e => { e.disabled = !!busy || e.dataset.off === '1'; });
+  if ($('removeAll')) $('removeAll').disabled = !!busy || blocked || testMode || !dupReview?.extra.length;
+  for (const id of ['dest', 'pickDest', 'planCopy']) $(id).disabled = !!busy;
+  $('startCopy').hidden = copying; $('stopCopy').hidden = !copying;
+  $('startCopy').disabled = !!busy || blocked || !copyPlan || copyPlan.size > copyPlan.free;
+  $('copyHint').textContent = copying ? tr('Keep this window open and Serato closed. You can stop and continue later.') : busy || (blocked && copyPlan ? tr('Close Serato to start.') : '');
+  $('saveBad').disabled = !!busy || blocked || !bads || !bads.kinds.some(k => k.rows.length);
+  $('badHint').textContent = busy || (blocked && bads ? tr('Close Serato to save or remove.') : testMode && badPicked.size ? tr('Files cannot be removed in test mode.') : tr('Nothing is removed unless you check it and confirm.'));
+  $('removeBad').hidden = !badPicked.size;
+  $('removeBad').disabled = !!busy || blocked || testMode || !bads || !badPicked.size;
+  $('removeBad').textContent = badPicked.size ? tr('Move {0:file} to the Recycle Bin…', badPicked.size) : tr('Move to the Recycle Bin…');
+  document.querySelectorAll('#setView button, #setView select, #setView input, #setFind input, #setFind button').forEach(e => { e.disabled = !!busy || e.dataset.off === '1'; });
+  $('saveSet').disabled = !!busy || blocked || !setRows.length; $('setName').disabled = !!busy || !setRows.length;
+  $('setHint').textContent = busy || (setRows.length ? why : '');
+  document.querySelectorAll('#badView button, #badView input, #badView select').forEach(e => { e.disabled = !!busy; });
+  $('exportRb').disabled = !!busy; $('rbHint').textContent = busy || '';
+  document.querySelectorAll('#rbView input').forEach(e => { e.disabled = !!busy; });
+  const noRestore = testMode ? tr('Restoring is not possible in test mode.') : blocked ? tr('Close Serato to restore.') : '';
+  document.querySelectorAll('#restoreView button.go').forEach(b => { b.disabled = !!busy || !!noRestore; });
+  document.querySelectorAll('#restoreView button.cancel').forEach(b => { b.disabled = !!busy; });
+  $('restoreHint').textContent = busy || noRestore;
+  document.querySelectorAll('#autoView button, #autoView input').forEach(e => { e.disabled = !!busy || (blocked && e.classList.contains('go')); });
+  $('autoHint').textContent = busy || (why && music ? why + ' ' : '') + (busy ? '' : tr('Your files are only read. The content of the "Auto" crates is replaced each time.'));
+  // no empty bar at the bottom
+  const row = document.querySelector('footer [data-view="' + tab + '"]');
+  document.querySelector('footer').classList.toggle('idle', $('player').hidden && $('notice').hidden && !row.textContent.trim());
+}
+
+function show(next) {
+  tab = next; notice(''); stopListening();
+  document.querySelectorAll('[data-view]').forEach(e => { e.hidden = e.dataset.view !== tab; });
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+  $('folder').hidden = tab === 'restore' || tab === 'settings';
+  if (tab !== 'settings') keep('tab', tab);
+  if (tab === 'import') preview(); else if (tab === 'restore') loadBackups(); else if (tab === 'dup') loadDuplicates(); else if (tab === 'copy') openCopy(); else if (tab === 'bad') loadProblems(); else if (tab === 'rb') openRekordbox(); else if (tab === 'settings') openSettings(); else readMusic();
+}
+
+function say(text) { $('message').hidden = !text; $('message').textContent = text; }
+
+async function readMusic() {
+  turn++;
+  const source = folderNow();
+  if (!source) { music = null; chosen = null; drawTools(); return say(tr('Choose a music folder first.')); }
+  if (music?.source !== source) { music = null; chosen = null; found = []; setFirst = null; setRows = []; matchPicker.reset(); setPicker.reset(); forgetFolders(); }
+  drawTools();
+  if ((tab === 'match' || tab === 'set' || tab === 'live') && music) return;
+  busy = tr('Reading the BPM and key of your tracks…'); refresh();
+  const box = $('message'), bar = el('progress');
+  box.hidden = false;
+  box.replaceChildren(el('p', '', tr('Reading the BPM and key of your tracks. The first time can take a minute.')), bar);
+  let over = false;
+  const timer = setInterval(async () => {
+    const p = await call('progress').catch(() => null);
+    if (!over && p?.total) { bar.max = p.total; bar.value = p.done; }
+  }, 500);
+  try {
+    music = { ...await call('index', { source }), source };
+    say(''); keepFolder(source); songsIn = new Map();
+  } catch (err) {
+    music = null; say(err.message);
+  }
+  over = true; clearInterval(timer); busy = false;
+  drawTools(); refresh();
+  if (tab === 'match' && music) $('query').focus();
+  if (tab === 'set' && music) $('setQuery').focus();
+}
+
+function drawTools() { if (tab === 'match') drawSongs(); if (tab === 'auto') drawAuto(); if (tab === 'set') drawSet(); if (tab === 'live') { drawLive(); followLive(); } }
+
+// The versions of a song; "same" ones are the original with an intro or another length.
+const VERSION = { remix: tx('Remix'), mashup: tx('Mashup'), cover: tx('Cover'), live: tx('Live'), acapella: tx('Acapella'),
+  instrumental: tx('Instrumental'), dubplate: tx('Dubplate'), intro: tx('Intro'), edit: tx('Edit') };
+
+const LYRICS = { clean: tx('Clean'), raw: tx('Raw') };
+function versionTags(s) {
+  const tags = [];
+  if (s.version) tags.push(el('span', ['intro', 'edit'].includes(s.version) ? 'version same' : 'version', tr(VERSION[s.version])));
+  if (s.words) tags.push(el('span', 'version ' + s.words, tr(LYRICS[s.words])));
+  return tags;
+}
+
+// versionFilter fills a row with a box for each version. without holds those
+// that are left out; '' is the original.
+const NOT_ORIGINAL = Object.keys(VERSION).filter(v => v !== 'intro' && v !== 'edit');
+function versionFilter(id, name, without, changed) {
+  const boxes = new Map(), row = $(id), usual = String([...without].sort());
+  const show = () => { boxes.forEach((box, v) => { box.checked = !without.includes(v); }); if (String([...without].sort()) !== usual) row.closest('details').open = true; };
+  const set = list => { without = list; show(); keep('without', { ...prefs.without, [name]: without }); changed(); };
+  for (const [v, text] of [['', tx('Original')], ...['intro', 'edit', ...NOT_ORIGINAL].map(v => [v, VERSION[v]])]) {
+    const label = el('label', 'option'), box = el('input');
+    box.type = 'checkbox'; boxes.set(v, box);
+    box.onchange = () => set(box.checked ? without.filter(w => w !== v) : [...without, v]);
+    label.append(box, ' ' + text); row.append(label);
+  }
+  for (const [text, list] of [[tx('All versions'), []], [tx('Originals only'), NOT_ORIGINAL]]) {
+    const b = el('button', 'link', text); b.type = 'button'; b.onclick = () => set([...list]); row.append(b);
+  }
+  show();
+  return { get: () => without, use(list) { if (Array.isArray(list)) { without = list; show(); } } };
+}
+
+function songText(s) {
+  const artist = el('span', s.artist ? 'artist' : 'artist muted', s.artist || '–'), name = el('span', 'name titled');
+  name.append(el('span', '', s.title));
+  name.append(...versionTags(s));
+  artist.title = s.artist; name.title = s.path;
+  return [el('span', 'bpm', s.bpm ? String(s.bpm) : '–'), el('span', 'key' + (s.goodKey ? ' good' : ''), s.key || '–'), artist, name];
+}
+
+// songHead names the columns of songText; lead is the width of what is before them
+function songHead(lead) {
+  const li = el('li', 'head');
+  if (lead) { const space = el('span'); space.style.cssText = 'flex:none;width:' + lead + 'px'; li.append(space); }
+  li.append(el('span', 'bpm', 'BPM'), el('span', 'key', tr('Key')), el('span', 'artist', tr('Artist')), el('span', 'name', tr('Title')));
+  return li;
+}
+
+// ---- Choose folders and a track ----
+
+// The folders of the music, shared by Find matches and Build a set. A tick
+// applies to the subfolders, unless they have their own.
+let folderTree = null, ticks = {}, opened = new Set(), songsIn = new Map(); // songsIn: the tracks right in a folder
+
+function forgetFolders() { folderTree = null; ticks = {}; opened = new Set(); songsIn = new Map(); }
+
+async function loadFolders() {
+  if (folderTree) return;
+  const source = folderNow(), rows = (await call('folders', { source })).rows, byPath = new Map();
+  if (folderTree || source !== folderNow()) return;
+  for (const r of rows) {
+    const up = byPath.get(r.path.slice(0, Math.max(0, r.path.lastIndexOf('/'))) || '.') || null;
+    const n = { ...r, up, children: [] };
+    if (up) up.children.push(n);
+    byPath.set(r.path, n);
+  }
+  const root = byPath.get(rows[0].path);
+  folderTree = { root, byPath };
+  ticks = { [root.path]: true }; opened = new Set([root.path]); // everywhere, until the user chooses
+  const old = prefs.folders;
+  if (old && old.source === source) {
+    const left = Object.fromEntries(Object.entries(old.ticks).filter(([p]) => byPath.has(p)));
+    if (Object.values(left).includes(true)) ticks = left;
+    for (const p of Object.keys(ticks)) for (let n = byPath.get(p).up; n; n = n.up) opened.add(n.path);
+  }
+}
+
+function ticked(n) { for (; n; n = n.up) if (n.path in ticks) return ticks[n.path]; return false; }
+function mixed(n) { const on = ticked(n); return n.children.some(c => ticked(c) !== on || mixed(c)); }
+const own = n => n.total - n.children.reduce((s, c) => s + c.total, 0); // tracks right in a folder
+function countTicked(n) { return (ticked(n) ? own(n) : 0) + n.children.reduce((s, c) => s + countTicked(c), 0); }
+function tick(n, on) {
+  for (const p of Object.keys(ticks)) if (!n.up || p === n.path || p.startsWith(n.path + '/')) delete ticks[p];
+  if (ticked(n) !== on) ticks[n.path] = on;
+}
+
+function tickedNames() {
+  const names = [...folderTree.byPath.values()].filter(n => ticked(n) && !(n.up && ticked(n.up))).map(n => n.name);
+  return !names.length ? tr('no folder') : names.length > 3 ? tr('{0} and {1} more', names.slice(0, 3).join(', '), names.length - 3) : names.join(', ');
+}
+
+// trackPicker shows the folders to check and, in the same list, the tracks to
+// start from. Once a track is taken, the list is folded above the result. o has
+// the ids of its parts, and:
+//   track()    the chosen track
+//   ready()    whether the track is still to be chosen
+//   clear()    forgets the chosen track
+//   pick(s)    takes a track
+//   changed()  is called when other folders are checked for a chosen track
+//   draw()     draws the whole tab
+//   turn()     starts a request: older ones are then ignored
+//   last()     the number of the last request
+//   help       what to do
+//   refuse     why a track without a BPM cannot be taken, if so
+function trackPicker(o) {
+  let found = null, waiting = true, timer = 0, here = ""; // found: the result of a search; waiting: ready() at the last drawing; here: the track that was located
+  const query = $(o.query), box = $(o.box), more = new Map();
+  const summary = el('summary'), help = el('span', 'muted grow'), back = el('button'), all = el('button'), none = el('button'), list = el('ul', 'list'), line = el('div', 'row'), where = el('div', 'row where');
+  back.type = all.type = none.type = 'button'; line.style.margin = '8px 0';
+  line.append(help, back, all, none); box.append(summary, line, list); box.before(where);
+
+  function draw(focus) {
+    box.hidden = !music || !folderTree; where.hidden = box.hidden || o.ready();
+    if (box.hidden) {
+      if (music) loadFolders().then(() => o.draw()).catch(err => notice('error', err.message));
+      return refresh();
+    }
+    const ready = o.ready(), main = document.querySelector('main'), at = main.scrollTop, inside = list.scrollTop;
+    if (ready !== waiting) { waiting = ready; box.open = ready; }
+    list.className = ready ? 'list' : 'list folded';
+    summary.textContent = tr('Folders used: {0} ({1:track})', tickedNames(), countTicked(folderTree.root));
+    help.textContent = tr(o.help); all.textContent = tr('Check all'); none.textContent = tr('Uncheck all');
+    back.textContent = tr('← Back to the folders'); back.hidden = !found;
+    if (!ready) drawWhere(o.track());
+    list.replaceChildren();
+    if (found) {
+      for (const n of found.folders) drawFolder(n, 0, relative(n).replaceAll('/', ' › '));
+      drawSongs(found.rows, 0, 'search');
+      if (!found.folders.length && !found.rows.length) list.append(el('li', 'muted', tr('No track found in the checked folders.')));
+      if (found.others.length) {
+        list.append(el('li', 'muted', tr('In the folders that are not checked:')));
+        drawSongs(found.others, 0, 'others');
+      }
+    } else drawFolder(folderTree.root, 0, folderTree.root.path === '.' ? tr('All the music') : folderTree.root.name);
+    list.scrollTop = inside; main.scrollTop = at;
+    if (focus) [...list.querySelectorAll('[data-key]')].find(e => e.dataset.key === focus)?.focus();
+    if (ready && !busy) say('');
+    refresh();
+  }
+
+  const relative = n => n.path.slice(folderTree.root.path === '.' ? 0 : folderTree.root.path.length + 1);
+  const indent = (li, depth) => { li.style.paddingLeft = 8 + depth * 22 + 'px'; };
+
+  const folderOf = s => folderTree.byPath.get(s.path.slice(0, Math.max(0, s.path.lastIndexOf('/'))) || '.');
+
+  // drawWhere shows the folder of the chosen track; a click on a part uses it
+  function drawWhere(s) {
+    const parts = [];
+    for (let n = folderOf(s); n; n = n.up) {
+      const b = el('button', 'link', n.up || n.path !== '.' ? n.name : tr('All the music')), to = n;
+      b.type = 'button'; b.title = tr('Use only {0}', b.textContent); b.onclick = () => useOnly(to);
+      if (n.path in ticks && Object.keys(ticks).length === 1) b.style.color = 'var(--accent)';
+      parts.unshift(b); if (n.up) parts.unshift(el('span', 'muted', '›'));
+    }
+    where.replaceChildren(el('span', '', tr('Its folder:')), ...parts, el('span', 'muted', tr('Click a folder to use only that one.')));
+  }
+
+  function useOnly(n, focus) { ticks = { [n.path]: true }; opened.add(n.path); for (let p = n.up; p; p = p.up) opened.add(p.path); applied(focus); }
+
+  // locate leaves the search, and shows a track in its folder
+  async function locate(s) {
+    const n = folderOf(s), mine = o.turn(), cache = songsIn;
+    try {
+      if (!songsIn.has(n.path)) {
+        const r = await call('folder-tracks', { source: folderNow(), dir: n.path });
+        if (mine !== o.last() || cache !== songsIn) return;
+        songsIn.set(n.path, r.rows);
+      }
+    } catch (err) { return notice('error', err.message); }
+    for (let p = n; p; p = p.up) opened.add(p.path);
+    const i = songsIn.get(n.path).findIndex(t => t.path === s.path);
+    more.set(n.path, Math.max(more.get(n.path) || 200, i + 1));
+    found = null; query.value = ''; here = s.path; draw();
+    const li = list.querySelector('.here');
+    li?.scrollIntoView({ block: 'center' }); li?.querySelector('button')?.focus({ preventScroll: true });
+  }
+
+  function drawFolder(n, depth, name) {
+    const li = el('li'), on = opened.has(n.path), check = el('input'), b = el('button', 'song');
+    indent(li, depth);
+    check.type = 'checkbox'; check.checked = ticked(n); check.indeterminate = mixed(n); check.dataset.key = 'tick:' + n.path;
+    check.setAttribute('aria-label', tr('Use {0}', n.name));
+    check.onchange = () => { tick(n, check.checked); applied(check.dataset.key); };
+    b.type = 'button'; b.dataset.key = 'open:' + n.path; b.setAttribute('aria-expanded', on);
+    const text = el('span', 'name', name); text.title = name;
+    b.append(el('span', 'muted', on ? '▾' : '▸'), text);
+    b.onclick = () => { on ? opened.delete(n.path) : opened.add(n.path); draw(b.dataset.key); };
+    li.append(check, b);
+    if (n.up) {
+      const only = el('button', 'link', tr('Only this one'));
+      only.type = 'button'; only.dataset.key = 'only:' + n.path; only.setAttribute('aria-label', tr('Use only {0}', n.name));
+      only.onclick = () => useOnly(n, only.dataset.key);
+      li.append(only);
+    }
+    li.append(el('span', 'count', plural(n.total, 'track')));
+    list.append(li);
+    if (!on) return;
+    for (const c of n.children) drawFolder(c, depth + 1, c.name);
+    if (!own(n)) return;
+    const rows = songsIn.get(n.path);
+    if (rows) return drawSongs(rows, depth + 1, n.path);
+    const wait = el('li', 'muted', tr('Reading the list…')); indent(wait, depth + 1); list.append(wait);
+    readSongs(n.path);
+  }
+
+  async function readSongs(dir) {
+    const mine = songsIn;
+    try {
+      const r = await call('folder-tracks', { source: folderNow(), dir });
+      if (mine !== songsIn) return;
+      songsIn.set(dir, r.rows); draw(document.activeElement?.dataset?.key);
+    } catch (err) { notice('error', err.message); }
+  }
+
+  function drawSongs(rows, depth, where) {
+    const shown = more.get(where) || 200;
+    if (rows.length) { const head = songHead(); indent(head, depth); list.append(head); }
+    for (const s of rows.slice(0, shown)) {
+      const li = el('li'), b = el('button', 'song');
+      indent(li, depth);
+      b.type = 'button'; b.append(...songText(s));
+      if (s.riddim) b.append(el('span', 'muted', tr('{0} riddim', s.riddim)));
+      if (!s.bpm) {
+        b.append(el('span', 'muted', tr('BPM unknown')));
+        if (o.refuse) { b.dataset.off = '1'; b.title = tr(o.refuse); }
+      }
+      b.onclick = () => o.pick(s);
+      li.append(b);
+      if (found && folderOf(s)) {
+        const n = folderOf(s), go = el('button', 'link in', n.name);
+        go.type = 'button'; go.title = tr('Show in {0}', relative(n).replaceAll('/', ' › ') || n.name); go.onclick = () => locate(s);
+        li.append(go);
+      } else if (s.path === here) li.className = 'here';
+      li.append(playButton(s)); list.append(li);
+    }
+    if (rows.length > shown) {
+      const li = el('li'), b = el('button', '', tr('Show more ({0} left)', rows.length - shown));
+      indent(li, depth);
+      b.type = 'button'; b.onclick = () => { more.set(where, shown + 200); draw(); };
+      li.append(b); list.append(li);
+    }
+  }
+
+  // applied is called when the user has checked other folders
+  function applied(focus) {
+    keep('folders', { source: folderNow(), ticks: { ...ticks } });
+    draw(focus);
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (!o.ready()) o.changed(); else if (found) search(); }, 400);
+  }
+  all.onclick = () => { tick(folderTree.root, true); applied(); };
+  none.onclick = () => { ticks = {}; applied(); };
+
+  // search looks for folders, and for tracks in those that are checked;
+  // without a text, it goes back to the folders
+  async function search() {
+    const mine = o.turn(), text = query.value.trim();
+    if (!text) { found = null; return draw(); }
+    try {
+      const r = await call('search', { source: folderNow(), query: text, folders: ticks });
+      if (mine !== o.last()) return;
+      const words = text.toLowerCase().split(/\s+/);
+      found = { rows: r.rows, others: r.others, folders: [...folderTree.byPath.values()].filter(n => n.up && words.every(w => relative(n).toLowerCase().includes(w))).slice(0, 20) };
+      draw();
+    } catch (err) { if (mine === o.last()) notice('error', err.message); }
+  }
+
+  function again() { stopListening(); o.clear(); notice(''); o.draw(); document.querySelector('main').scrollTop = 0; }
+  $(o.form).onsubmit = e => { e.preventDefault(); if (!folderTree) return; if (!o.ready()) again(); search(); };
+  $(o.back).onclick = () => { o.turn(); again(); };
+  back.onclick = () => { query.value = ''; search(); };
+  query.oninput = () => { if (!query.value.trim() && found) search(); };
+  return { draw, reset() { found = null; here = ''; more.clear(); query.value = ''; } };
+}
+
+const matchPicker = trackPicker({ form: 'find', query: 'query', back: 'back', box: 'matchPick',
+  help: tx('Check the folders to use, then click the track you want to mix from.'),
+  track: () => chosen, ready: () => !chosen, clear: () => { chosen = null; found = []; picked = new Set(); }, pick: choose, changed: () => match(), draw: drawSongs, turn: () => ++ask, last: () => ask });
+
+function drawSongs() {
+  $('chosen').hidden = !chosen;
+  matchPicker.draw();
+  if (!chosen) return $('songs').replaceChildren();
+  $('chosenName').textContent = [chosen.artist, chosen.title].filter(Boolean).join(' – ') + '  ·  ' +
+    (chosen.bpm ? chosen.bpm + ' BPM' : tr('BPM unknown')) + (chosen.key ? '  ·  ' + chosen.key : '');
+  $('songs').replaceChildren(...found.map(s => {
+    const li = el('li'), label = el('label'), box = el('input');
+    box.type = 'checkbox'; box.checked = picked.has(s.path);
+    box.onchange = () => { box.checked ? picked.add(s.path) : picked.delete(s.path); refresh(); };
+    label.append(box, ...songText(s));
+    if (s.sameRiddim) label.append(el('span', 'badge', tr('same riddim')));
+    if (!s.bpm) label.append(el('span', 'muted', tr('BPM unknown')));
+    li.append(label, playButton(s));
+    return li;
+  }));
+  if (found.length) $('songs').prepend(songHead(16));
+  if (!busy && music) say(found.length ? '' : tr('No match with these settings.'));
+  refresh();
+}
+
+function choose(s) { chosen = s; notice(''); match(); }
+
+async function match() {
+  const mine = ++ask;
+  try {
+    const r = await call('match', { source: folderNow(), track: chosen.path, gap: +$('gap').value,
+      goodKey: $('goodKey').checked, sameRiddim: $('sameRiddim').checked, words: $('words').value, without: matchVersions.get(), folders: ticks });
+    if (mine !== ask) return;
+    found = r.rows;
+    // the best choices are ticked: same riddim, or compatible key
+    picked = new Set(found.filter(s => s.sameRiddim || s.goodKey).slice(0, 30).map(s => s.path));
+    drawSongs();
+    document.querySelector('main').scrollTop = 0;
+    if (r.total > found.length) notice('info', tr('Showing the best {0} of {1} matches.', found.length, r.total));
+  } catch (err) { notice('error', err.message); }
+}
+
+function drawAuto() {
+  const view = $('autoView');
+  if (!music) return view.replaceChildren();
+  const block = (kind, title, text, rows, label) => {
+    const box = el('section');
+    box.append(el('h2', '', title), el('p', 'muted', text));
+    const list = el('ul', 'list');
+    for (const r of rows.slice(1)) {
+      list.append(autoCrate(kind, r));
+    }
+    const line = el('div', 'row'), go = el('button', 'go', label);
+    go.type = 'button'; go.onclick = () => saveAuto(kind);
+    line.append(el('span', '', rows.length ? plural(rows[0].total, 'track') : tr('No track')), go);
+    const more = el('details');
+    more.style.margin = '0 8px'; more.append(el('summary', 'muted', tr('{0:subcrate}: see and listen to the tracks', Math.max(0, rows.length - 1))), list);
+    box.append(line, more);
+    return box;
+  };
+  view.replaceChildren(
+    el('p', 'muted', tr('{0} of {1:track} have a BPM, {2} have a key.', music.bpm, music.tracks, music.key) +
+      (music.unread ? ' ' + tr('{0:track} could not be read (only MP3 tags are read).', music.unread) : '')),
+    block('analyze', tr('To analyze'), tr('The MP3s without a BPM, by folder. Analyze them in Serato, then save this crate again: they leave it.'), music.analyzeCrates, tr('Save the "To analyze" crate')),
+    block('bpm', tr('By BPM'), tr('All your tracks by tempo, in steps of 5 BPM. No file is moved.'), music.bpmCrates, tr('Save the BPM crates')));
+  refresh();
+}
+
+// autoCrate is one line of the list; a click shows the tracks of the crate.
+function autoCrate(kind, r) {
+  const li = el('li'), b = el('button', 'song'), box = el('div', 'group'), arrow = el('span', 'muted', '▸');
+  const label = r.crate.slice(r.crate.indexOf('%%') + 2).replaceAll('%%', ' › ');
+  li.style.flexWrap = 'wrap';
+  box.style.cssText = 'flex:0 0 100%;min-width:0;margin:0'; box.hidden = true;
+  b.type = 'button'; b.setAttribute('aria-expanded', false);
+  b.append(arrow, el('span', 'name', label), el('span', 'count', plural(r.total, 'track')));
+  b.onclick = async () => {
+    box.hidden = !box.hidden;
+    arrow.textContent = box.hidden ? '▸' : '▾'; b.setAttribute('aria-expanded', !box.hidden);
+    if (box.hidden || box.childElementCount) return;
+    box.replaceChildren(el('p', 'muted', tr('Reading the list…')));
+    try {
+      drawAutoTracks(box, label, (await call('auto-tracks', { source: folderNow(), kind, crate: r.crate })).rows);
+    } catch (err) { box.replaceChildren(); b.click(); notice('error', err.message); }
+  };
+  li.append(b, box);
+  return li;
+}
+
+function drawAutoTracks(box, label, all) {
+  const query = el('input'), list = el('ul', 'list');
+  let shown = 100;
+  query.type = 'text'; query.placeholder = tr('Filter by title, artist or folder'); query.setAttribute('aria-label', tr('Filter {0}', label));
+  query.style.marginBottom = '6px';
+  const draw = () => {
+    const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const rows = all.filter(s => { const t = (s.artist + ' ' + s.title + ' ' + s.path).toLowerCase(); return words.every(w => t.includes(w)); });
+    list.replaceChildren(...rows.slice(0, shown).map(s => { const li = el('li'); li.append(...songText(s), playButton(s)); return li; }));
+    if (rows.length) list.prepend(songHead()); else list.append(el('li', 'muted', tr('No track found.')));
+    if (rows.length > shown) {
+      const li = el('li'), more = el('button', '', tr('Show more ({0} left)', rows.length - shown));
+      more.type = 'button'; more.onclick = () => { shown += 200; draw(); };
+      li.append(more); list.append(li);
+    }
+  };
+  query.oninput = () => { shown = 100; draw(); };
+  box.replaceChildren(query, list);
+  draw();
+}
+
+async function save(path, body, tip, text) {
+  busy = tr('Backing up and saving…'); notice(''); refresh();
+  try {
+    const r = await call(path, { source: folderNow(), ...body });
+    busy = false;
+    done([text(r)], r.backup, tip);
+  } catch (err) { busy = false; notice('error', err.message); }
+  refresh();
+}
+const saveAuto = kind => save('save-auto', { kind }, kind === 'analyze' ? tr('In Serato: right-click a subcrate, then Analyze Files.') : '',
+  r => tr('{0:crate} saved.', r.crates));
+$('saveMatches').onclick = () => save('save-matches', { track: chosen.path, tracks: found.filter(s => picked.has(s.path)).map(s => s.path) }, '',
+  r => tr('Saved: {0}', r.last.replace('%%', ' > ')));
+const matchVersions = versionFilter('versions', 'match', [], () => match());
+for (const id of ['gap', 'words', 'goodKey', 'sameRiddim']) $(id).onchange = match;
+document.querySelectorAll('nav button').forEach(b => { b.onclick = () => show(b.dataset.tab); });
+
+// ---- Live ----
+
+// The history of Serato gives the tracks that are sent to the decks. It is read
+// every second while the tab is shown, and never changed. Nothing can be
+// listened to here: the sound could go to the speakers.
+let liveRows = [], liveFrom = null, livePinned = 0, liveFound = [], liveAsk = 0, liveState = '', liveBusy = false, liveError = '';
+
+// followLive reads the history once, and draws what is new.
+async function followLive() {
+  if (tab !== 'live' || !music || busy || liveBusy || serato !== 'open') return;
+  liveBusy = true;
+  const from = music;
+  try {
+    const r = await call('live', { source: folderNow() });
+    if (from !== music) return;
+    const state = JSON.stringify(r.rows), was = liveRows[0]?.id;
+    if (state === liveState && !liveError) return;
+    liveState = state; liveRows = r.rows; liveError = '';
+    if (was !== liveRows[0]?.id) livePinned = 0; // a new track was started
+    const next = liveRows.find(s => s.id === livePinned) || liveRows[0] || null, other = next?.id !== liveFrom?.id;
+    liveFrom = next;
+    if (other) { liveFound = null; nextLive(); }
+    if (tab === 'live') drawLive();
+  } catch (err) {
+    if (serato === 'open' && tab === 'live') { liveError = err.message; drawLive(); }
+  } finally { liveBusy = false; }
+}
+setInterval(followLive, 1000);
+
+async function nextLive() {
+  const mine = ++liveAsk;
+  if (!liveFrom) return;
+  try {
+    const r = await call('live-next', { source: folderNow(), track: liveFrom.path, gap: +$('liveGap').value, goodKey: $('liveKey').checked,
+      words: $('liveWords').value, without: liveVersions.get() });
+    if (mine !== liveAsk) return;
+    liveFound = r.rows;
+    if (tab === 'live') { drawLive(); document.querySelector('main').scrollTop = 0; }
+  } catch (err) { if (mine === liveAsk && tab === 'live') notice('error', err.message); }
+}
+
+function drawLive() {
+  const ready = music && serato === 'open' && liveRows.length && !liveError;
+  $('liveBox').hidden = !ready;
+  if (!busy && music) say(ready ? '' : serato !== 'open' ? tr('Open Serato, then start a track: it appears here, with those that go well after it.')
+    : liveError || tr('Start a track in Serato: it appears here, with those that go well after it.'));
+  if (!ready) return refresh();
+  const decks = [...new Set(liveRows.map(s => s.deck))].sort((a, b) => a - b);
+  $('liveDecks').replaceChildren(...decks.map(n => {
+    const s = liveRows.find(r => r.deck === n), b = el('button', 'deck');
+    b.type = 'button'; b.setAttribute('aria-pressed', s.id === liveFrom?.id); b.title = tr('See what goes well after this track');
+    b.append(el('span', 'muted', tr('Deck {0}', n) + (s.ended ? ' · ' + tr('finished') : '')), el('strong', '', liveName(s)),
+      el('span', 'muted', [s.bpm ? number(s.bpm) + ' BPM' : tr('BPM unknown'), s.key, s.riddim && tr('{0} riddim', s.riddim)].filter(Boolean).join(' · ')));
+    b.onclick = () => { livePinned = s.id; liveFrom = s; liveFound = null; drawLive(); nextLive(); };
+    return b;
+  }));
+  $('liveTitle').textContent = liveFrom ? tr('Goes well after {0}', liveName(liveFrom)) : '';
+  $('liveNext').replaceChildren(...(liveFound || []).map(s => {
+    const li = el('li'), b = el('button', 'song');
+    b.type = 'button'; b.title = tr('Copy the title and show Serato'); b.append(...songText(s));
+    if (s.sameRiddim) b.append(el('span', 'badge', tr('same riddim')));
+    b.append(el('span', 'count', !s.bpm ? '' : s.gap ? (s.gap > 0 ? '+' : '−') + number(Math.abs(s.gap)) + ' BPM' : tr('same BPM')));
+    b.onclick = () => toSerato(s);
+    li.append(b);
+    return li;
+  }));
+  if (!liveFound) $('liveNext').append(el('li', 'muted', tr('Searching…')));
+  else if (liveFound.length) $('liveNext').prepend(songHead());
+  else $('liveNext').append(el('li', 'muted', liveFrom.bpm || liveFrom.riddim ? tr('No match with these settings.') : tr('The BPM of this track is unknown: analyze it in Serato.')));
+  $('miniTitle').textContent = liveFrom ? tr('Goes well after {0}', liveFrom.title) : '';
+  $('liveCount').textContent = tr('Played this evening: {0:track}', liveRows.length);
+  $('livePlayed').replaceChildren(...liveRows.map(s => {
+    const li = el('li');
+    li.append(el('span', 'count', new Date(s.start * 1000).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })), ...songText(s), el('span', 'count', tr('Deck {0}', s.deck)));
+    return li;
+  }));
+  refresh();
+}
+
+// toSerato copies the title alone, as it is written in Serato: with the artist,
+// its search could find nothing. Nothing is typed in Serato.
+async function toSerato(s) {
+  try { await navigator.clipboard.writeText(s.title); } catch { return notice('error', tr('The text could not be copied.')); }
+  notice('info', tr('Copied: {0}. In Serato, click in the search, then press Ctrl + V.', s.title));
+  if (mini) { clearTimeout(miniNote); miniNote = setTimeout(() => { if (mini) notice(''); }, 5000); } // it takes much of the room
+  try { await call('show-serato'); } catch { notice('info', tr('Copied: {0}. Click on the window of Serato, then in its search, and press Ctrl + V.', s.title)); }
+}
+const liveName = s => [s.artist, s.title].filter(Boolean).join(' – ');
+const liveVersions = versionFilter('liveVersions', 'live', ['acapella', 'instrumental', 'dubplate'], () => nextLive());
+for (const id of ['liveGap', 'liveWords', 'liveKey']) $(id).onchange = nextLive;
+
+// The small window stays above Serato, with the decks and the suggestions only.
+// Its place and size are kept for the next time.
+let mini = false, miniNote = 0;
+async function setMini(on) {
+  try { await call('mini', { mini: on, place: prefs.mini }); } catch (err) { return notice('error', err.message); }
+  mini = on; document.body.classList.toggle('mini', on); notice(''); drawLive();
+}
+$('miniOn').onclick = () => setMini(true);
+$('miniOff').onclick = () => setMini(false);
+setInterval(() => {
+  if (!mini || outerWidth >= 1000) return;
+  const now = { x: Math.round(screenX), y: Math.round(screenY), w: Math.round(outerWidth), h: Math.round(outerHeight) }, was = prefs.mini;
+  // rounded sizes differ by a pixel: it would grow each time
+  if (!was || Object.keys(now).some(k => Math.abs(now[k] - was[k]) > 2)) keep('mini', now);
+}, 2000);
+
+// ---- Build a set ----
+
+let setFirst = null, setRows = [], setSeed = 0, setAsk = 0, setRefused = {}; // refused tracks, by place
+
+const sameTempo = (bpm, tempo) => [bpm / 2, bpm * 2].reduce((a, b) => Math.abs(b - tempo) < Math.abs(a - tempo) ? b : a, bpm);
+function goodKeys(a, b) { // same rule as in the program
+  if (!a || !b) return null;
+  const x = parseInt(a), y = parseInt(b), d = (x - y + 12) % 12;
+  return a.slice(-1) !== b.slice(-1) ? d === 0 : d === 0 || d === 1 || d === 11;
+}
+
+const setPicker = trackPicker({ form: 'setFind', query: 'setQuery', back: 'setBack', box: 'setPick',
+  help: tx('Check the folders to use, then click the track that opens the set.'), changed: () => makeSet(),
+  track: () => setFirst, ready: () => !setFirst, clear: () => { setFirst = null; setRows = []; }, pick: startSet, draw: drawSet, turn: () => ++setAsk, last: () => setAsk,
+  refuse: tx('Analyze this track in Serato to start a set with it') });
+
+function drawSet() {
+  $('setBox').hidden = !setFirst;
+  setPicker.draw();
+  if (!setFirst) return $('setList').replaceChildren();
+  $('setFirst').textContent = tr('Starts with {0}', [setFirst.artist, setFirst.title].filter(Boolean).join(' – '));
+  $('setList').replaceChildren(...setRows.map((s, i) => {
+    const li = el('li'), before = setRows[i - 1];
+    const n = el('span', 'count', String(i + 1)); n.style.cssText = 'width:26px;text-align:right;flex:none';
+    li.append(n, ...songText(s));
+    if (before) {
+      const d = Math.round((sameTempo(s.bpm, before.bpm) - before.bpm) * 10) / 10, k = goodKeys(before.key, s.key);
+      const text = [d ? (d > 0 ? '+' : '−') + number(Math.abs(d)) + ' BPM' : tr('same BPM'), k ? tr('key OK') : k === false ? tr('key differs') : ''].filter(Boolean).join(' · ');
+      const link = el('span', k === false || Math.abs(d) > 3 ? 'badge link' : 'muted link', text); link.title = text;
+      if (s.riddim && s.riddim === before.riddim) li.append(el('span', 'badge', tr('same riddim')));
+      li.append(link);
+    }
+    const act = (text, label, off, fn) => {
+      const b = el('button', 'link', text);
+      b.type = 'button'; b.title = label; b.setAttribute('aria-label', label + ': ' + s.title); b.dataset.off = off ? '1' : ''; b.onclick = fn;
+      return b;
+    };
+    const change = fn => () => { setAsk++; fn(); setRefused = {}; drawSet(); };
+    const move = to => change(() => setRows.splice(to, 0, ...setRows.splice(i, 1)));
+    li.append(act(tr('Other'), tr('Propose another track here'), i === 0, () => replaceTrack(i)), act('↑', tr('Move up'), i === 0, move(i - 1)),
+      act('↓', tr('Move down'), i === setRows.length - 1, move(i + 1)),
+      act('✕', tr('Take out of the set'), setRows.length === 1, change(() => setRows.splice(i, 1))), playButton(s));
+    return li;
+  }));
+  if (setRows.length) $('setList').prepend(songHead(26));
+  refresh();
+}
+
+const setBody = () => ({ source: folderNow(), track: setFirst.path, count: Math.max(2, Math.round($('setLength').value / $('setEach').value)), gap: 3,
+  direction: +$('setDirection').value, juggle: +$('setJuggle').value, words: $('setWords').value, without: setVersions.get(), folders: ticks, seed: setSeed });
+
+function startSet(s) {
+  setFirst = s; setSeed = 0; stopListening();
+  $('setName').value = new Date().toLocaleDateString('sv') + ' ' + [s.artist, s.title].filter(Boolean).join(' - ');
+  makeSet();
+}
+
+async function makeSet() {
+  const mine = ++setAsk;
+  setRefused = {}; notice(''); say('');
+  try {
+    const r = await call('set', setBody());
+    if (mine !== setAsk) return;
+    setRows = r.rows; drawSet();
+    document.querySelector('main').scrollTop = 0;
+    if (setRows.length < r.wanted) notice('info', tr('Only {0} of {1} tracks fit. Check more folders, or allow more tracks on the same riddim.', setRows.length, r.wanted));
+  } catch (err) { if (mine === setAsk) { setRows = []; drawSet(); notice('error', err.message); } }
+}
+
+async function replaceTrack(i) {
+  const mine = ++setAsk, old = setRows[i], refused = setRefused[i] ||= [];
+  refused.push(old.path); notice('');
+  try {
+    const s = await call('set-replace', { ...setBody(), tracks: setRows.map(r => r.path), index: i, skip: refused });
+    if (mine !== setAsk) return;
+    if (listening === old.path) stopListening();
+    setRows[i] = s; drawSet();
+  } catch (err) { if (mine === setAsk) { setRefused[i] = []; notice('error', tr('{0}. The next click starts again from the first proposals.', err.message)); } }
+}
+
+$('setAgain').onclick = () => { setSeed++; makeSet(); };
+const setVersions = versionFilter('setVersions', 'set', ['acapella', 'instrumental', 'dubplate'], () => makeSet());
+for (const id of ['setLength', 'setEach', 'setDirection', 'setJuggle', 'setWords']) $(id).onchange = makeSet;
+$('saveSet').onclick = () => save('save-set', { name: $('setName').value, tracks: setRows.map(s => s.path) },
+  tr('In Serato, click the # column to see the tracks in the order of the set.'), r => tr('Saved: {0}', r.last.replace('%%', ' > ')));
+
+// ---- Listen ----
+
+let listening = null; // path of the track in the player
+const audio = $('audio');
+
+function playButton(s) {
+  const b = el('button', 'play');
+  b.type = 'button'; b.dataset.path = s.path;
+  b.dataset.title = [s.artist, s.title].filter(Boolean).join(' – ');
+  b.onclick = () => {
+    if (listening !== s.path) {
+      listening = s.path;
+      $('playing').textContent = $('playing').title = b.dataset.title;
+      $('player').hidden = false; document.querySelector('footer').classList.remove('idle');
+      audio.src = '/audio?token=' + encodeURIComponent(token) + '&track=' + encodeURIComponent(s.path);
+      audio.play().catch(() => {});
+    } else if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+  };
+  paintPlay(b);
+  return b;
+}
+
+function paintPlay(b) {
+  const on = b.dataset.path === listening && !audio.paused;
+  b.textContent = on ? '❚❚' : '▶';
+  b.classList.toggle('on', on);
+  b.setAttribute('aria-label', on ? tr('Pause {0}', b.dataset.title) : tr('Listen to {0}', b.dataset.title));
+}
+
+function stopListening() {
+  if (!listening) return;
+  listening = null; audio.pause(); audio.removeAttribute('src'); audio.load();
+  $('player').hidden = true;
+}
+
+let goOn = null; // where to start the next track, to compare two copies
+audio.onloadedmetadata = () => {
+  if (goOn !== null) { audio.currentTime = Math.min(goOn, Math.max(0, audio.duration - 1)); goOn = null; } else if ($('skip').checked && audio.duration > 60) audio.currentTime = 30;
+};
+audio.onplay = audio.onpause = audio.onended = () => document.querySelectorAll('.play').forEach(paintPlay);
+audio.onerror = () => { if (listening) { stopListening(); document.querySelectorAll('.play').forEach(paintPlay); notice('error', tr('This track cannot be played here.')); } };
+
+// ---- Duplicates ----
+
+let dups = null, dupKind = 'folders', dupShown = 100, dupPicked = new Map(); // checked files, by path
+let dupInfo = new Map(), dupWant = new Set(), dupSound = new Map(), dupOpen = new Set(); // length and quality by path, those to ask, whole comparisons by first path, pairs of folders shown in full
+let dupReview = null, dupDiffer = false; // result of the whole review; only show the recordings that differ
+const size = n => {
+  const [value, unit] = n >= 1e9 ? [(n / 2 ** 30).toFixed(1), 'G'] : n > 0 && n < 1e5 ? [Math.ceil(n / 1024), 'K'] : [(n / 2 ** 20).toFixed(1), 'M'];
+  return lang === 'fr' ? String(value).replace('.', ',') + ' ' + unit.replace('K', 'k') + 'o' : value + ' ' + unit + 'B';
+};
+
+// scanMusic runs a long search with a progress bar, and returns its result.
+async function scanMusic(path, text, body = {}) {
+  const mine = ++turn, source = folderNow();
+  if (!source) { refresh(); say(tr('Choose a music folder first.')); return null; }
+  busy = text + '…'; refresh();
+  const bar = el('progress');
+  $('message').hidden = false;
+  $('message').replaceChildren(el('p', '', tr('{0}. The first time can take a minute or two.', text)), bar);
+  let over = false;
+  const timer = setInterval(async () => {
+    const p = await call('progress').catch(() => null);
+    if (!over && p?.total) { bar.max = p.total; bar.value = p.done; }
+  }, 500);
+  let error = '', result = null;
+  try { result = await call(path, { source, ...body }); } catch (err) { error = err.message; }
+  prefix = source.replace(/^[a-z]:[\\/]*/i, '').replace(/[\\/]+$/, '').replaceAll('\\', '/') + '/';
+  over = true; clearInterval(timer); busy = false;
+  if (mine !== turn) { refresh(); return null; }
+  say(error);
+  if (!error) keepFolder(source);
+  return result;
+}
+
+async function loadDuplicates(kind) {
+  dups = null; dupPicked.clear(); dupInfo = new Map(); dupSound = new Map(); dupOpen = new Set(); dupReview = null; dupDiffer = false; $('dupView').replaceChildren();
+  dups = await scanMusic('duplicates', tr('Comparing your tracks'));
+  if (dups) { dupKind = kind || (dups.folders.length ? 'folders' : 'same'); dupShown = 100; drawDuplicates(); }
+  refresh();
+}
+
+let prefix = ''; // music folder, left out of the paths shown
+const short = p => p.toLowerCase().startsWith(prefix.toLowerCase()) ? p.slice(prefix.length) : p;
+
+function drawDuplicates() {
+  const view = $('dupView');
+  const copies = dups.same.reduce((n, g) => n + g.length - 1, 0);
+  const head = copies ? drawReview(copies) : el('p', '', tr('No recording is there twice.'));
+  head.style.margin = '8px 8px 14px';
+  const line = el('div', 'row'); line.style.margin = '0 8px 10px';
+  const pick = el('select'); pick.setAttribute('aria-label', tr('What to show'));
+  for (const [k, text] of [['folders', tr('Folders found twice')], ['same', tr('Same recording')], ['title', tr('Same title, other recording')]]) {
+    const o = el('option', '', text + ' (' + number(dups[k].length) + ')'); o.value = k; o.selected = k === dupKind; pick.append(o);
+  }
+  const query = el('input'); query.type = 'text'; query.placeholder = tr('Filter by title, artist or folder'); query.setAttribute('aria-label', tr('Filter'));
+  query.style.flex = '1'; query.style.width = 'auto'; query.style.minWidth = '180px';
+  const kind = el('select'); kind.setAttribute('aria-label', tr('Versions:'));
+  for (const [v, name] of [['all', tr('All versions')], ['', tr('Original')], ...Object.keys(VERSION).map(v => [v, tr(VERSION[v])])]) {
+    const o = el('option', '', name); o.value = v; kind.append(o);
+  }
+  kind.onchange = () => { dupShown = 100; draw(); };
+  const list = el('div'), tools = el('div', 'row'), help = el('details', 'more'), about = el('p', 'muted');
+  tools.style.margin = '0 8px 10px'; about.style.margin = '0'; help.append(el('summary', '', tr('Help')), about);
+  const draw = () => {
+    const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const text = g => (dupKind === 'folders' ? short(g.a) + ' ' + short(g.b) : g.map(t => t.artist + ' ' + t.title + ' ' + short(t.path)).join(' ')).toLowerCase();
+    kind.hidden = dupKind === 'folders';
+    const all = dups[dupKind].filter(g => {
+      if (dupDiffer && dupKind === 'same' && dupSound.get(g[0].path) !== false) return false;
+      if (dupKind !== 'folders' && kind.value !== 'all' && !g.some(t => t.version === kind.value)) return false;
+      const s = words.length ? text(g) : ''; return words.every(w => s.includes(w));
+    });
+    about.textContent = tr(DUP_HELP[dupKind]); tools.replaceChildren(help);
+    const extra = dupKind === 'same' ? all.flatMap(g => g.filter(c => !c.best)) : [];
+    const link = (text, act) => { const b = el('button', 'link', text); b.type = 'button'; b.onclick = () => { act(); picking(); draw(); }; tools.insertBefore(b, help); };
+    if (extra.length) link(tr('Check the {0:extra file}', extra.length), () => all.forEach(g => g.forEach(c => { c.best ? dupPicked.delete(c.path) : dupPicked.set(c.path, c); })));
+    if (dupPicked.size) link(tr('Uncheck all'), () => dupPicked.clear());
+    const focus = list.contains(document.activeElement) ? document.activeElement.getAttribute('aria-label') : null;
+    dupWant = new Set();
+    list.replaceChildren(...all.slice(0, dupShown).map(x => dupKind === 'folders' ? drawPair(x, draw) : drawGroup(x, draw)));
+    if (!all.length) list.append(el('p', 'message', tr('Nothing here.')));
+    if (all.length > dupShown) {
+      const more = el('button', '', tr('Show more ({0} left)', all.length - dupShown));
+      more.type = 'button'; more.onclick = () => { dupShown += 200; draw(); };
+      const row = el('div', 'row'); row.style.margin = '0 8px 12px'; row.append(more); list.append(row);
+    }
+    refresh();
+    if (focus) [...list.querySelectorAll('[aria-label]')].find(e => e.getAttribute('aria-label') === focus)?.focus();
+    if (dupWant.size) readDetails([...dupWant], draw);
+  };
+  pick.onchange = () => {
+    if ((pick.value === 'title') !== (dupKind === 'title')) dupPicked.clear(); // not removed in the same way
+    // more than one folder of a recording may have been checked in the other list
+    if (pick.value === 'folders' && dups.same.some(g => new Set(g.filter(c => dupPicked.has(c.path)).map(c => dirOf(c.path))).size > 1)) dupPicked.clear();
+    dupKind = pick.value; dupShown = 100; picking(); draw();
+  };
+  query.oninput = () => { dupShown = 100; draw(); };
+  line.append(pick, kind, query);
+  view.replaceChildren(head, line, tools, list);
+  draw();
+}
+
+// drawReview shows what can be freed, the state of the review, and the button
+// that it unlocks.
+function drawReview(copies) {
+  const box = el('div', 'notice'), line = el('div', 'row'), text = el('div', 'grow'), all = el('button', dupReview ? 'primary' : '', tr('Remove all the duplicates…'));
+  all.type = 'button'; all.id = 'removeAll'; all.onclick = removeAll;
+  text.append(el('div', 'total', plural(copies, 'extra file') + ' · ' + size(dups.wasted)));
+  line.append(text);
+  if (!dupReview) {
+    const go = el('button', 'primary', tr('Review all the copies')); go.type = 'button'; go.onclick = () => reviewCopies();
+    text.append(el('div', 'muted', tr('Review them to remove them all at once: their whole sound is compared.')));
+    line.append(go);
+  } else {
+    const n = dups.same.filter(g => dupSound.get(g[0].path) === false).length;
+    text.append(el('div', 'muted', tr('Review complete: {0:extra file} with exactly the same sound ({1}).', dupReview.extra.length, size(dupReview.extra.reduce((n, c) => n + c.size, 0)))));
+    if (n) {
+      const see = el('button', 'link', dupDiffer ? tr('Show all') : tr('See them')); see.type = 'button';
+      see.onclick = () => { dupDiffer = !dupDiffer; if (dupDiffer && dupKind !== 'same') { dupKind = 'same'; } dupShown = 100; drawDuplicates(); };
+      const p = el('div', 'muted', tr('{0:recording} whose sound is not the same everywhere: the files that differ stay.', n) + ' '); p.append(see); text.append(p);
+    }
+  }
+  line.append(all); box.append(line);
+  return box;
+}
+// reviewCopies compares everything. What was compared once is not read again.
+async function reviewCopies(quiet) {
+  stopListening(); busy = tr('Comparing the whole sound of every copy…');
+  const bar = el('progress'), stop = el('button', '', tr('Stop')); stop.type = 'button';
+  stop.onclick = () => { stop.disabled = true; call('copy-stop').catch(() => {}); };
+  if (!quiet) notice('info', busy, bar, stop);
+  refresh();
+  const timer = setInterval(async () => {
+    const p = await call('progress').catch(() => null);
+    if (p?.total) { bar.max = p.total; bar.value = p.done; }
+  }, 500);
+  try {
+    const r = await call('review-copies', { source: folderNow() });
+    const rows = new Map(dups.same.flat().map(c => [c.path, c])), differ = new Set(r.differ);
+    for (const g of dups.same) dupSound.set(g[0].path, !differ.has(g[0].path));
+    dupReview = { extra: r.extra.map(p => rows.get(p)).filter(Boolean) };
+    if (!quiet) notice('');
+  } catch (err) { if (!quiet) notice('error', err.message); }
+  clearInterval(timer); busy = false;
+  drawDuplicates();
+}
+
+// removeAll takes as many files as the Recycle Bin can hold.
+async function removeAll() {
+  let room;
+  try { room = (await call('bin-room', { source: folderNow() })).room; } catch (err) { return notice('error', err.message); }
+  const rows = []; let total = 0;
+  for (const c of dupReview.extra) { if (total + c.size > room * 0.99) break; total += c.size; rows.push(c); }
+  if (!rows.length) return notice('error', tr('The Recycle Bin is full: empty it, then try again.'));
+  const left = dupReview.extra.length - rows.length;
+  askRemoval(rows, 'same', 'removeAll', left ? [tr('There is only room for {0} in the Recycle Bin, so {1:file} will be left. Check your crates in Serato, empty the bin, then do this again.', size(room), left)] : []);
+}
+
+const DUP_HELP = {
+  folders: tx('To remove a folder that is there twice, check its copies: the files of the other folder stay. Only one of the two can be checked: checking one unchecks the other.'),
+  same: tx('Only the length, beginning, middle and end of the sound are compared at first. Check the copies to remove. One always stays: the one with the most cue points is suggested. What differs is in orange. While you listen, ▶ on another copy goes on at the same moment.'),
+  title: tx('These are other recordings, not copies: another mix, length or quality. What differs is in orange. Listen to them before you remove one.'),
+};
+async function readDetails(tracks, draw) {
+  const mine = dupInfo;
+  for (const p of tracks) mine.set(p, null); // asked
+  try {
+    const r = await call('copy-details', { source: folderNow(), tracks });
+    if (mine !== dupInfo) return;
+    for (const d of r.rows) mine.set(d.path, d);
+    draw();
+  } catch (err) { if (mine === dupInfo) notice('error', err.message); }
+}
+
+// sharedBy returns the recordings found in both folders.
+let byDir = null, byDirOf = null;
+function sharedBy(a, b) {
+  if (byDirOf !== dups) {
+    byDir = new Map(); byDirOf = dups;
+    for (const g of dups.same) for (const dir of new Set(g.map(c => dirOf(c.path)))) byDir.has(dir) ? byDir.get(dir).push(g) : byDir.set(dir, [g]);
+  }
+  return (byDir.get(a) || []).filter(g => g.some(c => dirOf(c.path) === b));
+}
+
+const dirOf = p => p.slice(0, Math.max(0, p.lastIndexOf('/')));
+
+// pickFolder checks the copies of a recording that are in one folder, or only
+// one of them, and unchecks those of the other folders: they stay.
+function pickFolder(g, dir, one) {
+  for (const c of g) {
+    if (dirOf(c.path) !== dir) dupPicked.delete(c.path);
+    else if (!one || c === one) dupPicked.set(c.path, c);
+  }
+}
+
+// drawPair shows two folders with the same recordings. Only one of them can be
+// checked at a time.
+function drawPair(p, draw) {
+  const box = el('div', 'group'), list = el('ul', 'list');
+  for (const [dir, total] of [[p.a, p.totalA], [p.b, p.totalB]]) {
+    const li = el('li'); li.append(el('span', 'path', short(dir)), el('span', 'count', plural(total, 'track')));
+    const other = dir === p.a ? p.b : p.a, b = el('button', 'link'); b.type = 'button';
+    const both = sharedBy(dir, other);
+    const here = both.flatMap(g => g.filter(c => dirOf(c.path) === dir));
+    const off = here.length > 0 && here.every(c => dupPicked.has(c.path));
+    b.textContent = off ? tr('Uncheck these') : tr('Check its {0:file}', here.length);
+    if (!here.length) b.dataset.off = '1';
+    b.onclick = () => {
+      if (off) here.forEach(c => dupPicked.delete(c.path)); else both.forEach(g => pickFolder(g, dir));
+      picking(); draw();
+    };
+    if (both.length && both.every(g => g.some(c => dirOf(c.path) === other && dupPicked.has(c.path)))) li.append(el('span', 'version clean', tr('stays')));
+    li.append(b); list.append(li);
+  }
+  const id = p.a + '|' + p.b, on = dupOpen.has(id), see = el('button', 'link', on ? tr('Hide the tracks') : tr('See the tracks side by side'));
+  see.type = 'button'; see.setAttribute('aria-expanded', on); see.setAttribute('aria-label', tr('Tracks of {0}', short(p.a) + ' / ' + short(p.b)));
+  see.onclick = () => { on ? dupOpen.delete(id) : dupOpen.add(id); draw(); };
+  const top = el('div', 'row'); top.append(el('span', 'grow', tr('{0:recording} in both folders', p.shared)), see);
+  box.append(top, list);
+  if (on) {
+    const both = sharedBy(p.a, p.b);
+    box.append(...both.map(g => drawGroup(g, draw, c => [p.a, p.b].includes(dirOf(c.path)))));
+  }
+  return box;
+}
+
+// drawGroup shows the copies of a recording, or those that only accepts. What
+// they have in common is written once, and what differs next to each, in color.
+function drawGroup(g, draw, only = () => true) {
+  const box = el('div', 'group'), list = el('ul', 'list'), shown = g.filter(only), same = dups.same.includes(g);
+  const info = c => dupInfo.get(c.path) || {};
+  const time = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const plain = s => s.toLowerCase().normalize('NFC').trim();
+  const read = c => /\.mp3$/i.test(c.path); // the tags of other files are not read
+  const FIELDS = [ // the value compared, undefined if unknown, and its text
+    [c => read(c) ? plain(c.artist) : undefined, c => c.artist || (read(c) ? tr('no artist') : '')], [c => plain(c.title), c => c.title],
+    [c => info(c).seconds ? Math.round(info(c).seconds) : undefined, c => info(c).seconds ? time(info(c).seconds) : ''], [c => info(c).kbps || undefined, c => info(c).kbps ? info(c).kbps + ' kbit/s' : ''],
+    [c => c.bpm || undefined, c => c.bpm ? c.bpm + ' BPM' : tr('BPM unknown')], [c => c.key || undefined, c => c.key || (read(c) ? tr('no key') : '')],
+    [c => read(c) ? c.cues : undefined, c => read(c) ? plural(c.cues, 'cue point') : tr('cue points not read')],
+    [c => same ? 0 : c.size, c => size(c.size)]];
+  const differs = FIELDS.map(([value]) => new Set(shown.map(value).filter(v => v !== undefined)).size > 1);
+  const texts = FIELDS.map(([, text]) => new Set(shown.map(text))), first = shown.find(c => c.best) || shown[0];
+  const apart = i => i < 2 ? differs[i] : texts[i].size > 1; // written next to each file
+  const facts = (c, wanted) => FIELDS.map(([, text], i) => [text(c), differs[i], wanted(i)]).filter(([t, , ok]) => t && ok)
+    .flatMap(([t, d], i) => [...(i ? [' · '] : []), el('span', d ? 'differs' : '', t)]);
+  const top = el('div', 'row'), common = el('span', 'count'); common.append(...facts(first, i => i > 1 && !apart(i)));
+  top.append(el('strong', 'grow', [first.artist, first.title].filter(Boolean).join(' – ')), ...versionTags(first), common);  for (const c of shown) {
+    if (!dupInfo.has(c.path)) dupWant.add(c.path);
+    const li = el('li', 'copy'), text = el('div', 'path'), own = el('div', 'facts');
+    const check = el('input'), on = dupPicked.has(c.path), pair = dupKind === 'folders';
+    const last = !on && (pair ? g.some(x => dirOf(x.path) !== dirOf(c.path) && dupPicked.has(x.path)) : g.every(x => x === c || dupPicked.has(x.path)));
+    check.type = 'checkbox'; check.checked = on; check.setAttribute('aria-label', tr('Remove {0}', short(c.path)));
+    if (last && !pair) { check.dataset.off = '1'; check.title = tr('One copy must stay.'); }
+    check.onchange = () => { !check.checked ? dupPicked.delete(c.path) : pair ? pickFolder(g, dirOf(c.path), c) : dupPicked.set(c.path, c); picking(); draw(); };
+    own.append(...facts(c, apart)); text.append(el('div', '', short(c.path)), own);
+    const play = playButton(c), start = play.onclick;
+    play.onclick = () => { // from one copy to another, the music goes on at the same moment
+      if (listening && listening !== c.path && g.some(x => x.path === listening)) goOn = audio.currentTime;
+      start();
+    };
+    li.append(check, play, text, ...(last ? [el('span', 'version clean', tr('stays'))] : []), revealButton(c)); li.lastChild.classList.add('quiet'); list.append(li);
+  }
+  box.append(top, list);
+  if (same && !(dupReview && dupSound.get(g[0].path))) {
+    const line = el('div', 'row'), known = dupSound.get(g[0].path);
+    if (known === undefined) {
+      const b = el('button', 'link quiet', tr('Compare the whole sound')); b.type = 'button'; b.setAttribute('aria-label', tr('Compare the whole sound of {0}', short(g[0].path)));
+      b.onclick = async () => {
+        const mine = dupSound; b.disabled = true; b.textContent = tr('Comparing…');
+        try { const r = await call('compare-copies', { source: folderNow(), tracks: g.map(c => c.path) }); if (mine === dupSound) { mine.set(g[0].path, r.same); draw(); } }
+        catch (err) { b.disabled = false; b.textContent = tr('Compare the whole sound'); notice('error', err.message); }
+      };
+      top.insertBefore(b, common);
+    } else line.append(el('span', known ? 'version clean' : 'version raw', known ? tr('Exactly the same sound, from start to end') : tr('The sound is not the same everywhere: one of them may be damaged')));
+    if (line.childElementCount) box.append(line);
+  }
+  return box;
+}
+function revealButton(c) {
+  const b = el('button', 'link', tr('Show in folder'));
+  b.type = 'button'; b.setAttribute('aria-label', tr('Show in folder: {0}', short(c.path)));
+  b.onclick = () => call('reveal', { source: folderNow(), track: c.path }).catch(err => notice('error', err.message));
+  return b;
+}
+
+$('removeDup').onclick = () => askRemoval([...dupPicked.values()], dupKind, 'removeDup');
+
+function askRemoval(rows, kind, from, more = []) {
+  const list = el('ul'), line = el('div', 'row'), title = kind === 'title', gone = new Set(rows.map(r => r.path));
+  const unread = rows.filter(r => !/\.mp3$/i.test(r.path)).length;
+  list.style.cssText = 'margin:4px 0 8px;padding-left:20px;max-height:150px;overflow:auto';
+  list.append(...rows.slice(0, 200).map(r => el('li', '', short(r.path))));
+  if (rows.length > 200) list.append(el('li', '', tr('and {0} more', rows.length - 200)));
+  const poorer = dups[title ? 'title' : 'same'].reduce((n, g) => {
+    const most = Math.max(0, ...g.filter(c => !gone.has(c.path)).map(c => c.cues));
+    return n + g.filter(c => gone.has(c.path) && c.cues > most).length;
+  }, 0);
+  const yes = el('button', 'primary', tr('Move {0:file} to the Recycle Bin', rows.length)), no = el('button', '', tr('Cancel'));
+  yes.type = no.type = 'button';
+  yes.onclick = () => removeCopies(rows.map(r => r.path), kind);
+  no.onclick = () => { notice(''); $(from)?.focus(); };
+  line.append(yes, no);
+  notice('error', tr('Remove {0:file} ({1})?', rows.length, size(rows.reduce((n, r) => n + r.size, 0))) + ' ' +
+      (title ? tr('These are other recordings of a title that stays, not exact copies.') : tr('A copy of each one stays. The whole sound is compared first: a file that differs is not removed.')), list,
+    ...(poorer ? [tr('Careful: {0:file} with more cue points than the copy that stays. These points would be lost.', poorer)] : []),
+    ...(unread ? [tr('Careful: {0:file} not in MP3, whose cue points are not read. Look at them in Serato first.', unread)] : []), ...more,
+    tr('In your crates, the file that stays takes their place.'),
+    tr('You can bring them back from the Recycle Bin until you empty it. The space is only freed then.'), line);
+  no.focus();
+}
+
+async function removeCopies(tracks, kind) {
+  const reviewed = !!dupReview;
+  stopListening(); busy = tr('Comparing, then moving to the Recycle Bin…');
+  const bar = el('progress'), text = tr('Keep this window open until it is finished.');
+  notice('info', busy, bar, text); refresh();
+  const timer = setInterval(async () => {
+    const p = await call('progress').catch(() => null);
+    if (p?.total) { bar.max = p.total; bar.value = p.done; }
+  }, 500);
+  let r;
+  try { r = await call('remove-copies', { source: folderNow(), tracks, kind: kind === 'title' ? 'title' : 'same' }); }
+  catch (err) { busy = false; refresh(); return notice('error', err.message); }
+  finally { clearInterval(timer); }
+  busy = false; music = null; forgetFolders(); // the other tabs read the music again
+  const lines = [tr('{0:file} moved to the Recycle Bin.', r.moved) + ' (' + size(r.size) + ')'];
+  if (r.crates) lines.push(tr('{0:crate} updated.', r.crates));
+  lines.push(...r.failed.slice(0, 20).map(f => tr('Not moved: {0}', f.name + ': ' + message(f.error))));
+  await loadDuplicates(kind);
+  if (reviewed && dups?.same.length) await reviewCopies(true); // quick: the sums are kept
+  if (r.failed.length) notice('error', ...lines, ...(r.backup ? [tr('Backup: {0}', r.backup)] : []));
+  else done(lines, r.backup, tr('Serato may still show these tracks as missing in All: you can remove them there.'));
+}
+
+$('saveDup').onclick = () => save('save-auto', { kind: 'duplicates' }, '', r => tr('{0:crate} saved.', r.crates));
+
+// ---- Problems ----
+
+let bads = null, badKind = '', badShown = 100, badPicked = new Map(); // ticked files, by path
+const REMOVABLE = ['broken', 'cut', 'damaged', 'type'];
+const BAD_HELP = {
+  broken: tx('These files have no sound that can be played. Replace them.'),
+  cut: tx('The file ends before the end of the song, as after an interrupted download. Listen to the end, then replace it.'),
+  damaged: tx('Some parts of the file cannot be played: the song may jump or go silent. Listen to the whole track before you play it in public.'),
+  type: tx('The extension does not match the content. Some programs play these files, others refuse them.'),
+  path: tx('The folders and the name are too long together: rename a folder, or move the file.'),
+  name: tx('An old program cut the file name. Rename the file: Serato will then have to find it again.'),
+  tags: tx('Search and Find matches work less well for these tracks. The title and artist can be typed in Serato.'),
+};
+
+async function loadProblems() {
+  bads = null; badPicked.clear(); $('badView').replaceChildren();
+  bads = await scanMusic('problems', tr('Checking your tracks'));
+  if (bads) {
+    badKind = (bads.kinds.find(k => k.rows.length) || bads.kinds[0]).id; badShown = 100;
+    drawProblems();
+  }
+  refresh();
+}
+
+function drawProblems() {
+  const serious = bads.kinds.filter(k => ['broken', 'cut', 'damaged'].includes(k.id)).reduce((n, k) => n + k.rows.length, 0);
+  const head = el('p', '', serious
+    ? tr('{0:track} may let you down in a set, out of {1}. Each file is checked in a few places: a small defect elsewhere is not noticed.', serious, bads.tracks)
+    : tr('No broken track was found, out of {0}. Each file is checked in a few places: a small defect elsewhere is not noticed.', bads.tracks));
+  head.style.margin = '12px 8px';
+  const line = el('div', 'row'); line.style.margin = '0 8px 6px';
+  const pick = el('select'); pick.setAttribute('aria-label', tr('What to show'));
+  for (const k of bads.kinds) {
+    const o = el('option', '', message(k.name) + ' (' + number(k.rows.length) + ')'); o.value = k.id; o.selected = k.id === badKind; pick.append(o);
+  }
+  const query = el('input'); query.type = 'text'; query.placeholder = tr('Filter by title, artist or folder'); query.setAttribute('aria-label', tr('Filter'));
+  query.style.flex = '1'; query.style.width = 'auto'; query.style.minWidth = '180px';
+  const help = el('p', 'muted'); help.style.margin = '0 8px 10px';
+  const list = el('ul', 'list');
+  const draw = () => {
+    const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const rows = bads.kinds.find(k => k.id === badKind).rows
+      .filter(r => { const s = (r.artist + ' ' + r.title + ' ' + short(r.path)).toLowerCase(); return words.every(w => s.includes(w)); });
+    help.textContent = tr(BAD_HELP[badKind]);
+    const can = REMOVABLE.includes(badKind);
+    if (can && rows.length) {
+      const all = el('button', 'link', rows.every(r => badPicked.has(r.path)) ? tr('Uncheck these') : tr('Check these {0}', rows.length));
+      all.type = 'button';
+      all.onclick = () => {
+        const off = rows.every(r => badPicked.has(r.path));
+        for (const r of rows) off ? badPicked.delete(r.path) : badPicked.set(r.path, r);
+        picking(); draw();
+      };
+      help.append(' ', all);
+    }
+    list.replaceChildren(...rows.slice(0, badShown).map(r => {
+      const li = el('li'), text = el('span', 'path');
+      text.append(el('div', '', message(r.problem)), short(r.path));
+      text.firstChild.style.color = 'var(--text)';
+      if (can) {
+        const box = el('input');
+        box.type = 'checkbox'; box.checked = badPicked.has(r.path); box.setAttribute('aria-label', tr('Remove {0}', short(r.path)));
+        box.onchange = () => { box.checked ? badPicked.set(r.path, r) : badPicked.delete(r.path); picking(); };
+        li.append(box);
+      }
+      li.append(playButton(r), text, el('span', 'count', size(r.size)), revealButton(r));
+      return li;
+    }));
+    if (!rows.length) list.append(el('li', 'message', tr('Nothing here.')));
+    if (rows.length > badShown) {
+      const li = el('li'), more = el('button', '', tr('Show more ({0} left)', rows.length - badShown));
+      more.type = 'button'; more.onclick = () => { badShown += 200; draw(); };
+      li.append(more); list.append(li);
+    }
+  };
+  pick.onchange = () => { badKind = pick.value; badShown = 100; draw(); };
+  query.oninput = () => { badShown = 100; draw(); };
+  line.append(pick, query);
+  $('badView').replaceChildren(head, line, help, list);
+  draw();
+}
+
+function picking() { notice(''); refresh(); } // the question no longer matches the ticked files
+
+$('removeBad').onclick = () => {
+  const rows = [...badPicked.values()], list = el('ul'), line = el('div', 'row');
+  list.style.cssText = 'margin:4px 0 8px;padding-left:20px;max-height:150px;overflow:auto';
+  list.append(...rows.map(r => el('li', '', short(r.path))));
+  const yes = el('button', 'primary', tr('Move {0:file} to the Recycle Bin', rows.length)), no = el('button', '', tr('Cancel'));
+  yes.type = no.type = 'button';
+  yes.onclick = () => removeBad(rows.map(r => r.path));
+  no.onclick = () => { notice(''); $('removeBad').focus(); };
+  line.append(yes, no);
+  notice('error', rows.length === 1 ? tr('Remove this file from your music folder and from your crates?') : tr('Remove these {0} files from your music folder and from your crates?', rows.length), list,
+    tr('You can bring them back from the Recycle Bin until you empty it.'), line);
+  no.focus();
+};
+
+async function removeBad(tracks) {
+  stopListening(); busy = tr('Moving to the Recycle Bin…'); notice(''); refresh();
+  let r;
+  try { r = await call('remove-problems', { source: folderNow(), tracks }); }
+  catch (err) { busy = false; refresh(); return notice('error', err.message); }
+  busy = false;
+  const lines = [tr('{0:file} moved to the Recycle Bin.', r.moved)];
+  if (r.crates) lines.push(tr('Taken out of {0:crate}.', r.crates));
+  if (r.crateError) lines.push(tr('The crates could not be updated: {0}', message(r.crateError)));
+  lines.push(...r.failed.slice(0, 20).map(f => tr('Not moved: {0}', f.name + ': ' + message(f.error))));
+  await loadProblems();
+  if (r.crateError || r.failed.length) notice('error', ...lines, ...(r.backup ? [tr('Backup: {0}', r.backup)] : []));
+  else done(lines, r.backup, tr('Serato may still show these tracks as missing in All: you can remove them there.'));
+}
+
+$('saveBad').onclick = () => save('save-auto', { kind: 'problems' }, '', r => tr('{0:crate} saved.', r.crates));
+
+// ---- Clean copy ----
+
+let copyPlan = null, copying = false;
+
+function openCopy() { turn++; say(''); copyPlan = null; $('plan').hidden = true; refresh(); }
+
+$('dest').oninput = () => { copyPlan = null; $('plan').hidden = true; refresh(); };
+$('pickDest').onclick = async () => {
+  busy = tr('Choose a folder in the Windows dialog.'); refresh();
+  let path = '';
+  try { path = (await call('pick-dest', { title: tr('Choose the drive or folder that receives the copy') })).path; } catch (err) { notice('error', err.message); }
+  busy = false; refresh();
+  if (path) { $('dest').value = path; planCopy(); }
+};
+$('destForm').onsubmit = e => { e.preventDefault(); planCopy(); };
+
+async function planCopy() {
+  const box = $('plan');
+  copyPlan = null; notice(''); busy = tr('Reading and comparing your music. The first time can take a minute or two…'); box.hidden = true; refresh();
+  try {
+    const p = await call('copy-plan', { source: folderNow(), dest: $('dest').value.trim() });
+    copyPlan = p; keepFolder(folderNow()); keepChoice($('dest'));
+    const lines = [tr('Copy to {0}', p.dest),
+      tr('{0:recording} kept out of {1:file}: about {2} saved.', p.keep, p.tracks, size(p.saved)),
+      (p.files < p.keep ? tr('{0:file} already there.', p.keep - p.files) + ' ' : '') + tr('{0} to copy, {1} free on the drive.', size(p.size), size(p.free))];
+    if (p.cues) lines.push(tr('{0:recording} with different cue points in the copies: the file with the most cue points is kept.', p.cues));
+    if (p.size > p.free) lines.push(tr('There is not enough space on this drive.'));
+    box.className = 'notice' + (p.size > p.free ? ' error' : '');
+    box.replaceChildren(...lines.map(l => el('p', '', l))); box.hidden = false;
+  } catch (err) { notice('error', err.message); }
+  busy = false; refresh();
+}
+
+$('startCopy').onclick = async () => {
+  notice('');
+  try { await call('copy-start', { source: folderNow(), dest: $('dest').value.trim() }); } catch (err) { return notice('error', err.message); }
+  followCopy();
+};
+$('stopCopy').onclick = () => { $('stopCopy').disabled = true; call('copy-stop').catch(() => {}); };
+
+async function followCopy() {
+  copying = true; busy = tr('Copying…'); $('stopCopy').disabled = false; $('copying').hidden = false; refresh();
+  let s;
+  for (;;) {
+    try { s = await call('copy-status'); } catch (err) { s = { error: err.message }; }
+    if (!s.running) break;
+    $('copyStage').textContent = message(s.stage) + '…';
+    const bar = $('copyBar');
+    if (s.total) { bar.max = s.total; bar.value = s.done; } else bar.removeAttribute('value');
+    $('copySize').textContent = s.total > 1e6 ? tr('{0} of {1}', size(s.done), size(s.total)) : '';
+    await new Promise(r => setTimeout(r, 500));
+  }
+  copying = false; busy = false; copyPlan = null; $('copying').hidden = true; $('plan').hidden = true;
+  const r = s.result, lines = [];
+  if (r) {
+    lines.push(r.already ? tr('{0:file} copied and checked, {1} already there.', r.copied, r.already) : tr('{0:file} copied and checked.', r.copied));
+    if (r.crates) lines.push(tr('{0:crate} created or updated for {1}.', r.crates, r.dest));
+    if (r.problems.length) {
+      const more = el('details'), list = el('ul');
+      more.append(el('summary', '', tr('{0:file} left out', r.problems.length)), list);
+      list.append(...r.problems.slice(0, 200).map(p => el('li', '', message(p)))); lines.push(more);
+    }
+  }
+  if (s.error) notice('error', message(s.error), ...lines); else done(lines, r.backup, tr('The original folder is unchanged. Check the copy in Serato before you delete anything.'));
+  refresh();
+}
+
+// ---- Rekordbox ----
+
+function openRekordbox() { turn++; say(''); refresh(); }
+
+$('exportRb').onclick = async () => {
+  notice('');
+  const kind = document.querySelector('[name=rbKind]:checked').value;
+  const r = await scanMusic('rekordbox', tr('Writing the file for rekordbox'), { kind });
+  refresh();
+  if (!r) return;
+  const n = r.result, lines = [tr('{0:playlist} and {1:track} exported.', n.playlists, n.tracks), tr('File: {0}', r.file)];
+  if (n.cued) lines.push(tr('{0:cue point} and {1:loop}, in {2:track}.', n.cues, n.loops, n.cued));
+  if (n.noBpm) lines.push(tr('{0:track} without a BPM: rekordbox finds it when you analyze them.', n.noBpm));
+  if (n.missing) lines.push(tr('{0:track} left out: the file is no longer there.', n.missing));
+  const b = el('button', '', tr('Show in folder'));
+  b.type = 'button'; b.onclick = () => call('reveal-export').catch(err => notice('error', err.message));
+  notice('done', ...lines, b);
+};
+
+// ---- Restore ----
+
+let backups = [], asking = '';
+
+async function loadBackups() {
+  const mine = ++turn;
+  asking = ''; backups = []; drawBackups(); say(tr('Looking for backups…'));
+  try {
+    const r = await call('backups');
+    if (mine !== turn) return;
+    backups = r.backups;
+    say(backups.length ? '' : tr('No backup found in {0}.', r.folder));
+    drawBackups();
+  } catch (err) { if (mine === turn) say(err.message); }
+}
+
+function drawBackups(focus) {
+  $('restoreView').replaceChildren(...backups.map(b => {
+    const when = new Date(b.time).toLocaleString(lang, { dateStyle: 'full', timeStyle: 'medium' });
+    const li = el('li');
+    if (asking !== b.name) {
+      const go = el('button', 'go', tr('Restore…'));
+      go.type = 'button'; go.setAttribute('aria-label', tr('Restore {0}', when));
+      go.onclick = () => { asking = b.name; notice(''); drawBackups(true); };
+      const name = el('span', 'name', when);
+      name.title = b.name + ' → ' + b.serato;
+      li.append(name, el('span', 'count', plural(b.crates, 'crate')), go);
+      return li;
+    }
+    const box = el('div', 'notice'), line = el('div', 'row');
+    box.style.flex = '1';
+    const yes = el('button', 'primary go', tr('Restore this backup')), no = el('button', 'cancel', tr('Cancel'));
+    yes.type = no.type = 'button';
+    yes.onclick = () => restore(b, when);
+    no.onclick = () => { asking = ''; drawBackups(); };
+    line.append(yes, no);
+    box.append(el('p', '', tr('Go back to {0}, with {1:crate}?', when, b.crates)),
+      el('p', 'muted', tr('Crates, play history and other changes made in Serato since then will leave your library. Your music files are not touched.')),
+      el('p', 'muted', tr('The present state is backed up first, so you can come back to it.')), line);
+    li.append(box);
+    if (focus) setTimeout(() => no.focus());
+    return li;
+  }));
+  refresh();
+}
+
+async function restore(b, when) {
+  busy = tr('Backing up the present state, then restoring…'); notice(''); refresh();
+  try {
+    const r = await call('restore', { backup: b.name });
+    busy = false;
+    await loadBackups();
+    done([tr('Your library is back to {0}.', when), tr('State before the restore: {0}', r.backup)], '', '');
+  } catch (err) { busy = false; asking = ''; drawBackups(); notice('error', err.message); }
+}
+
+// ---- Settings ----
+
+let prefs = {}, saving = Promise.resolve(), settingsPath = '';
+const CHOICES = ['update', 'follow', 'gap', 'words', 'goodKey', 'sameRiddim', 'setLength', 'setEach', 'setDirection', 'setJuggle', 'setWords', 'liveGap', 'liveWords', 'liveKey', 'skip', 'dest'];
+
+function savePrefs() { // one at a time, so that the last one wins
+  const settings = JSON.parse(JSON.stringify(prefs));
+  saving = saving.then(() => call('settings', { settings })).catch(err => notice('error', tr('The settings could not be saved: {0}', err.message)));
+}
+
+// keep remembers something for the next time, unless the user refused.
+function keep(name, value) {
+  if (prefs.remember === false || JSON.stringify(prefs[name]) === JSON.stringify(value)) return;
+  prefs[name] = value; savePrefs();
+}
+const keepFolder = source => keep('source', source);
+function keepChoice(e) { keep('choices', { ...prefs.choices, [e.id]: e.type === 'checkbox' ? e.checked : e.value }); }
+document.addEventListener('change', e => { if (CHOICES.includes(e.target.id) && e.target.id !== 'dest') keepChoice(e.target); });
+
+function useChoices() {
+  for (const [id, value] of Object.entries(prefs.choices || {})) {
+    if (!CHOICES.includes(id)) continue;
+    const e = $(id);
+    if (e.type === 'checkbox') e.checked = value === true;
+    else if (e.tagName !== 'SELECT' || [...e.options].some(o => o.value === value)) e.value = value;
+  }
+  const c = prefs.choices || {}; // before the boxes, there was only a choice of originals
+  matchVersions.use(prefs.without?.match || (c.originals && [...NOT_ORIGINAL]));
+  setVersions.use(prefs.without?.set || (c.setOriginals && [...NOT_ORIGINAL]));
+  liveVersions.use(prefs.without?.live);
+  if ($('setJuggle').value !== '3' || $('setWords').value) $('setVersions').closest('details').open = true;
+  if ($('name').value || !$('update').checked || !$('follow').checked) $('name').closest('details').open = true;
+}
+
+function openSettings() {
+  turn++; say('');
+  $('lang').value = lang; $('remember').checked = prefs.remember !== false;
+  $('startTab').replaceChildren(...[...document.querySelectorAll('nav button')].filter(b => b.dataset.tab !== 'settings').map(b => {
+    const o = el('option', '', b.textContent); o.value = b.dataset.tab; return o;
+  }));
+  const last = el('option', '', tr('the last tab I used')); last.value = 'last';
+  if (prefs.remember !== false) $('startTab').prepend(last);
+  $('startTab').value = prefs.start || 'import';
+  $('settingsPath').title = settingsPath ? tr('Saved in {0}', settingsPath) : '';
+  refresh();
+}
+
+$('openLog').onclick = () => { notice(''); call('open-log').catch(err => notice('error', err.message)); };
+$('lang').onchange = () => { prefs.lang = $('lang').value; savePrefs(); setLanguage(prefs.lang); openSettings(); };
+$('startTab').onchange = () => { prefs.start = $('startTab').value; savePrefs(); };
+$('remember').onchange = () => {
+  if ($('remember').checked) { prefs.remember = true; if (folderNow()) prefs.source = folderNow(); }
+  else prefs = { lang: prefs.lang, start: prefs.start === 'last' ? undefined : prefs.start, remember: false };
+  savePrefs(); openSettings();
+};
+
+function changed() { notice(''); tab === 'import' ? preview() : tab === 'dup' ? loadDuplicates() : tab === 'copy' ? openCopy() : tab === 'bad' ? loadProblems() : tab === 'rb' ? openRekordbox() : readMusic(); }
+$('folder').onsubmit = e => { e.preventDefault(); $('source').blur(); };
+$('source').onchange = changed;
+$('name').onchange = changed;
+$('update').onchange = changed;
+$('follow').onchange = changed;
+$('import').onclick = runImport;
+$('all').onclick = () => { nodes.forEach(n => setSelected(n, true)); render(); };
+$('none').onclick = () => { selected.clear(); render(); };
+$('pick').onclick = async () => {
+  busy = tr('Choose a folder in the Windows dialog.'); render();
+  try {
+    const { path } = await call('pick', { title: tr('Choose your music folder') });
+    busy = false;
+    if (path) { $('source').value = path; changed(); } else render();
+  } catch (err) {
+    busy = false; render(); notice('error', err.message);
+  }
+};
+
+let seratoSeen = false;
+const events = new EventSource('/events?token=' + encodeURIComponent(token));
+events.onmessage = e => {
+  const s = JSON.parse(e.data);
+  setSerato(!s.known ? 'unknown' : s.open ? 'open' : 'closed');
+};
+events.onerror = () => setSerato('lost');
+function setSerato(state) {
+  if (state === serato) return;
+  serato = state; seratoSeen = true; paintSerato();
+  if (tab === 'live') { drawLive(); followLive(); }
+  refresh();
+}
+const SERATO = { open: tx('Serato is open'), closed: tx('Serato is closed'), unknown: tx('Serato: unknown'), lost: tx('Connection lost: start the program again') };
+function paintSerato() {
+  if (!seratoSeen) return;
+  $('serato').className = serato;
+  $('serato').textContent = tr(SERATO[serato]);
+}
+let testOutput = '';
+function paintTest() {
+  $('test').hidden = !testOutput;
+  $('test').textContent = tr('Test mode: crates are written to {0}, not to Serato.', testOutput);
+}
+
+call('start').then(s => {
+  prefs = s.settings; settingsPath = s.settingsFile; $('logPath').textContent = s.logFile; setFrench(s.french);
+  $('source').value = s.source || prefs.source || '';
+  $('name').value = s.name;
+  testOutput = s.testOutput; testMode = !!testOutput;
+  useChoices();
+  setLanguage(['en', 'fr'].includes(prefs.lang) ? prefs.lang : navigator.language.startsWith('fr') ? 'fr' : 'en');
+  const first = prefs.start === 'last' ? prefs.tab : prefs.start;
+  if (outerWidth < 600) call('mini', { mini: false }).catch(() => {}); // it was closed while it was small
+  if (first && document.querySelector('nav [data-tab="' + CSS.escape(first) + '"]')) show(first); else preview();
+}).catch(err => notice('error', err.message));
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# built programs
+*.exe
+*.exe~
+
+# files of the user, written in test mode or by an export
+riddimcrate-settings.json
+riddimcrate-log.txt
+riddimcrate-rekordbox.xml
+settings-to-restore/
