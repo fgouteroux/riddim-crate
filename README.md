@@ -4,6 +4,8 @@ A Windows companion for Serato DJ Pro. It turns music folders into crates, sugge
 
 It is a single `.exe`: nothing to install, no account, and nothing leaves the computer.
 
+Presentation: [English](https://fgouteroux.github.io/riddim-crate/en.html), [français](https://fgouteroux.github.io/riddim-crate/)
+
 ![The Live now tab: the two decks, and the tracks that go well after the one that is playing](docs/img/en-live.png)
 
 *The artists and songs in these pictures are made up.*

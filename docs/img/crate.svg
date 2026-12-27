@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 576">
+        <defs>
+          <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1dc"/><stop offset="1" stop-color="#eed2a6"/></linearGradient>
+          <linearGradient id="disc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34363b"/><stop offset="1" stop-color="#121315"/></linearGradient>
+        </defs>
+        <ellipse cx="320" cy="548" rx="330" ry="26" fill="#c96a12"/>
+        <!-- records -->
+        <g transform="rotate(-9 190 260)"><rect x="60" y="120" width="250" height="300" fill="#8f2d1b"/><circle cx="185" cy="236" r="78" fill="#f7c873"/><path d="M107 236a78 78 0 0 1 156 0z" fill="#fff1dc"/></g>
+        <g><circle cx="318" cy="196" r="176" fill="url(#disc)"/><g fill="none" stroke="#4b4e55" stroke-width="2"><circle cx="318" cy="196" r="158"/><circle cx="318" cy="196" r="138"/><circle cx="318" cy="196" r="118"/><circle cx="318" cy="196" r="98"/></g><circle cx="318" cy="196" r="62" fill="#fff1dc"/><path d="M256 196a62 62 0 0 1 124 0z" fill="#8f2d1b"/><circle cx="318" cy="196" r="8" fill="#17181a"/><path d="M196 74a172 172 0 0 1 90-46l14 92a80 80 0 0 0-42 22z" fill="#fff" opacity=".12"/></g>
+        <g transform="rotate(7 470 280)"><rect x="372" y="150" width="230" height="280" fill="#23504a"/><path d="M372 330q58-70 115 0t115 0v100H372z" fill="#f7c873"/><rect x="372" y="150" width="14" height="280" fill="#17181a" opacity=".25"/></g>
+        <!-- crate -->
+        <g><rect x="24" y="318" width="592" height="62" rx="6" fill="url(#wood)"/><rect x="24" y="394" width="592" height="62" rx="6" fill="url(#wood)"/><rect x="24" y="470" width="592" height="62" rx="6" fill="url(#wood)"/>
+        <rect x="24" y="372" width="592" height="8" fill="#c99c5c"/><rect x="24" y="448" width="592" height="8" fill="#c99c5c"/><rect x="24" y="524" width="592" height="8" fill="#c99c5c"/>
+        <rect x="24" y="306" width="46" height="238" rx="6" fill="#fff1dc"/><rect x="570" y="306" width="46" height="238" rx="6" fill="#e3bf88"/>
+        <g fill="#8a5a22"><circle cx="47" cy="348" r="6"/><circle cx="47" cy="424" r="6"/><circle cx="47" cy="500" r="6"/><circle cx="593" cy="348" r="6"/><circle cx="593" cy="424" r="6"/><circle cx="593" cy="500" r="6"/></g></g>
+      </svg>
