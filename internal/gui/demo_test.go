@@ -1,0 +1,118 @@
+package gui
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"riddim-crate/internal/fixture"
+	"riddim-crate/internal/serato"
+)
+
+// The artists and the songs of the demo do not exist.
+const demoSongs = `Reggae/Roots|Marlon Tide|Morning Over Kingston|74|Am
+Reggae/Roots|Sister Ayanna|Stand Up Strong|75|Am
+Reggae/Roots|The Zion Lights|River of Peace|76|Em
+Reggae/Roots|Papa Lennox|Old Time Sound|73|Dm
+Reggae/Roots|Sister Ayanna|Children of the Sun|77|Em
+Reggae/Lovers rock|Delroy Hart|Hold Me Tonight|78|C
+Reggae/Lovers rock|Carla Bloom|Second Chance|79|G
+Reggae/Lovers rock|Delroy Hart|Letter From You|76|Am
+Reggae/Lovers rock|Carla Bloom|Sweet Like Mango|80|Em
+Dancehall/Harbour Light Riddim|Kingfisher|Run the Harbour|94|Am
+Dancehall/Harbour Light Riddim|Lady Saffron|Dance Till Morning|94|Am
+Dancehall/Harbour Light Riddim|Bigga Stone|Money Pull Up (Raw)|94|Am
+Dancehall/Harbour Light Riddim|Tanya Blaze|One More Night|94|Am
+Dancehall/Harbour Light Riddim|Kingfisher & Lady Saffron|Captain|94|Am
+Dancehall/Pepper Pot Riddim|Bigga Stone|Hot Like Pepper (Clean)|96|Em
+Dancehall/Pepper Pot Riddim|Tanya Blaze|Wine Slow|96|Em
+Dancehall/Pepper Pot Riddim|Jah Percy|Street Corner|96|Em
+Dancehall/Pepper Pot Riddim|Lady Saffron|Queen of the Yard|96|Em
+Dancehall/2026|Kingfisher|Gold Chain|95|Am
+Dancehall/2026|Mista Volt|Bounce Pon It (Intro)|95|Em
+Dancehall/2026|Tanya Blaze|Weekend Love (Remix)|93|Dm
+Dancehall/2026|Jah Percy|No Bad Vibes|92|C
+Dancehall/2026|Mista Volt|Lights Out|97|Bm
+Hip-Hop|North Avenue|Paper Planes at Midnight|93|Am
+Hip-Hop|DJ Orbit|Block Party (Clean)|95|Em
+Hip-Hop|Lena Cross|Queens Never Sleep|91|Dm
+Hip-Hop|North Avenue|City on Fire (Dirty)|96|Am
+Soul|The Velvet Five|Never Too Late|96|C
+Soul|Ruth Ellison|Shine a Light|94|Em
+Soul|The Velvet Five|Sunday Kind of Feeling|92|G
+Pop|Nova Lane|Neon Hearts|104|Am
+Pop|Nova Lane|Neon Hearts (Extended)|104|Am
+Pop|Eli Ward|Summer Without You|102|C
+Pop|Mira Sol|Golden Hour Drive|100|Em
+Pop|Mira Sol|Echo (Acoustic Cover)|98|G`
+
+// Set RIDDIMCRATE_DEMO to an empty folder to see the whole window on false
+// music, for the pictures of the documentation. It stops when a file named stop
+// appears there.
+func TestServeDemo(t *testing.T) {
+	root := os.Getenv("RIDDIMCRATE_DEMO")
+	if root == "" {
+		t.Skip("not asked")
+	}
+	music := filepath.Join(root, "Music")
+	song := func(artist, title, bpm, key string, frames int, seed byte) string {
+		sound := fixture.MP3(frames)
+		for at := 100; at < len(sound); at += 417 {
+			sound[at], sound[at+50] = seed, byte(at/417)
+		}
+		sound[46], sound[47] = byte(frames>>8), byte(frames)
+		f := [][]byte{fixture.Frame(3, "TIT2", fixture.Text(title)), fixture.Frame(3, "TPE1", fixture.Text(artist))}
+		if bpm != "" {
+			f = append(f, fixture.Frame(3, "TBPM", fixture.Text(bpm)), fixture.Frame(3, "TKEY", fixture.Text(key)))
+		}
+		if seed%3 == 0 {
+			f = append(f, fixture.Markers(0, 40, 90))
+		}
+		return string(append(fixture.ID3(3, f...), sound...))
+	}
+	name := func(artist, title string) string { return artist + " - " + title + ".mp3" }
+	for i, l := range strings.Split(demoSongs, "\n") {
+		s := strings.Split(l, "|")
+		data := song(s[1], s[2], s[3], s[4], 6000+i*97, byte(i+1))
+		fixture.Put(t, filepath.Join(music, s[0], name(s[1], s[2])), data)
+		if i%5 == 0 && i < 30 {
+			fixture.Put(t, filepath.Join(music, "Downloads", name(s[1], s[2])), data)
+		}
+		if i == 6 {
+			fixture.Put(t, filepath.Join(music, "Downloads", "Not finished.mp3"), data[:len(data)/3])
+			fixture.Put(t, filepath.Join(music, "Downloads", "Error page.mp3"), "<!DOCTYPE html><html><body>Not found</body></html>")
+			fixture.Put(t, filepath.Join(music, "Downloads", "SWEETL~1.mp3"), song("", "", "", "", 6100, 200))
+		}
+	}
+	fixture.Put(t, filepath.Join(music, "Reggae", "Roots", name("Papa Lennox", "Old Time Sound (Live)")), song("Papa Lennox", "Old Time Sound", "73", "Dm", 7300, 99))
+
+	data := filepath.Join(root, "Library")
+	if err := os.MkdirAll(data, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	h := newHistory(t, data)
+	h.run(`INSERT INTO history_session VALUES (1, 1000, -1)`)
+	for i, s := range [][5]string{{"Reggae/Roots", "Sister Ayanna", "Stand Up Strong"}, {"Reggae/Lovers rock", "Carla Bloom", "Second Chance"},
+		{"Dancehall/2026", "Jah Percy", "No Bad Vibes"}, {"Dancehall/Harbour Light Riddim", "Kingfisher", "Run the Harbour"}} {
+		file := filepath.ToSlash(strings.TrimPrefix(filepath.Join(music, s[0], name(s[1], s[2])), filepath.VolumeName(music)+`\`))
+		h.play(i+1, 1, i%2+1, time.Now().Add(time.Duration(i*3-10)*time.Minute), file, s[1], s[2], 0, "")
+	}
+
+	g, srv := startGUI(t, "")
+	g.initial.Source, g.settings = music, filepath.Join(root, "settings.json")
+	g.library = func() (serato.Library, error) { return serato.Library{Database: data}, nil }
+	g.checkClosed = func() error { return errors.New("open") }
+	g.binRoom = func(string) (int64, error) { return 1 << 34, nil }
+	fmt.Println(srv.URL + "/?token=secret")
+	for {
+		time.Sleep(time.Second)
+		if _, err := os.Stat(filepath.Join(root, "stop")); err == nil {
+			srv.CloseClientConnections()
+			return
+		}
+	}
+}

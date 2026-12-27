@@ -1,0 +1,103 @@
+# RiddimCrate
+
+A Windows companion for Serato DJ Pro. It turns music folders into crates, suggests what to play next, and cleans up a large library.
+
+It is a single `.exe`: nothing to install, no account, and nothing leaves the computer.
+
+![The Live now tab: the two decks, and the tracks that go well after the one that is playing](docs/img/en-live.png)
+
+*The artists and songs in these pictures are made up.*
+
+## What it does
+
+| Tab | Purpose |
+| --- | --- |
+| **Import folders** | One crate per folder, with subcrates. Later imports only add the new tracks. Crates that were moved or renamed in Serato are recognized. |
+| **Automatic crates** | Crates by BPM, and one with the MP3s that still have to be analyzed. |
+| **Live now** | Follows the history of Serato and suggests tracks for the one that is playing. A click copies the title and shows Serato. Can shrink to a small window that stays on top. |
+| **Find matches** | Tracks that go well after another: same riddim, close tempo, compatible key. |
+| **Build a set** | A whole set from one first track, to adjust and save as a crate. |
+| **Duplicates** | The same recording in several folders, even when the names or tags differ. |
+| **Problems** | Files that are unreadable, cut short, badly named, or without tags. |
+| **Clean copy** | Copies the music to another drive without the duplicates, with the crates. |
+| **Rekordbox** | Playlists, BPM, keys, cue points and loops, in a file that rekordbox can import. |
+| **Restore** | Goes back to a backup of the Serato library. |
+
+A *riddim* is the instrumental of a reggae or dancehall song. Many artists record on the same one, so those songs mix easily. RiddimCrate finds it in the name of the folder, such as `Harbour Light Riddim`.
+
+## Safety
+
+- Audio files are never modified.
+- A file is only removed if you check it and confirm, and it goes to the Recycle Bin.
+- The Serato library is backed up to the Music folder before crates are written there.
+- Serato must be closed for anything that changes its library.
+- Every change is written to a log, with its date and time.
+
+## Use
+
+Double-click `RiddimCrate.exe`, or drag a music folder onto it. The window is in English or French; see the Settings tab.
+
+It needs Windows. The window opens in Microsoft Edge, or else in the default browser. It was tested with Serato DJ Pro 4.0.9.
+
+It also works from the command line:
+
+```powershell
+.\RiddimCrate.exe -dry-run "E:\Music\REGGAE"   # show what would be done
+.\RiddimCrate.exe -update "E:\Music\REGGAE"    # import, and add new tracks to existing crates
+.\RiddimCrate.exe -h                           # every option
+```
+
+The settings and the log are in `%APPDATA%\RiddimCrate`.
+
+## Limits
+
+- It cannot load a track on a deck: Serato has no official way to do so.
+- It does not compute BPMs or keys. It uses those that Serato, or another program, wrote in the files.
+- Beatgrids are not exported to rekordbox.
+
+## Build
+
+With the version of Go given in `go.mod`:
+
+```powershell
+go build -trimpath -o RiddimCrate.exe .
+```
+
+`rsrc_windows_amd64.syso` holds the icon, made from `icon.ico`.
+
+## Code
+
+| Folder | Content |
+| --- | --- |
+| `main.go`, `args.go` | Start of the program, and command line |
+| `internal/gui` | The window: the page `ui.html`, its French texts `fr.json`, and the local web server behind it |
+| `internal/job` | What changes something: import, settings folder, log |
+| `internal/music` | Reading of the tracks, matches, sets, duplicates, problems, clean copy, rekordbox |
+| `internal/serato` | Crates, backup and restore of the Serato library |
+| `internal/win` | What needs Windows: disks, Recycle Bin, windows, SQLite |
+| `internal/fixture` | False music for the tests |
+
+Each folder only uses those below it. The window is a web page served on `127.0.0.1` with a random token, so other pages cannot reach it.
+
+## Tests
+
+```powershell
+go vet ./...
+go test ./...
+```
+
+The tests use false music in temporary folders, and leave the settings of the user alone. Some more are run on demand, with an environment variable:
+
+| Variable | Effect |
+| --- | --- |
+| `RIDDIMCRATE_MUSIC` | Folder of real music to try the searches on, read only |
+| `RIDDIMCRATE_DEMO` | Empty folder where the demo of the pictures above is made. Create a file named `stop` there to end it |
+
+```powershell
+$env:RIDDIMCRATE_DEMO = 'C:\demo'
+go test ./internal/gui -run TestServeDemo -v -timeout 60m
+```
+
+---
+
+RiddimCrate is a personal project. It is not affiliated with Serato or AlphaTheta (rekordbox).

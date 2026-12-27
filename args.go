@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"strings"
+
+	"riddim-crate/internal/job"
 )
 
 const helpText = `RiddimCrate: creates Serato crates and subcrates from your music folders.
@@ -58,36 +60,24 @@ GOOD TO KNOW
   - To get BPMs in Serato: right-click the crate, then Analyze Files.
 `
 
-type options struct {
-	source string
-	name   string
-	out    string
-	update bool
-	dryRun bool
-	open   bool
-	gui    bool
-
-	recreate bool // ignore the crates moved in Serato
-}
-
 // errHelp means that help was requested.
 var errHelp = errors.New("help requested")
 
-func parseArgs(args []string) (options, error) {
-	var o options
+func parseArgs(args []string) (job.Options, error) {
+	var o job.Options
 	if len(args) == 0 {
-		return options{gui: true}, nil
+		return job.Options{GUI: true}, nil
 	}
 	fs := flag.NewFlagSet("RiddimCrate", flag.ContinueOnError)
 	fs.SetOutput(io.Discard) // main prints the messages
 	fs.Usage = func() {}
-	fs.StringVar(&o.name, "name", "", "")
-	fs.StringVar(&o.out, "out", "", "")
-	fs.BoolVar(&o.update, "update", false, "")
-	fs.BoolVar(&o.dryRun, "dry-run", false, "")
-	fs.BoolVar(&o.open, "open", false, "")
-	fs.BoolVar(&o.gui, "gui", false, "")
-	fs.BoolVar(&o.recreate, "recreate", false, "")
+	fs.StringVar(&o.Name, "name", "", "")
+	fs.StringVar(&o.Out, "out", "", "")
+	fs.BoolVar(&o.Update, "update", false, "")
+	fs.BoolVar(&o.DryRun, "dry-run", false, "")
+	fs.BoolVar(&o.Open, "open", false, "")
+	fs.BoolVar(&o.GUI, "gui", false, "")
+	fs.BoolVar(&o.Recreate, "recreate", false, "")
 
 	// flag stops at the first argument that is not an option: resume after it
 	// to accept options placed after the folder.
@@ -105,19 +95,19 @@ func parseArgs(args []string) (options, error) {
 
 	switch len(folders) {
 	case 0:
-		if o.gui {
+		if o.GUI {
 			return o, nil
 		}
 		return o, errors.New("the music folder is missing")
 	case 1:
-		o.source = folders[0]
+		o.Source = folders[0]
 	default:
 		return o, fmt.Errorf("one folder at a time, got %d: %s\n"+
 			"If the path contains spaces, put it in quotes", len(folders), strings.Join(folders, " | "))
 	}
 	// "E:\Music\": Windows reads \" as a quote and adds it to the path
-	o.source = strings.TrimSuffix(o.source, `"`)
-	if strings.Contains(o.source, `"`) {
+	o.Source = strings.TrimSuffix(o.Source, `"`)
+	if strings.Contains(o.Source, `"`) {
 		return o, errors.New(`remove the \ at the end of the folder: "E:\Music", not "E:\Music\"`)
 	}
 	return o, nil

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RiddimCrate</title>
+<meta name="description" content="RiddimCrate range la musique d'un DJ dans Serato, propose le morceau suivant et nettoie la bibliothèque.">
+<link rel="icon" href="icon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root { color-scheme: dark; --orange: #f08a24; --ink: #17181a; --night: #141517; --cream: #fff1dc; --muted: #b9b3a8; --line: #35373c; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 24px; }
+body { margin: 0; background: var(--night); color: var(--cream); font: 17px/1.55 Figtree, "Segoe UI", system-ui, sans-serif; overflow-x: clip; }
+.band { padding: clamp(48px, 7vw, 104px) max(5vw, 18px); }
+.in { max-width: 1240px; margin: 0 auto; }
+h1, h2 { margin: 0; font-family: "Bowlby One", "Arial Black", sans-serif; font-weight: 400; line-height: 1.08; text-wrap: balance; }
+h1 { font-size: clamp(34px, 5.3vw, 68px); }
+h2 { font-size: clamp(27px, 3.4vw, 42px); }
+h3 { margin: 0 0 6px; font-size: 20px; line-height: 1.25; }
+p { margin: 14px 0 0; max-width: 62ch; }
+img { display: block; max-width: 100%; height: auto; }
+a { color: inherit; text-underline-offset: 4px; }
+:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+
+/* first screen */
+.hero { position: relative; background: var(--orange); color: var(--ink); overflow: hidden; }
+.hero :focus-visible { outline-color: var(--ink); }
+.hero .in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 4vw; padding: 26px max(5vw, 18px) 0; max-width: 1400px; min-height: min(780px, 94vh); }
+.hero header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 26px; align-items: center; font-weight: 600; }
+.hero header strong { margin-right: auto; font: 400 20px "Bowlby One", "Arial Black", sans-serif; }
+.hero header a { padding: 10px 0; }
+.words { align-self: center; padding-bottom: 60px; }
+.words p { font-size: clamp(18px, 1.6vw, 21px); }
+.scene { position: relative; align-self: end; }
+.scene svg { display: block; width: 100%; height: auto; overflow: visible; }
+.scene img { position: absolute; right: 3%; bottom: 7%; width: min(46%, 300px); border-radius: 10px; border: 3px solid var(--ink); }
+
+/* folders to crates to night */
+.cream { background: var(--cream); color: var(--ink); }
+.story { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 5vw; }
+.story dl { margin: 0; }
+.story div { padding: 18px 0; border-top: 2px solid var(--ink); }
+.story dt { font-weight: 800; font-size: 20px; line-height: 1.3; }
+.story dd { margin: 4px 0 0; }
+
+.part { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 5vw; align-items: center; }
+.part + .part { margin-top: clamp(64px, 9vw, 128px); }
+.part.flip { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); }
+.part.flip .text { order: 2; }
+.shot { border-radius: 10px; border: 1px solid var(--line); width: 100%; }
+ul { margin: 16px 0 0; padding-left: 20px; max-width: 60ch; }
+li { margin-top: 7px; }
+li::marker { color: var(--orange); }
+
+.riddim { background: #8f2d1b; }
+.riddim .in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 5vw; align-items: center; }
+.wave { width: 100%; height: auto; }
+.voices { margin: 0; padding: 0; list-style: none; max-width: none; display: grid; gap: 6px; }
+.voices li { margin: 0; padding: 12px 16px; background: rgb(0 0 0 / .24); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.base { margin-top: 6px; padding: 12px 16px; background: var(--orange); color: var(--ink); border-radius: 6px; font-weight: 800; }
+
+.sum { display: flex; flex-wrap: wrap; gap: 8px 56px; margin-top: 26px; }
+.sum strong { display: block; font: 400 clamp(38px, 5.4vw, 66px)/1.1 "Bowlby One", "Arial Black", sans-serif; color: var(--orange); }
+
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 5vw; margin-top: 34px; }
+.two p { margin-top: 0; }
+.dark { background: #0c0d0e; }
+footer { background: var(--orange); color: var(--ink); padding: 34px max(5vw, 18px); }
+footer p { margin: 6px 0 0; }
+
+@media (max-width: 860px) {
+  .hero .in, .story, .part, .part.flip, .riddim .in { grid-template-columns: minmax(0, 1fr); }
+  .hero .in { min-height: 0; gap: 26px; }
+  .words { padding-bottom: 0; }
+  .part.flip .text { order: 0; }
+  .part, .story { gap: 26px; }
+}
+@media (max-width: 600px) { .two { grid-template-columns: minmax(0, 1fr); } .hero header a { font-size: 15px; } }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="in">
+    <header><strong>RiddimCrate</strong><a href="#pourquoi">Pourquoi</a><a href="#mixer">Mixer</a><a href="#ranger">Ranger</a><a href="#securite">Sécurité</a></header>
+    <div class="words">
+      <h1>Ta musique rangée. Le prochain morceau trouvé.</h1>
+      <p>RiddimCrate accompagne Serato DJ Pro sur Windows. Il transforme tes dossiers en crates, te propose quoi jouer ensuite et fait le ménage dans une grosse bibliothèque.</p>
+      <p>Un seul programme, rien à installer, aucun compte. Ta musique reste sur ton ordinateur.</p>
+    </div>
+    <div class="scene">
+      <svg viewBox="0 0 640 560" role="img" aria-label="Une caisse de vinyles, avec la mini-fenêtre de RiddimCrate devant">
+        <defs>
+          <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1dc"/><stop offset="1" stop-color="#eed2a6"/></linearGradient>
+          <linearGradient id="disc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34363b"/><stop offset="1" stop-color="#121315"/></linearGradient>
+        </defs>
+        <ellipse cx="320" cy="548" rx="330" ry="26" fill="#c96a12"/>
+        <!-- records -->
+        <g transform="rotate(-9 190 260)"><rect x="60" y="120" width="250" height="300" fill="#8f2d1b"/><circle cx="185" cy="236" r="78" fill="#f7c873"/><path d="M107 236a78 78 0 0 1 156 0z" fill="#fff1dc"/></g>
+        <g><circle cx="318" cy="196" r="176" fill="url(#disc)"/><g fill="none" stroke="#4b4e55" stroke-width="2"><circle cx="318" cy="196" r="158"/><circle cx="318" cy="196" r="138"/><circle cx="318" cy="196" r="118"/><circle cx="318" cy="196" r="98"/></g><circle cx="318" cy="196" r="62" fill="#fff1dc"/><path d="M256 196a62 62 0 0 1 124 0z" fill="#8f2d1b"/><circle cx="318" cy="196" r="8" fill="#17181a"/><path d="M196 74a172 172 0 0 1 90-46l14 92a80 80 0 0 0-42 22z" fill="#fff" opacity=".12"/></g>
+        <g transform="rotate(7 470 280)"><rect x="372" y="150" width="230" height="280" fill="#23504a"/><path d="M372 330q58-70 115 0t115 0v100H372z" fill="#f7c873"/><rect x="372" y="150" width="14" height="280" fill="#17181a" opacity=".25"/></g>
+        <!-- crate -->
+        <g><rect x="24" y="318" width="592" height="62" rx="6" fill="url(#wood)"/><rect x="24" y="394" width="592" height="62" rx="6" fill="url(#wood)"/><rect x="24" y="470" width="592" height="62" rx="6" fill="url(#wood)"/>
+        <rect x="24" y="372" width="592" height="8" fill="#c99c5c"/><rect x="24" y="448" width="592" height="8" fill="#c99c5c"/><rect x="24" y="524" width="592" height="8" fill="#c99c5c"/>
+        <rect x="24" y="306" width="46" height="238" rx="6" fill="#fff1dc"/><rect x="570" y="306" width="46" height="238" rx="6" fill="#e3bf88"/>
+        <g fill="#8a5a22"><circle cx="47" cy="348" r="6"/><circle cx="47" cy="424" r="6"/><circle cx="47" cy="500" r="6"/><circle cx="593" cy="348" r="6"/><circle cx="593" cy="424" r="6"/><circle cx="593" cy="500" r="6"/></g></g>
+      </svg>
+      <img src="img/fr-mini.png" width="570" height="600" alt="La mini-fenêtre : les deux platines et les morceaux qui vont bien après">
+    </div>
+  </div>
+</div>
+
+<section class="band cream" id="pourquoi">
+  <div class="in story">
+    <div style="border:0;padding:0">
+      <h2>Tout est parti de dossiers en vrac</h2>
+      <p>Des années de musique, des dossiers dans des dossiers, et Serato qui demande de créer chaque crate à la main.</p>
+      <p>Le premier outil ne faisait qu'une chose : lire les dossiers et créer les crates. Puis chaque vraie question de DJ a donné un nouvel onglet.</p>
+    </div>
+    <dl>
+      <div><dt>« J'ai plein de dossiers et de sous-dossiers. Comment organiser ça dans Serato ? »</dt><dd>Chaque dossier devient une crate, chaque sous-dossier une sous-crate, en une fois.</dd></div>
+      <div><dt>« Pour les doublons, il y a beaucoup de chansons identiques dans des dossiers différents. »</dt><dd>RiddimCrate compare le son des fichiers, même quand le nom ou les informations ne sont pas les mêmes.</dd></div>
+      <div><dt>« Comment repérer les remix et les versions qui ne sont pas d'origine ? »</dt><dd>Des étiquettes Remix, Mashup, Intro, Clean ou Raw, et des filtres pour les écarter.</dd></div>
+      <div><dt>« Et pour voir ce qui se passe en direct ? »</dt><dd>L'onglet En direct suit l'historique de Serato et propose la suite pendant que tu joues.</dd></div>
+      <div><dt>« Possible d'avoir juste une petite fenêtre au-dessus de Serato ? »</dt><dd>La mini-fenêtre : les platines, les suggestions, et rien d'autre.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="band" id="mixer">
+  <div class="in">
+    <div class="part">
+      <div class="text">
+        <h2>En direct : quoi jouer après ?</h2>
+        <p>Lance un morceau dans Serato. Il apparaît ici en une ou deux secondes, avec ceux qui vont bien après lui.</p>
+        <ul>
+          <li>Le même riddim d'abord, puis un tempo proche et une tonalité compatible.</li>
+          <li>Les chansons déjà jouées dans la soirée ne sont plus proposées.</li>
+          <li>Un clic copie le titre et met Serato devant : il reste à le coller dans la recherche.</li>
+        </ul>
+      </div>
+      <img class="shot" src="img/fr-live.png" width="1770" height="1140" alt="L'onglet En direct, avec les deux platines et une liste de suggestions">
+    </div>
+
+    <div class="part flip">
+      <div class="text">
+        <h2>Enchaînements : pars d'un morceau</h2>
+        <p>Cherche une chanson, ou parcours tes dossiers. RiddimCrate liste celles qui s'enchaînent bien, et tu peux les écouter sur place.</p>
+        <p>Choisis l'écart de tempo, les paroles, les versions et les dossiers à utiliser, puis enregistre la sélection en crate.</p>
+      </div>
+      <img class="shot" src="img/fr-match.png" width="1770" height="1140" alt="L'onglet Enchaînements, avec les morceaux qui vont avec celui qui est choisi">
+    </div>
+
+    <div class="part">
+      <div class="text">
+        <h2>Prépare un set entier</h2>
+        <p>Donne le premier morceau et la durée. Le programme propose une suite qui respecte le tempo, la tonalité et les artistes, avec quelques morceaux de suite sur le même riddim.</p>
+        <p>Rien n'est figé : remplace un morceau, change l'ordre, retire, écoute. Les passages plus délicats sont en orange.</p>
+      </div>
+      <img class="shot" src="img/fr-set.png" width="1770" height="1140" alt="L'onglet Préparer un set, avec une suite de morceaux numérotés">
+    </div>
+  </div>
+</section>
+
+<section class="band riddim">
+  <div class="in">
+    <div>
+      <h2>Un riddim, plusieurs chansons</h2>
+      <p>Dans le reggae et le dancehall, le riddim est l'instrumental : la basse, la batterie, la mélodie. Plusieurs artistes chantent chacun leur chanson sur le même.</p>
+      <p>Comme la musique est identique, ces chansons s'enchaînent très facilement. RiddimCrate reconnaît le riddim au nom du dossier, et le met en premier. C'est aussi de là que vient son nom.</p>
+    </div>
+    <div>
+      <ul class="voices">
+        <li><strong>Sean Paul</strong> Get Busy</li>
+        <li><strong>Wayne Wonder</strong> No Letting Go</li>
+        <li><strong>Lumidee</strong> Never Leave You</li>
+      </ul>
+      <div class="base">Le même instrumental dessous : le Diwali Riddim</div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ranger">
+  <div class="in">
+    <div class="part">
+      <div class="text">
+        <h2>Tes dossiers deviennent des crates</h2>
+        <p>Coche ce que tu veux, clique sur Importer. Au prochain import, seuls les nouveaux morceaux sont ajoutés.</p>
+        <p>Une crate que tu as déplacée ou renommée dans Serato est reconnue grâce à ses morceaux, et complétée là où elle est.</p>
+        <p>Des crates automatiques classent aussi ta musique par BPM, et réunissent les MP3 qui restent à analyser.</p>
+      </div>
+      <img class="shot" src="img/fr-import.png" width="1770" height="930" alt="L'onglet Importer, avec l'arbre des dossiers et le nombre de morceaux">
+    </div>
+
+    <div class="part flip">
+      <div class="text">
+        <h2>Les doublons, vérifiés avant d'être jetés</h2>
+        <p>Pour chaque copie, tu vois la durée, la qualité, le BPM et les points cue. Tu écoutes, tu compares, tu choisis laquelle garder.</p>
+        <p>Les fichiers en trop partent à la Corbeille après ta confirmation. Tes crates pointent alors vers la copie gardée.</p>
+      </div>
+      <img class="shot" src="img/fr-dup.png" width="1770" height="1140" alt="L'onglet Doublons, avec les copies d'un même enregistrement regroupées">
+    </div>
+
+    <div style="margin-top:clamp(56px,8vw,110px)">
+      <h2>Sur une vraie bibliothèque de DJ</h2>
+      <div class="sum">
+        <div><strong>7 529</strong>doublons retirés</div>
+        <div><strong>45,6 Go</strong>de fichiers en trop</div>
+        <div><strong>607</strong>crates mises à jour sans y toucher à la main</div>
+      </div>
+    </div>
+
+    <div class="part" style="margin-top:clamp(64px,9vw,128px)">
+      <div class="text">
+        <h2>Les fichiers qui te lâcheraient en plein set</h2>
+        <p>Un téléchargement coupé, une page web enregistrée en .mp3, un morceau sans titre : RiddimCrate les trouve avant la soirée.</p>
+      </div>
+      <img class="shot" src="img/fr-bad.png" width="1770" height="660" alt="L'onglet Problèmes, avec un fichier illisible">
+    </div>
+
+    <div class="two">
+      <div><h3>Copie propre</h3><p>Copie ta musique sur un autre disque, sans les doublons, avec tes crates prêtes à l'emploi.</p></div>
+      <div><h3>Vers rekordbox</h3><p>Exporte tes playlists avec titres, BPM, tonalités, points cue et boucles. Les grilles de tempo sont à refaire dans rekordbox.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band dark" id="securite">
+  <div class="in">
+    <h2>Fait pour ne rien abîmer</h2>
+    <div class="two">
+      <div><h3>Le son n'est jamais modifié</h3><p>Tes fichiers sont seulement lus. Un fichier n'est supprimé que si tu le coches et le confirmes, et il va à la Corbeille.</p></div>
+      <div><h3>Une sauvegarde avant d'écrire</h3><p>Ta bibliothèque Serato est copiée avant l'écriture des crates. L'onglet Restaurer permet de revenir en arrière.</p></div>
+      <div><h3>Un journal de tout</h3><p>Chaque suppression et chaque crate modifiée est notée avec sa date et son heure.</p></div>
+      <div><h3>Rien ne sort de chez toi</h3><p>La fenêtre s'affiche avec Microsoft Edge, mais elle ne parle qu'à ton ordinateur.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band cream">
+  <div class="in">
+    <h2>Ce qu'il ne fait pas</h2>
+    <div class="two">
+      <div><h3>Charger un morceau sur une platine</h3><p>Serato ne donne pas d'accès officiel pour cela. RiddimCrate copie le titre et te laisse la main.</p></div>
+      <div><h3>Calculer les BPM</h3><p>Il lit ceux qui sont écrits dans les fichiers. Pour les autres, il prépare une crate à analyser dans Serato.</p></div>
+    </div>
+    <p style="margin-top:34px">Il fonctionne sur Windows, en français et en anglais, et a été testé avec Serato DJ Pro 4.0.9.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="in">
+    <strong>RiddimCrate</strong>
+    <p>Projet personnel, sans lien avec Serato ni rekordbox. Les artistes et les morceaux des captures d'écran sont inventés.</p>
+  </div>
+</footer>
+</body>
+</html>

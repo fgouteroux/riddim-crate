@@ -8,24 +8,29 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"riddim-crate/internal/gui"
+	"riddim-crate/internal/job"
+	"riddim-crate/internal/serato"
+	"riddim-crate/internal/win"
 )
 
 func main() {
-	fromExplorer := ownsConsole()
+	fromExplorer := win.OwnsConsole()
 	o, err := parseArgs(os.Args[1:])
 
 	// a folder dragged onto the program opens the window, to check before importing
-	if err == nil && fromExplorer && o == (options{source: o.source}) {
-		o.gui = true
+	if err == nil && fromExplorer && o == (job.Options{Source: o.Source}) {
+		o.GUI = true
 	}
-	if err == nil && o.gui {
+	if err == nil && o.GUI {
 		if fromExplorer {
-			closeConsole()
+			win.CloseConsole()
 		}
-		if err := serveGUI(o); err != nil {
+		if err := gui.Serve(o); err != nil {
 			fmt.Fprintln(os.Stderr, "Error:", err)
 			if fromExplorer {
-				showError(err.Error())
+				win.ShowError(err.Error())
 			}
 			os.Exit(1)
 		}
@@ -53,19 +58,19 @@ func main() {
 }
 
 // run does an import from the command line.
-func run(o options) error {
-	live := o.out == "" && !o.dryRun
+func run(o job.Options) error {
+	live := o.Out == "" && !o.DryRun
 	if live {
-		if err := checkSeratoClosed(); err != nil {
+		if err := serato.CheckSeratoClosed(); err != nil {
 			return err
 		}
 	}
-	j, err := prepare(o)
+	j, err := job.Prepare(o)
 	if err != nil {
 		return err
 	}
-	if !o.dryRun {
-		backup, err := newJournal(o.out).run("import folders", j, "music", o.source)
+	if !o.DryRun {
+		backup, err := job.NewJournal(o.Out).Run("import folders", j, "music", o.Source)
 		if backup != "" {
 			fmt.Println("Backup:", backup)
 		}
@@ -74,36 +79,36 @@ func run(o options) error {
 		}
 	}
 
-	var count [unreadable + 1]int
-	for _, s := range j.steps {
-		count[s.action]++
-		name := s.crate
-		if s.place != s.crate {
-			name += " [in Serato: " + strings.ReplaceAll(s.place, "%%", " > ") + "]"
+	var count [serato.Unreadable + 1]int
+	for _, s := range j.Steps {
+		count[s.Action]++
+		name := s.Crate
+		if s.Place != s.Crate {
+			name += " [in Serato: " + strings.ReplaceAll(s.Place, "%%", " > ") + "]"
 		}
-		switch s.action {
-		case create:
-			fmt.Printf("new        %s (%d tracks)\n", name, s.added)
-		case complete:
-			fmt.Printf("updated    %s (+%d tracks)\n", name, s.added)
-		case unchanged:
+		switch s.Action {
+		case serato.Create:
+			fmt.Printf("new        %s (%d tracks)\n", name, s.Added)
+		case serato.Complete:
+			fmt.Printf("updated    %s (+%d tracks)\n", name, s.Added)
+		case serato.Unchanged:
 			fmt.Printf("unchanged  %s\n", name)
-		case empty:
-			fmt.Printf("empty      %s\n", s.crate)
-		case unreadable:
-			fmt.Printf("UNREADABLE %s (not modified)\n", s.crate)
+		case serato.Empty:
+			fmt.Printf("empty      %s\n", s.Crate)
+		case serato.Unreadable:
+			fmt.Printf("UNREADABLE %s (not modified)\n", s.Crate)
 		}
 	}
-	if o.dryRun {
+	if o.DryRun {
 		fmt.Println("Dry run: nothing was written.")
 	}
 	fmt.Printf("Total: %d new, %d updated, %d unchanged, %d empty, %d unreadable\n",
-		count[create], count[complete], count[unchanged], count[empty], count[unreadable])
-	if count[unchanged] > 0 && !o.update {
+		count[serato.Create], count[serato.Complete], count[serato.Unchanged], count[serato.Empty], count[serato.Unreadable])
+	if count[serato.Unchanged] > 0 && !o.Update {
 		fmt.Println("Existing crates were left untouched. Use -update to add new tracks to them.")
 	}
-	if live && o.open {
-		if err := openSerato(); err != nil {
+	if live && o.Open {
+		if err := serato.OpenSerato(); err != nil {
 			return fmt.Errorf("the crates are saved, but Serato did not open: %w", err)
 		}
 		fmt.Println("Opening Serato. To get BPMs and keys: right-click the crate, then Analyze Files.")

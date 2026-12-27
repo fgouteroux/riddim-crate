@@ -4,22 +4,24 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"riddim-crate/internal/job"
 )
 
 func TestParseArgs(t *testing.T) {
-	all := options{source: `E:\My Music`, name: "Warm up", update: true, dryRun: true}
+	all := job.Options{Source: `E:\My Music`, Name: "Warm up", Update: true, DryRun: true}
 	for _, tc := range []struct {
 		args string // separated by |
-		want options
+		want job.Options
 	}{
-		{`E:\My Music`, options{source: `E:\My Music`}},
+		{`E:\My Music`, job.Options{Source: `E:\My Music`}},
 		{`-update|-dry-run|-name|Warm up|E:\My Music`, all},
 		{`E:\My Music|-update|-dry-run|-name|Warm up`, all},
 		{`-update|E:\My Music|--dry-run|--name=Warm up`, all},
-		{`E:\My Music"`, options{source: `E:\My Music`}},
-		{`-gui`, options{gui: true}},
-		{`-gui|E:\M`, options{source: `E:\M`, gui: true}},
-		{`-open|-out|D:\test|E:\M`, options{source: `E:\M`, out: `D:\test`, open: true}},
+		{`E:\My Music"`, job.Options{Source: `E:\My Music`}},
+		{`-gui`, job.Options{GUI: true}},
+		{`-gui|E:\M`, job.Options{Source: `E:\M`, GUI: true}},
+		{`-open|-out|D:\test|E:\M`, job.Options{Source: `E:\M`, Out: `D:\test`, Open: true}},
 	} {
 		got, err := parseArgs(strings.Split(tc.args, "|"))
 		if err != nil || got != tc.want {
@@ -29,7 +31,7 @@ func TestParseArgs(t *testing.T) {
 }
 
 func TestNoArgumentOpensWindow(t *testing.T) {
-	if o, err := parseArgs(nil); err != nil || o != (options{gui: true}) {
+	if o, err := parseArgs(nil); err != nil || o != (job.Options{GUI: true}) {
 		t.Errorf("%+v, %v", o, err)
 	}
 }

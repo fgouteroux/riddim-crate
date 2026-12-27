@@ -1,0 +1,148 @@
+package serato
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+)
+
+// Library tells where Serato keeps its files.
+type Library struct {
+	Serato   string // _Serato_ folder of the drive in use
+	Database string // main Serato 4 database
+	Backups  string // where to create backups
+}
+
+func FindLibrary(volume string) (Library, error) {
+	music, err := windows.KnownFolderPath(windows.FOLDERID_Music, 0)
+	if err != nil {
+		return Library{}, err
+	}
+	local, err := windows.KnownFolderPath(windows.FOLDERID_LocalAppData, 0)
+	if err != nil {
+		return Library{}, err
+	}
+	lib := Library{
+		Serato:   filepath.Join(music, "_Serato_"),
+		Database: filepath.Join(local, "Serato", "Library"),
+		Backups:  music,
+	}
+	// for an external drive, Serato uses <drive>\_Serato_
+	if !strings.EqualFold(volume, filepath.VolumeName(local)) {
+		lib.Serato = volume + `\_Serato_`
+	}
+	return lib, nil
+}
+
+// SeratoRunning reports whether Serato is open.
+func SeratoRunning() (bool, error) {
+	id, err := seratoProcess()
+	return id != 0, err
+}
+
+// seratoProcess looks for Serato in the list of processes; 0 if it is closed.
+func seratoProcess() (uint32, error) {
+	snapshot, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return 0, err
+	}
+	defer windows.CloseHandle(snapshot)
+	entry := windows.ProcessEntry32{Size: uint32(unsafe.Sizeof(windows.ProcessEntry32{}))}
+	for err = windows.Process32First(snapshot, &entry); err == nil; err = windows.Process32Next(snapshot, &entry) {
+		if strings.EqualFold(windows.UTF16ToString(entry.ExeFile[:]), "Serato DJ Pro.exe") {
+			return entry.ProcessID, nil
+		}
+	}
+	if !errors.Is(err, windows.ERROR_NO_MORE_FILES) {
+		return 0, err
+	}
+	return 0, nil
+}
+
+func CheckSeratoClosed() error {
+	open, err := SeratoRunning()
+	if err != nil {
+		return fmt.Errorf("cannot check whether Serato is closed: %w", err)
+	}
+	if open {
+		return errors.New("Serato is open. Close it, then try again")
+	}
+	return nil
+}
+
+// OpenSerato starts Serato without waiting for it to close.
+func OpenSerato() error {
+	programs, err := windows.KnownFolderPath(windows.FOLDERID_ProgramFiles, 0)
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(programs, "Serato", "Serato DJ Pro")
+	cmd := exec.Command(filepath.Join(dir, "Serato DJ Pro.exe"))
+	cmd.Dir = dir
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	return cmd.Process.Release()
+}
+
+// seratoItems are the parts of the _Serato_ folder that are backed up.
+var seratoItems = []string{"Subcrates", "SmartCrates", "database V2", "neworder.pref"}
+
+// Backup copies the Serato crates and databases to a new folder.
+func (l Library) Backup() (string, error) {
+	dir := filepath.Join(l.Backups, "serato-backup-"+time.Now().Format("2006-01-02-150405"))
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		return "", err
+	}
+	for _, name := range seratoItems {
+		if err := copyTo(filepath.Join(l.Serato, name), filepath.Join(dir, name)); err != nil {
+			return "", err
+		}
+	}
+	if err := copyTo(l.Database, filepath.Join(dir, filepath.Base(l.Database))); err != nil {
+		return "", err
+	}
+	return dir, l.writeManifest(dir)
+}
+
+// volumeSerial returns the serial number of the drive of a path.
+func volumeSerial(path string) (uint32, error) {
+	root, err := windows.UTF16PtrFromString(filepath.VolumeName(path) + `\`)
+	if err != nil {
+		return 0, err
+	}
+	var serial uint32
+	err = windows.GetVolumeInformation(root, nil, 0, &serial, nil, nil, nil, 0)
+	return serial, err
+}
+
+// copyTo copies a file or a folder; a missing source is ignored.
+func copyTo(src, dst string) error {
+	info, err := os.Stat(src)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	if info.IsDir() {
+		return os.CopyFS(dst, os.DirFS(src))
+	}
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(dst, data, 0o644)
+}
+
+// LocalLibrary returns the library of this computer.
+func LocalLibrary() (Library, error) {
+	return FindLibrary(filepath.VolumeName(os.Getenv("LOCALAPPDATA")))
+}
