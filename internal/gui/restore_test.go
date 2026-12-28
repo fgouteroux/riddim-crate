@@ -93,7 +93,35 @@ func TestGUIRestore(t *testing.T) {
 	if code := post(t, srv, "/api/restore?token=secret", request{Backup: b.Name}, nil); code != 400 {
 		t.Errorf("restored while Serato is open: %d", code)
 	}
+	var got struct {
+		Crates   []serato.SavedCrate
+		Compared bool
+	}
+	if code := post(t, srv, "/api/backup-crates?token=secret", request{Backup: b.Name}, &got); code != 200 || !got.Compared || len(got.Crates) != 2 {
+		t.Errorf("contents while Serato is open: %d %+v", code, got)
+	}
+	for _, name := range []string{`..\` + b.Name, ""} {
+		if code := post(t, srv, "/api/backup-crates?token=secret", request{Backup: name}, nil); code != 400 {
+			t.Errorf("contents of %q: %d", name, code)
+		}
+	}
+	if code := post(t, srv, "/api/backup-tracks?token=secret", request{Backup: b.Name, Crate: "None"}, nil); code != 400 {
+		t.Errorf("tracks of an unknown crate: %d", code)
+	}
+	if code := post(t, srv, "/api/backup-now?token=secret", request{}, nil); code != 400 {
+		t.Errorf("backed up while Serato is open: %d", code)
+	}
 	open = false
+	var made struct{ Backup string }
+	if code := post(t, srv, "/api/backup-now?token=secret", request{}, &made); code != 200 {
+		t.Fatalf("backup: %d", code)
+	}
+	if data, err := os.ReadFile(filepath.Join(made.Backup, "Library", "master.sqlite")); err != nil || string(data) != "master new" {
+		t.Errorf("backup made: %q, %v", data, err)
+	}
+	if err := os.Rename(made.Backup, filepath.Join(l.Backups, "serato-backup-2020-01-03-030405")); err != nil {
+		t.Fatal(err) // the next one can be made in the same second
+	}
 	if code := post(t, srv, "/api/restore?token=secret", request{Backup: `..\` + b.Name}, nil); code != 400 {
 		t.Errorf("unknown name accepted: %d", code)
 	}

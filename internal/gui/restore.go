@@ -3,6 +3,8 @@ package gui
 import (
 	"errors"
 	"fmt"
+
+	"riddim-crate/internal/serato"
 )
 
 func (g *gui) backups(request) (any, error) {
@@ -12,6 +14,67 @@ func (g *gui) backups(request) (any, error) {
 	}
 	list, err := l.SavedBackups()
 	return map[string]any{"backups": list, "folder": l.Backups}, err
+}
+
+// backupNow backs up the library when the user asks for it. Serato must be
+// closed, as its database could change during the copy.
+func (g *gui) backupNow(request) (any, error) {
+	g.work.Lock()
+	defer g.work.Unlock()
+	if g.initial.Out != "" {
+		return nil, errors.New("backing up is not possible in test mode")
+	}
+	l, err := g.library()
+	if err != nil {
+		return nil, err
+	}
+	if err := g.checkClosed(); err != nil {
+		return nil, err
+	}
+	e, err := g.log.Begin("back up the library")
+	if err != nil {
+		return nil, err
+	}
+	dir, err := l.Backup()
+	e.End(err, "backup", dir)
+	return map[string]any{"backup": dir}, err
+}
+
+// saved finds a backup by its name.
+func (g *gui) saved(name string) (serato.Saved, error) {
+	l, err := g.library()
+	if err != nil {
+		return serato.Saved{}, err
+	}
+	list, err := l.SavedBackups()
+	if err != nil {
+		return serato.Saved{}, err
+	}
+	for _, b := range list {
+		if b.Name == name {
+			return b, nil
+		}
+	}
+	return serato.Saved{}, errors.New("backup not found")
+}
+
+// backupCrates lists what a backup holds, and what changed since.
+func (g *gui) backupCrates(req request) (any, error) {
+	b, err := g.saved(req.Backup)
+	if err != nil {
+		return nil, err
+	}
+	crates, compared, err := b.Contents()
+	return map[string]any{"crates": crates, "compared": compared}, err
+}
+
+func (g *gui) backupTracks(req request) (any, error) {
+	b, err := g.saved(req.Backup)
+	if err != nil {
+		return nil, err
+	}
+	tracks, err := b.Tracks(req.Crate)
+	return map[string]any{"tracks": tracks}, err
 }
 
 func (g *gui) restore(req request) (any, error) {

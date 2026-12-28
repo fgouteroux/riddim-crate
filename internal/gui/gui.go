@@ -190,6 +190,9 @@ func (g *gui) handler() http.Handler {
 	mux.HandleFunc("POST /api/import", api(g.importCrates))
 	g.matchRoutes(mux)
 	mux.HandleFunc("POST /api/backups", api(g.backups))
+	mux.HandleFunc("POST /api/backup-now", api(g.backupNow))
+	mux.HandleFunc("POST /api/backup-crates", api(g.backupCrates))
+	mux.HandleFunc("POST /api/backup-tracks", api(g.backupTracks))
 	mux.HandleFunc("POST /api/restore", api(g.restore))
 	mux.HandleFunc("POST /api/pick-dest", api(func(req request) (any, error) {
 		path, err := win.PickFolder(cmp.Or(req.Title, "Choose the drive or folder that receives the copy"))

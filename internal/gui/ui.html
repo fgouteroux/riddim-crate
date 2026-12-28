@@ -83,6 +83,9 @@ details.more[open] > summary { margin-bottom: 8px; }
 .log summary { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .log summary::before { content: "▸"; color: var(--muted); }
 .log[open] summary::before { content: "▾"; }
+.list li.inside, .list li.inside:hover { display: block; padding: 4px 8px 16px; background: none; }
+.inside > p { margin: 4px 0 8px; } .inside > .row { margin-bottom: 8px; } .inside .group { margin: 0 0 4px; }
+.since { color: var(--accent); }
 .log .list li { display: block; padding: 5px 0; border-top: 1px solid var(--line); border-radius: 0; overflow-wrap: anywhere; }
 .log .list { margin-top: 8px; }
 .log .facts { color: var(--muted); font-size: 13px; }
@@ -300,7 +303,7 @@ progress { width: 260px; accent-color: var(--accent); }
   </section>
   <section data-view="restore" hidden>
     <h2>Go back to an earlier state of your Serato library</h2>
-    <p>Before it changes your crates, RiddimCrate makes a copy of your Serato library: crates, smart crates and play history. The copies are listed below.</p>
+    <p>Before it changes your crates, or when you click Back up now, RiddimCrate makes a copy of your Serato library: crates, smart crates and play history. The copies are listed below, and you can see what each one holds.</p>
     <p>Restoring one puts the library back as it was on that date. What was changed in Serato since then is lost, but the present state is saved first, so you can come back to it.</p>
     <p class="muted">Your music files are not part of it. A song that you removed is in the Windows Recycle Bin: restore it from there.</p>
   </section>
@@ -386,7 +389,8 @@ progress { width: 260px; accent-color: var(--accent); }
     <button id="exportRb" class="primary right" type="button">Export to rekordbox</button>
   </div>
   <div class="row" data-view="restore" hidden>
-    <span id="restoreHint" class="muted"></span>
+    <span id="restoreHint" class="muted grow"></span>
+    <button id="backupNow" class="primary" type="button">Back up now</button>
   </div>
   <div class="row" data-view="settings" hidden>
     <span id="settingsPath" class="muted">Settings are saved as you change them.</span>
@@ -670,7 +674,8 @@ function refreshTools(blocked) {
   document.querySelectorAll('#badView button, #badView input, #badView select').forEach(e => { e.disabled = !!busy; });
   $('exportRb').disabled = !!busy; $('rbHint').textContent = busy || '';
   document.querySelectorAll('#rbView input').forEach(e => { e.disabled = !!busy; });
-  const noRestore = testMode ? tr('Restoring is not possible in test mode.') : blocked ? tr('Close Serato to restore.') : '';
+  const noRestore = testMode ? tr('Backing up and restoring are not possible in test mode.') : blocked ? tr('Close Serato to back up or restore.') : '';
+  $('backupNow').disabled = !!busy || !!noRestore;
   document.querySelectorAll('#restoreView button.go').forEach(b => { b.disabled = !!busy || !!noRestore; });
   document.querySelectorAll('#restoreView button.cancel').forEach(b => { b.disabled = !!busy; });
   $('restoreHint').textContent = busy || noRestore;
@@ -1942,11 +1947,11 @@ $('exportRb').onclick = async () => {
 
 // ---- Restore ----
 
-let backups = [], asking = '';
+let backups = [], asking = '', looking = '';
 
 async function loadBackups() {
   const mine = ++turn;
-  asking = ''; backups = []; drawBackups(); say(tr('Looking for backups…'));
+  asking = looking = ''; backups = []; drawBackups(); say(tr('Looking for backups…'));
   try {
     const r = await call('backups');
     if (mine !== turn) return;
@@ -1966,8 +1971,14 @@ function drawBackups(focus) {
       go.onclick = () => { asking = b.name; notice(''); drawBackups(true); };
       const name = el('span', 'name', when);
       name.title = b.name + ' → ' + b.serato;
-      li.append(name, el('span', 'count', plural(b.crates, 'crate')), go);
-      return li;
+      const see = el('button', 'link', looking === b.name ? tr('Hide') : tr('See the content'));
+      see.type = 'button'; see.setAttribute('aria-expanded', looking === b.name);
+      see.onclick = () => { looking = looking === b.name ? '' : b.name; drawBackups(); };
+      li.append(name, el('span', 'count', plural(b.crates, 'crate')), see, go);
+      if (looking !== b.name) return li;
+      const inside = el('li', 'inside');
+      showBackup(b, inside);
+      return [li, inside];
     }
     const box = el('div', 'notice'), line = el('div', 'row');
     box.style.flex = '1';
@@ -1982,8 +1993,74 @@ function drawBackups(focus) {
     li.append(box);
     if (focus) setTimeout(() => no.focus());
     return li;
-  }));
+  }).flat());
   refresh();
+}
+
+$('backupNow').onclick = async () => {
+  busy = tr('Backing up…'); notice(''); refresh();
+  try {
+    const r = await call('backup-now');
+    busy = false;
+    await loadBackups();
+    done([tr('Your Serato library is backed up.')], r.backup, '');
+  } catch (err) { busy = false; refresh(); notice('error', err.message); }
+};
+
+const SINCE = { same: tx('unchanged'), order: tx('order changed'), gone: tx('no longer in Serato'), added: tx('added since'), unreadable: tx('unreadable') };
+
+// showBackup lists the crates of a backup, first those that changed since.
+async function showBackup(b, box) {
+  box.replaceChildren(el('p', 'muted', tr('Reading the crates…')));
+  let r;
+  try { r = await call('backup-crates', { backup: b.name }); } catch (err) { box.replaceChildren(el('p', 'bad', err.message)); return; }
+  const count = state => r.crates.filter(c => c.state === state).length;
+  const other = r.crates.filter(c => c.state && c.state !== 'same');
+  const only = el('select'), query = el('input'), line = el('div', 'row'), list = el('div');
+  query.type = 'text'; query.placeholder = tr('Search a crate'); query.setAttribute('aria-label', query.placeholder);
+  only.setAttribute('aria-label', tr('Crates to show'));
+  only.append(new Option(tr('What changed since ({0})', other.length), 'other'), new Option(tr('All the crates ({0})', r.crates.length), 'all'));
+  if (!other.length) only.value = 'all';
+  const draw = () => {
+    const words = query.value.toLowerCase().split(' ').filter(Boolean);
+    const rows = (only.value === 'all' ? r.crates : other).filter(c => words.every(w => c.name.toLowerCase().includes(w)));
+    list.replaceChildren(...rows.slice(0, 200).map(c => savedCrate(b, c)));
+    if (rows.length > 200) list.append(el('p', 'muted', tr('Only the first {0} are shown. Search to see the others.', 200)));
+    if (!rows.length) list.append(el('p', 'muted', tr('No crate with this name.')));
+  };
+  only.onchange = query.oninput = draw;
+  if (r.compared) line.append(only);
+  line.append(query);
+  box.replaceChildren(el('p', '', !r.compared ? tr('The drive of this backup is not connected: its crates cannot be compared with those of today.')
+    : !other.length ? tr('The crates are the same today.')
+    : tr('Since this backup: {0:crate} added, {1:crate} changed, {2:crate} no longer there.', count('added'), count('changed') + count('order'), count('gone'))), line, list);
+  draw();
+}
+
+function savedCrate(b, c) {
+  const box = el('details', 'group log'), head = el('summary'), list = el('ul', 'list');
+  const state = c.state === 'changed' ? [c.gone && tr('{0:track} removed since', c.gone), c.added && tr('{0:track} added since', c.added)].filter(Boolean).join(', ') : c.state && tr(SINCE[c.state]);
+  head.append(el('strong', '', c.name.replaceAll('%%', ' › ')), el('span', 'muted', plural(c.total, 'track')));
+  if (state) head.append(el('span', c.state === 'same' ? 'muted' : 'since', state));
+  box.append(head, list);
+  box.ontoggle = async () => {
+    if (!box.open || list.children.length) return;
+    list.append(el('li', 'muted', tr('Reading the crates…')));
+    try {
+      const all = (await call('backup-tracks', { backup: b.name, crate: c.name })).tracks;
+      const moved = t => t.state === 'gone' || t.state === 'added';
+      const tracks = all.filter(moved).concat(all.filter(t => !moved(t)));
+      list.replaceChildren(...tracks.slice(0, 500).map(t => {
+        const li = el('li', '', t.path.split('/').pop());
+        li.title = t.path;
+        if (c.state === 'changed' && moved(t)) li.append(el('span', 'since', '  ' + (t.state === 'gone' ? tr('removed since') : tr('added since'))));
+        return li;
+      }));
+      if (tracks.length > 500) list.append(el('li', 'muted', tr('Only the first {0} are shown.', 500)));
+      if (!tracks.length) list.append(el('li', 'muted', tr('empty')));
+    } catch (err) { list.replaceChildren(el('li', 'bad', err.message)); }
+  };
+  return box;
 }
 
 async function restore(b, when) {
@@ -2060,7 +2137,8 @@ const ACTIONS = { 'import folders': tx('Folders imported'), 'save matches': tx('
   'save automatic crates (duplicates)': tx('Crates of duplicates saved'), 'save automatic crates (problems)': tx('Crates of problems saved'),
   'remove copies': tx('Duplicates removed'), 'remove other recordings of a title': tx('Other recordings of a title removed'),
   'remove files with a problem': tx('Files with a problem removed'), 'clean copy': tx('Clean copy made'),
-  'export for rekordbox': tx('Export to rekordbox'), 'restore a backup': tx('Backup restored') };
+  'export for rekordbox': tx('Export to rekordbox'), 'restore a backup': tx('Backup restored'),
+  'back up the library': tx('Backup made on request') };
 const EVENTS = { 'REMOVED to the Recycle Bin': tx('Moved to the Recycle Bin'), 'NOT REMOVED': tx('Not removed'), 'NOT COPIED': tx('Not copied'),
   'library backed up': tx('Library backed up'), 'crate created': tx('Crate created'), 'crate updated': tx('Crate updated') };
 const FIELDS = { music: tx('Music folder'), files: tx('Files chosen'), to: tx('To'), 'crates in': tx('Crates in'), 'tracks changed': tx('Tracks changed'),
