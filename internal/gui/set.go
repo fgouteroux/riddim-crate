@@ -20,7 +20,7 @@ func (g *gui) setOf(req request) (*music.SetBuilder, *music.Track, error) {
 	}
 	b, err := x.NewSet(first, music.SetOptions{
 		Count: min(max(req.Count, 2), 150), Direction: min(max(req.Direction, -1), 1),
-		Gap: min(max(req.Gap, 1), 8), Juggle: min(max(req.Juggle, 1), 20), Folders: req.Folders, Words: req.Words, Without: req.Without, Seed: req.Seed,
+		Gap: min(max(req.Gap, 1), 8), Juggle: min(max(req.Juggle, 1), 20), Folders: req.Folders, Words: req.Words, Without: req.Without, Quality: req.Quality, Seed: req.Seed,
 	})
 	return b, first, err
 }

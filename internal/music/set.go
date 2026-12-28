@@ -25,6 +25,7 @@ type SetOptions struct {
 	Folders   Ticks    // where to search; everywhere if nil
 	Words     string   // see goodWords
 	Without   []string // versions to leave out; "" is the original
+	Quality   int      // see goodQuality
 	Seed      uint64   // another seed gives another set
 }
 
@@ -123,12 +124,12 @@ func (x *Index) NewSet(first *Track, o SetOptions) (*SetBuilder, error) {
 		return t.Sound.Kind == ""
 	}
 	for _, t := range x.Tracks {
-		if usable(t) && o.Folders.allow(t) && !slices.Contains(o.Without, t.Version) && t.goodWords(o.Words) {
+		if usable(t) && o.Folders.allow(t) && !slices.Contains(o.Without, t.Version) && t.goodWords(o.Words) && t.goodQuality(o.Quality) {
 			b.pool = append(b.pool, t)
 		}
 	}
 	if len(b.pool) == 0 {
-		return nil, errors.New("there is no track to propose with these folders, versions and lyrics")
+		return nil, errors.New("there is no track to propose with these folders, versions, lyrics and quality")
 	}
 	return b, nil
 }

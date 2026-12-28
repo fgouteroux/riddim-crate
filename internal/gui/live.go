@@ -125,7 +125,7 @@ func (g *gui) liveNext(req request) (any, error) {
 	if from == nil {
 		return nil, errors.New("track not found")
 	}
-	found := x.Matches(from, music.Filter{Gap: req.Gap, Key: req.GoodKey, Words: req.Words, Without: req.Without})
+	found := x.Matches(from, music.Filter{Gap: req.Gap, Key: req.GoodKey, Words: req.Words, Without: req.Without, Quality: req.Quality})
 	out := []trackRow{}
 	for _, m := range found {
 		if done[song(m.Track)] {

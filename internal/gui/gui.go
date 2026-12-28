@@ -83,6 +83,7 @@ type request struct {
 	SameRiddim bool     `json:"sameRiddim"`
 	GoodKey    bool     `json:"goodKey"`
 	Words      string   `json:"words"`   // see goodWords
+	Quality    int      `json:"quality"` // smallest bitrate, in kbit/s
 	Without    []string `json:"without"` // versions to leave out
 	Kind       string   `json:"kind"`
 	Backup     string   `json:"backup"`

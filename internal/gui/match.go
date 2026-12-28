@@ -168,7 +168,7 @@ func (g *gui) match(req request) (any, error) {
 	if t == nil {
 		return nil, errors.New("choose a track first")
 	}
-	found := x.Matches(t, music.Filter{Gap: req.Gap, Riddim: req.SameRiddim, Key: req.GoodKey, Words: req.Words, Without: req.Without, Folders: req.Folders})
+	found := x.Matches(t, music.Filter{Gap: req.Gap, Riddim: req.SameRiddim, Key: req.GoodKey, Words: req.Words, Without: req.Without, Quality: req.Quality, Folders: req.Folders})
 	total := len(found)
 	rows := []trackRow{}
 	for _, m := range found[:min(total, 200)] {

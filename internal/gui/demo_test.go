@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"os"
@@ -67,6 +68,17 @@ func TestServeDemo(t *testing.T) {
 			sound[at], sound[at+50] = seed, byte(at/417)
 		}
 		sound[46], sound[47] = byte(frames>>8), byte(frames)
+		if q := [][2]int{{128, 417}, {320, 1044}, {192, 626}, {320, 1044}}[seed%4]; q[0] != 128 {
+			var wide []byte
+			for at := 0; at < len(sound); at += 417 {
+				frame := make([]byte, q[1])
+				copy(frame, sound[at:at+417])
+				frame[2] = map[int]byte{192: 0xb0, 320: 0xe0}[q[0]]
+				wide = append(wide, frame...)
+			}
+			binary.BigEndian.PutUint32(wide[48:], uint32(len(wide)))
+			sound = wide
+		}
 		f := [][]byte{fixture.Frame(3, "TIT2", fixture.Text(title)), fixture.Frame(3, "TPE1", fixture.Text(artist))}
 		if bpm != "" {
 			f = append(f, fixture.Frame(3, "TBPM", fixture.Text(bpm)), fixture.Frame(3, "TKEY", fixture.Text(key)))
@@ -90,6 +102,11 @@ func TestServeDemo(t *testing.T) {
 			fixture.Put(t, filepath.Join(music, "Downloads", "SWEETL~1.mp3"), song("", "", "", "", 6100, 200))
 		}
 	}
+	wrap := func(s string) string {
+		return "RIFF\x00\x00\x00\x00WAVEfmt \x04\x00\x00\x00\x55\x00\x02\x00data" + string(binary.LittleEndian.AppendUint32(nil, uint32(len(s)))) + s
+	}
+	fixture.Put(t, filepath.Join(music, "Dancehall", "Pepper Pot Riddim", "Cutlass Dan - Run It Back.mp3"), wrap(string(fixture.MP3(7000))))
+	fixture.Put(t, filepath.Join(music, "Soul", "Ruby Lane - Leave the Porch Light On.mp3"), wrap(string(fixture.MP3(8200))))
 	fixture.Put(t, filepath.Join(music, "Reggae", "Roots", name("Papa Lennox", "Old Time Sound (Live)")), song("Papa Lennox", "Old Time Sound", "73", "Dm", 7300, 99))
 
 	data := filepath.Join(root, "Library")

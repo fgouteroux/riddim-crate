@@ -31,6 +31,7 @@ type Filter struct {
 
 	Words   string   // see goodWords
 	Without []string // versions to leave out; "" is the original
+	Quality int      // see goodQuality
 
 	Folders Ticks // where to search; everywhere if nil
 }
@@ -47,7 +48,7 @@ func (x *Index) Matches(t *Track, f Filter) []match {
 		if t.BPM > 0 && o.BPM > 0 {
 			m.Gap = tempoGap(t.BPM, o.BPM)
 		}
-		if f.Riddim && !m.SameRiddim || f.Key && !m.GoodKey || slices.Contains(f.Without, o.Version) || !o.goodWords(f.Words) || m.Gap > f.Gap {
+		if f.Riddim && !m.SameRiddim || f.Key && !m.GoodKey || slices.Contains(f.Without, o.Version) || !o.goodWords(f.Words) || !o.goodQuality(f.Quality) || m.Gap > f.Gap {
 			continue
 		}
 		// without a BPM, only the riddim tells that two tracks go together

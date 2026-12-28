@@ -108,6 +108,16 @@ func TestGUISet(t *testing.T) {
 		}
 	}
 	only.Words = ""
+	for quality, want := range map[int]int{0: 2, 128: 2, 192: 0} { // the test tracks have 128
+		only.Quality = quality
+		if post(t, srv, "/api/match?token=secret", only, &b); len(b.Rows) != want {
+			t.Errorf("matches with quality %d: %+v", quality, b)
+		}
+		if code := post(t, srv, "/api/set?token=secret", only, nil); (code == 200) != (want > 0) {
+			t.Errorf("set with quality %d: %d", quality, code)
+		}
+	}
+	only.Quality = 0
 	only.Folders = music.Ticks{}
 	if code := post(t, srv, "/api/set?token=secret", only, nil); code == 200 {
 		t.Error("a set without a folder was built")

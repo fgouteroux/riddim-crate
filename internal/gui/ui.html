@@ -133,7 +133,7 @@ nav button[aria-pressed=true] { background: var(--bg); box-shadow: inset 3px 0 v
 .titled { display: flex; align-items: center; gap: 8px; }
 .titled > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .version { flex: none; padding: 0 6px; border: 1px solid; border-radius: 4px; color: var(--accent); font-size: 11px; line-height: 16px; }
-.rate { flex: none; margin-left: 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.rate { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-left: 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .mini .rate { display: none; }
 .name.titled { min-width: 130px; }
 span.link { min-width: 0; flex-shrink: 5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -221,6 +221,7 @@ progress { width: 260px; accent-color: var(--accent); }
       <div class="row" style="margin-top:8px">
         <label class="option">Tempo within <select id="gap"><option value="1">1 BPM</option><option value="2">2 BPM</option><option value="3" selected>3 BPM</option><option value="5">5 BPM</option></select></label>
         <label class="option">Lyrics <select id="words"><option value="" selected>all</option><option value="clean">Clean only</option><option value="notraw">all but Raw / Dirty</option><option value="raw">Raw / Dirty only</option></select></label>
+        <label class="option">Quality <select id="quality"><option value="0" selected>all</option><option value="160">at least 160 kbit/s</option><option value="192">at least 192 kbit/s</option><option value="256">at least 256 kbit/s</option><option value="320">320 kbit/s</option></select></label>
         <label class="option"><input id="goodKey" type="checkbox"> Compatible keys only</label>
         <label class="option"><input id="sameRiddim" type="checkbox"> Same riddim only</label>
       </div>
@@ -237,6 +238,7 @@ progress { width: 260px; accent-color: var(--accent); }
         <button id="miniOn" type="button" title="RiddimCrate becomes a small window that stays above Serato">Small window</button>
         <label class="option">Tempo within <select id="liveGap"><option value="1">1 BPM</option><option value="2">2 BPM</option><option value="3" selected>3 BPM</option><option value="5">5 BPM</option><option value="8">8 BPM</option></select></label>
         <label class="option">Lyrics <select id="liveWords"><option value="" selected>all</option><option value="clean">Clean only</option><option value="notraw">all but Raw / Dirty</option><option value="raw">Raw / Dirty only</option></select></label>
+        <label class="option">Quality <select id="liveQuality"><option value="0" selected>all</option><option value="160">at least 160 kbit/s</option><option value="192">at least 192 kbit/s</option><option value="256">at least 256 kbit/s</option><option value="320">320 kbit/s</option></select></label>
         <label class="option"><input id="liveKey" type="checkbox"> Compatible keys only</label>
       </div>
       <details class="more full" style="margin:8px"><summary>Versions</summary><div id="liveVersions" class="row versions"></div></details>
@@ -257,6 +259,7 @@ progress { width: 260px; accent-color: var(--accent); }
       <div class="row">
         <label class="option">Same riddim <select id="setJuggle"><option value="1">1 track</option><option value="3" selected>up to 3 in a row</option><option value="5">up to 5 in a row</option><option value="10">up to 10 in a row</option></select></label>
         <label class="option">Lyrics <select id="setWords"><option value="" selected>all</option><option value="clean">Clean only</option><option value="notraw">all but Raw / Dirty</option><option value="raw">Raw / Dirty only</option></select></label>
+        <label class="option">Quality <select id="setQuality"><option value="0" selected>all</option><option value="160">at least 160 kbit/s</option><option value="192">at least 192 kbit/s</option><option value="256">at least 256 kbit/s</option><option value="320">320 kbit/s</option></select></label>
       </div>
       <div id="setVersions" class="row versions"></div>
       </details>
@@ -779,7 +782,7 @@ function songText(s) {
   name.append(el('span', '', s.title));
   name.append(...versionTags(s));
   const type = s.path.split('.').pop().toUpperCase(), rate = s.kbps ? s.kbps + ' kbit/s' : ['WAV', 'FLAC', 'AIFF', 'AIF'].includes(type) ? type : '';
-  if (rate) name.append(el('span', 'rate', rate));
+  if (rate) { const e = el('span', 'rate', rate); e.title = rate; name.append(e); }
   artist.title = s.artist; name.title = s.path;
   return [el('span', 'bpm', s.bpm ? String(s.bpm) : '–'), el('span', 'key' + (s.goodKey ? ' good' : ''), s.key || '–'), artist, name];
 }
@@ -1050,7 +1053,7 @@ async function match() {
   const mine = ++ask;
   try {
     const r = await call('match', { source: folderNow(), track: chosen.path, gap: +$('gap').value,
-      goodKey: $('goodKey').checked, sameRiddim: $('sameRiddim').checked, words: $('words').value, without: matchVersions.get(), folders: ticks });
+      goodKey: $('goodKey').checked, sameRiddim: $('sameRiddim').checked, words: $('words').value, quality: +$('quality').value, without: matchVersions.get(), folders: ticks });
     if (mine !== ask) return;
     found = r.rows;
     // the best choices are ticked: same riddim, or compatible key
@@ -1143,7 +1146,7 @@ const saveAuto = kind => save('save-auto', { kind }, kind === 'analyze' ? tr('In
 $('saveMatches').onclick = () => save('save-matches', { track: chosen.path, tracks: found.filter(s => picked.has(s.path)).map(s => s.path) }, '',
   r => tr('Saved: {0}', r.last.replace('%%', ' > ')));
 const matchVersions = versionFilter('versions', 'match', [], () => match());
-for (const id of ['gap', 'words', 'goodKey', 'sameRiddim']) $(id).onchange = match;
+for (const id of ['gap', 'words', 'quality', 'goodKey', 'sameRiddim']) $(id).onchange = match;
 document.querySelectorAll('nav button').forEach(b => { b.onclick = () => show(b.dataset.tab); });
 
 // ---- Most played ----
@@ -1224,7 +1227,7 @@ async function nextLive() {
   if (!liveFrom) return;
   try {
     const r = await call('live-next', { source: folderNow(), track: liveFrom.path, gap: +$('liveGap').value, goodKey: $('liveKey').checked,
-      words: $('liveWords').value, without: liveVersions.get() });
+      words: $('liveWords').value, quality: +$('liveQuality').value, without: liveVersions.get() });
     if (mine !== liveAsk) return;
     liveFound = r.rows;
     if (tab === 'live') { drawLive(); document.querySelector('main').scrollTop = 0; }
@@ -1279,7 +1282,7 @@ async function toSerato(s) {
 }
 const liveName = s => [s.artist, s.title].filter(Boolean).join(' – ');
 const liveVersions = versionFilter('liveVersions', 'live', ['acapella', 'instrumental', 'dubplate'], () => nextLive());
-for (const id of ['liveGap', 'liveWords', 'liveKey']) $(id).onchange = nextLive;
+for (const id of ['liveGap', 'liveWords', 'liveQuality', 'liveKey']) $(id).onchange = nextLive;
 
 // The small window stays above Serato, with the decks and the suggestions only.
 // Its place and size are kept for the next time.
@@ -1346,7 +1349,7 @@ function drawSet() {
 }
 
 const setBody = () => ({ source: folderNow(), track: setFirst.path, count: Math.max(2, Math.round($('setLength').value / $('setEach').value)), gap: 3,
-  direction: +$('setDirection').value, juggle: +$('setJuggle').value, words: $('setWords').value, without: setVersions.get(), folders: ticks, seed: setSeed });
+  direction: +$('setDirection').value, juggle: +$('setJuggle').value, words: $('setWords').value, quality: +$('setQuality').value, without: setVersions.get(), folders: ticks, seed: setSeed });
 
 function startSet(s) {
   setFirst = s; setSeed = 0; stopListening();
@@ -1379,7 +1382,7 @@ async function replaceTrack(i) {
 
 $('setAgain').onclick = () => { setSeed++; makeSet(); };
 const setVersions = versionFilter('setVersions', 'set', ['acapella', 'instrumental', 'dubplate'], () => makeSet());
-for (const id of ['setLength', 'setEach', 'setDirection', 'setJuggle', 'setWords']) $(id).onchange = makeSet;
+for (const id of ['setLength', 'setEach', 'setDirection', 'setJuggle', 'setWords', 'setQuality']) $(id).onchange = makeSet;
 $('saveSet').onclick = () => save('save-set', { name: $('setName').value, tracks: setRows.map(s => s.path) },
   tr('In Serato, click the # column to see the tracks in the order of the set.'), r => tr('Saved: {0}', r.last.replace('%%', ' > ')));
 
@@ -2154,7 +2157,7 @@ async function restore(b, when) {
 // ---- Settings ----
 
 let prefs = {}, saving = Promise.resolve(), settingsPath = '';
-const CHOICES = ['update', 'follow', 'gap', 'words', 'goodKey', 'sameRiddim', 'setLength', 'setEach', 'setDirection', 'setJuggle', 'setWords', 'liveGap', 'liveWords', 'liveKey', 'topDays', 'topLeast', 'skip', 'dest'];
+const CHOICES = ['update', 'follow', 'quality', 'setQuality', 'liveQuality', 'gap', 'words', 'goodKey', 'sameRiddim', 'setLength', 'setEach', 'setDirection', 'setJuggle', 'setWords', 'liveGap', 'liveWords', 'liveKey', 'topDays', 'topLeast', 'skip', 'dest'];
 
 function savePrefs() { // one at a time, so that the last one wins
   const settings = JSON.parse(JSON.stringify(prefs));
@@ -2181,7 +2184,7 @@ function useChoices() {
   matchVersions.use(prefs.without?.match || (c.originals && [...NOT_ORIGINAL]));
   setVersions.use(prefs.without?.set || (c.setOriginals && [...NOT_ORIGINAL]));
   liveVersions.use(prefs.without?.live);
-  if ($('setJuggle').value !== '3' || $('setWords').value) $('setVersions').closest('details').open = true;
+  if ($('setJuggle').value !== '3' || $('setWords').value || $('setQuality').value !== '0') $('setVersions').closest('details').open = true;
   if ($('name').value || !$('update').checked || !$('follow').checked) $('name').closest('details').open = true;
 }
 

@@ -107,6 +107,16 @@ func insideOf(titles ...string) []string {
 	return out
 }
 
+// goodQuality reports whether a track has at least this bitrate. A sound without
+// loss is always good, and an unknown bitrate only when nothing is asked.
+func (t *Track) goodQuality(kbps int) bool {
+	switch strings.ToLower(path.Ext(t.Path)) {
+	case ".wav", ".flac", ".aif", ".aiff":
+		return true
+	}
+	return t.Kbps >= kbps
+}
+
 // goodWords reports whether a track passes a choice of words: "clean" or "raw"
 // for those that say so, "notraw" for all but the raw ones, "" for all.
 func (t *Track) goodWords(want string) bool {

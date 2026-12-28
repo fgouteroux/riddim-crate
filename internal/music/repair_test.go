@@ -79,6 +79,18 @@ func TestUnwrap(t *testing.T) {
 	}
 }
 
+func TestGoodQuality(t *testing.T) {
+	for _, c := range []struct {
+		path       string
+		kbps, want int
+		good       bool
+	}{{"a.mp3", 128, 0, true}, {"a.mp3", 128, 192, false}, {"a.mp3", 192, 192, true}, {"a.mp3", 0, 0, true}, {"a.mp3", 0, 160, false}, {"a.WAV", 0, 320, true}, {"a.flac", 0, 320, true}, {"a.m4a", 256, 320, false}} {
+		if got := (&Track{Path: c.path, Kbps: c.kbps}).goodQuality(c.want); got != c.good {
+			t.Errorf("%+v: %v", c, got)
+		}
+	}
+}
+
 func TestQuality(t *testing.T) {
 	root := t.TempDir()
 	tag := fixture.ID3(3, fixture.Frame(3, "TIT2", fixture.Text("A")), fixture.Frame(3, "APIC", make([]byte, 300_000)))

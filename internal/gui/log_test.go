@@ -84,8 +84,8 @@ func TestReadLog(t *testing.T) {
 		{request{Days: 1}, 3, 252},
 		{request{Kind: job.LogRemoved}, 1, 250},
 		{request{Kind: job.LogCrates}, 1, 1},
-		{request{Kind: job.LogFailed}, 3, 1}, // with the one that failed and the one without an end
-		{request{Query: "ÉTÉ 249"}, 1, 1},
+		{request{Kind: job.LogFailed}, 3, 1},  // with the one that failed and the one without an end
+		{request{Query: "ÉTÉ 249.mp3"}, 1, 1}, // "249" alone can also be in the time
 		{request{Query: `e:\old`}, 1, 0},
 		{request{Query: "last", Kind: job.LogRemoved}, 0, 0},
 		{request{Query: "nowhere"}, 0, 0},
