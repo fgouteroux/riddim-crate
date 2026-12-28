@@ -199,7 +199,7 @@ func TestMacWords(t *testing.T) {
 	}
 	foreign := regexp.MustCompile(`(?i)windows|recycle|notepad|bloc-notes|\w:\\|ctrl|powershell|\.exe|appdata`)
 	// about both systems, or sent by the Windows part of the program
-	fine := regexp.MustCompile(`Windows (or|ou) Mac|^Windows (did not let|n'a pas laissé)|^Windows (could not|n'a pas pu)|path is too long for|chemin est trop long pour|has no Recycle Bin`)
+	fine := regexp.MustCompile(`Windows (or|ou) Mac|(rename it on|renommez-le sur) Windows|^Windows (did not let|n'a pas laissé)|^Windows (could not|n'a pas pu)|path is too long for|chemin est trop long pour|has no Recycle Bin`)
 	for lang, list := range texts {
 		used := map[string]bool{}
 		for _, text := range list {

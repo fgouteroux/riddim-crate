@@ -24,7 +24,7 @@ The Mac version is not released yet. The rest of this page is written for Window
 | Serato 4 database | `~/Library/Application Support/Serato/Library`, with `master.sqlite` and `root.sqlite` |
 | Settings and log | `~/Library/Application Support/RiddimCrate` |
 | Path in a crate | From the start of the disk, without the first `/`: `Users/me/Music/song.mp3`, or `Music/song.mp3` on an external disk |
-| Accents | macOS can give an accented letter in two pieces. Paths are written with one, as Serato does, and compared in both forms |
+| Accents | macOS can give an accented letter in two pieces. Paths are written with one, as Serato does, and compared in both forms. On exFAT, macOS lists but cannot open a name that another system wrote in two pieces: the track is shown under Problems, to rename on Windows |
 | Window | Google Chrome, in a private window without an address bar, or the default browser |
 | Removed files | The Trash, with `trashItemAtURL`, which never deletes a file instead |
 | SQLite | The `sqlite3` command of macOS, with `-readonly` |

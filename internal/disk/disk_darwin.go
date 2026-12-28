@@ -1,6 +1,7 @@
 package disk
 
 import (
+	"errors"
 	"os"
 	"strings"
 	"syscall"
@@ -22,9 +23,14 @@ func Extra(name string) bool {
 	return strings.HasPrefix(name, "._")
 }
 
+// CannotOpen tells, from the error of a file that is in the list of its folder,
+// that macOS will never open it. On exFAT, a name written by another system with
+// its accents in two pieces is listed, but not found in either form.
+func CannotOpen(err error) bool { return errors.Is(err, os.ErrNotExist) }
+
 // Composed returns a name with each accented letter in one piece, as Serato
 // writes it. A Mac can give it in two pieces, a letter and its accent, but opens
-// the same file with both.
+// the same file with both, except as CannotOpen tells.
 func Composed(name string) string { return norm.NFC.String(name) }
 
 // isMounted tells a disk from a plain folder of /Volumes, and from the link to

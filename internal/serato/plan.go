@@ -2,6 +2,7 @@ package serato
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -28,6 +29,9 @@ type Folder struct {
 	place  string   // where the crate is in Serato, if known
 }
 
+// lstat can be replaced by the tests.
+var lstat = os.Lstat
+
 // Scan walks root and returns one folder per directory, the main one first.
 func Scan(root, name string) ([]Folder, error) {
 	byDir := map[string]*Folder{}
@@ -36,6 +40,9 @@ func Scan(root, name string) ([]Folder, error) {
 
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
+			if d != nil && d.IsDir() && path != root && disk.CannotOpen(err) {
+				return fmt.Errorf("macOS cannot open this folder because of the way its accents are written: rename it on Windows. %s", path)
+			}
 			return err
 		}
 		if d.IsDir() {
@@ -58,6 +65,12 @@ func Scan(root, name string) ([]Folder, error) {
 			return nil
 		}
 		track := disk.Track(drive, path)
+		if name := d.Name(); name != disk.Composed(name) {
+			if _, err := lstat(path); disk.CannotOpen(err) {
+				// Serato will only find it on Windows, under the name that it has there
+				track = strings.TrimSuffix(track, disk.Composed(name)) + name
+			}
+		}
 		for dir := filepath.Dir(path); ; dir = filepath.Dir(dir) {
 			byDir[dir].Tracks = append(byDir[dir].Tracks, track)
 			if dir == root {

@@ -4,6 +4,7 @@ package music
 
 import (
 	"cmp"
+	"fmt"
 	"io/fs"
 	"os"
 	"path"
@@ -56,6 +57,9 @@ func BuildIndex(source string, old *Index, p *Progress) (*Index, error) {
 	var todo []*Track
 	err := filepath.WalkDir(source, func(file string, d fs.DirEntry, err error) error {
 		if err != nil {
+			if d != nil && d.IsDir() && file != source && disk.CannotOpen(err) {
+				return fmt.Errorf("macOS cannot open this folder because of the way its accents are written: rename it on Windows. %s", file)
+			}
 			return err
 		}
 		if d.IsDir() {
@@ -67,7 +71,13 @@ func BuildIndex(source string, old *Index, p *Progress) (*Index, error) {
 		if !d.Type().IsRegular() || !serato.IsAudio(d.Name()) {
 			return nil
 		}
-		info, err := d.Info()
+		info, err := infoOf(d)
+		if disk.CannotOpen(err) {
+			t := &Track{Path: disk.Track(drive, file), Checked: true, Sound: problem{"broken", "macOS cannot open it because of the way its accents are written: rename it on Windows"}}
+			idx.Tracks = append(idx.Tracks, t)
+			idx.ByPath[t.Path] = t
+			return nil
+		}
 		if err != nil {
 			return err
 		}
@@ -190,6 +200,9 @@ next:
 	}
 	return out
 }
+
+// infoOf can be replaced by the tests.
+var infoOf = fs.DirEntry.Info
 
 // Track finds a track by its path, which can come from a crate, the history or
 // the window; nil if it is not there.

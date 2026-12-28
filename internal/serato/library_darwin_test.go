@@ -127,3 +127,28 @@ func TestExtraFiles(t *testing.T) {
 		t.Errorf("%v\nwant: %v", got, before)
 	}
 }
+
+// Serato can only find such a file on Windows, under its name there.
+func TestScanNameThatCannotBeOpened(t *testing.T) {
+	root := t.TempDir()
+	fixture.Put(t, filepath.Join(root, "Cafe\u0301", "Bade\u0301.mp3"), "x")
+	fixture.Put(t, filepath.Join(root, "Cafe\u0301", "Goode\u0301.mp3"), "x")
+	lstat = func(file string) (os.FileInfo, error) {
+		if strings.Contains(file, "Bad") {
+			return nil, os.ErrNotExist
+		}
+		return os.Lstat(file)
+	}
+	defer func() { lstat = os.Lstat }()
+	list, err := Scan(root, "Music")
+	if err != nil || len(list[0].Tracks) != 2 || !strings.HasSuffix(list[0].Tracks[0], "/Caf\u00e9/Bade\u0301.mp3") || !strings.HasSuffix(list[0].Tracks[1], "/Caf\u00e9/Good\u00e9.mp3") {
+		t.Errorf("%+q, %v", list, err)
+	}
+	old := AppendTracks(NewCrate(), list[0].Tracks)
+	for i, p := range list[0].Tracks {
+		list[0].Tracks[i] = strings.ReplaceAll(p, "e\u0301", "\u00e9")
+	}
+	if paths, _ := CratePaths(old); len(missing(list[0].Tracks, paths)) != 0 {
+		t.Error("the same track would be added twice")
+	}
+}
