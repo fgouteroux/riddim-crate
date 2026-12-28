@@ -10,6 +10,7 @@ This page explains what the program reads, what it writes, and how. File names p
 | Crates | `_Serato_\Subcrates\*.crate` | Read and written, Serato closed, after a backup |
 | Serato 4 database | `%LOCALAPPDATA%\Serato\Library\master.sqlite` | Read only. Only replaced when you restore a backup |
 | Settings and log | `%APPDATA%\RiddimCrate` | Read and written |
+| Skill for an AI | `.claude\skills` or `.agents\skills`, in the user folder | Written only when you click Install |
 
 It is written in Go, without cgo. The only libraries outside the standard one are `golang.org/x/sys` (Windows functions) and `golang.org/x/text` (accents).
 
@@ -99,7 +100,7 @@ The set is then compared with those saved in `Auto - Sets` (`alike.go`). Those t
 
 `-find`, `-folders`, `-list`, `-list-riddim` and `-set` print JSON and write nothing. Each track has a short id, the start of the SHA-256 of its path, that `-set` and `-save-set` accept. `-save-set` follows the same steps as the window: Serato closed, a backup, then the crate and the log.
 
-The skill is a text file that explains these commands to an AI. There is no AI in RiddimCrate, and no key or account to give it. See [Build a set with an AI](https://fgouteroux.github.io/riddim-crate/with-an-ai.html).
+The skill is a text file that explains these commands to an AI. There is no AI in RiddimCrate, and no key or account to give it. The file is inside the `.exe`. The Settings tab writes it where the AI looks for skills, and adds the folder of the program so that the AI finds it (`internal/gui/skill.go`). A different file that was there goes to the Recycle Bin. See [Build a set with an AI](https://fgouteroux.github.io/riddim-crate/with-an-ai.html).
 
 ## Finding duplicates
 

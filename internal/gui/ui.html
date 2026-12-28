@@ -330,6 +330,14 @@ progress { width: 260px; accent-color: var(--accent); }
     <h2>Preferences</h2>
     <div class="row"><label class="option"><input id="remember" type="checkbox"> Remember the music folder and my choices in each tab</label></div>
     <p class="muted">Such as the length and folders of a set, the tempo gap, or the drive of the clean copy. Unchecking this box erases them.</p>
+    <div id="skillBox" hidden>
+      <h2>Ask an AI for a set</h2>
+      <p class="muted">Describe the night to an AI in your own words, and it builds the set with your music. The AI must be on this computer: a chat in a web page is not enough. This adds a small file, a skill, that explains to it how to use RiddimCrate.</p>
+      <div class="row"><button type="button" data-skill="claude"></button><span class="grow"><strong>Claude Code</strong> <span class="muted">(also in the Claude app)</span><br><span class="muted" data-state="claude"></span></span></div>
+      <div class="row"><button type="button" data-skill="others"></button><span class="grow"><strong>ChatGPT with Codex, Copilot CLI, Gemini CLI</strong><br><span class="muted" data-state="others"></span></span></div>
+      <p class="muted">What you ask, and the titles, artists and folder names that are found, are sent to the AI that you use. Without it, RiddimCrate sends nothing.</p>
+      <div class="row"><button id="skillGuide" type="button" class="link">How to use it</button></div>
+    </div>
     <h2>Log</h2>
     <p class="muted">Every file removed, every crate changed, and every copy, export or restore is written there with its date and time. RiddimCrate never erases it.</p>
     <div class="row"><button id="seeLog" type="button">See the log</button><span id="logPath" class="muted"></span></div>
@@ -2282,8 +2290,29 @@ function openSettings() {
   if (prefs.remember !== false) $('startTab').prepend(last);
   $('startTab').value = prefs.start || 'import';
   $('settingsPath').title = settingsPath ? tr('Saved in {0}', settingsPath) : '';
-  refresh();
+  refresh(); drawSkills();
 }
+
+// The skill for an AI: each button installs it for one kind of assistant.
+const SKILL_STATES = { '': tx('Not installed.'), other: tx('Installed, but it is not the one of this version.'), ready: tx('Installed. Restart the AI if it does not know it yet.') };
+async function drawSkills() {
+  $('skillBox').hidden = testMode;
+  if (testMode) return;
+  try {
+    const all = await call('skills');
+    for (const b of document.querySelectorAll('[data-skill]')) {
+      const { state, file } = all[b.dataset.skill], note = document.querySelector(`[data-state="${b.dataset.skill}"]`);
+      b.textContent = state === 'ready' ? tr('Installed') : state ? tr('Update') : tr('Install'); b.disabled = state === 'ready'; b.title = file;
+      note.textContent = tr(SKILL_STATES[state]);
+    }
+  } catch (err) { notice('error', err.message); }
+}
+for (const b of document.querySelectorAll('[data-skill]')) b.onclick = async () => {
+  b.disabled = true; notice('');
+  try { notice('info', tr('Skill installed: {0}', (await call('install-skill', { kind: b.dataset.skill })).file)); } catch (err) { notice('error', err.message); }
+  drawSkills();
+};
+$('skillGuide').onclick = () => openPage(lang === 'fr' ? 'guide-fr' : 'guide');
 
 $('openLog').onclick = () => { notice(''); call('open-log').catch(err => notice('error', err.message)); };
 $('lang').onchange = () => { prefs.lang = $('lang').value; savePrefs(); setLanguage(prefs.lang); openSettings(); };

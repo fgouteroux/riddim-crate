@@ -30,11 +30,10 @@
   <div class="in">
     <h2>Ce qu'il te faut</h2>
     <ul>
-      <li><strong>RiddimCrate pour Windows</strong>, version 0.0.5 ou plus récente. <a href="https://github.com/fgouteroux/riddim-crate/releases/latest/download/RiddimCrate.exe">Télécharge-le</a>, ouvre-le une fois et choisis ton dossier de musique : l'IA utilise le même.</li>
+      <li><strong>RiddimCrate pour Windows</strong>, version 0.0.6 ou plus récente. <a href="https://github.com/fgouteroux/riddim-crate/releases/latest/download/RiddimCrate.exe">Télécharge-le</a>, ouvre-le une fois et choisis ton dossier de musique : l'IA utilise le même.</li>
       <li><strong>Une IA qui peut lancer des commandes sur ton ordinateur</strong>, voir juste après.</li>
-      <li><strong>Le skill</strong> : un petit fichier texte, <a href="https://github.com/fgouteroux/riddim-crate/blob/main/skills/riddimcrate-set/SKILL.md" hreflang="en">SKILL.md</a>, qui explique à l'IA comment utiliser RiddimCrate.</li>
+      <li><strong>Le skill</strong> : un petit fichier texte qui explique à l'IA comment utiliser RiddimCrate. Le programme l'installe pour toi.</li>
     </ul>
-    <p>Garde <code>RiddimCrate.exe</code> dans Documents, Téléchargements ou sur le bureau, pour que l'IA le trouve. S'il est ailleurs, elle te demande où.</p>
   </div>
 </section>
 
@@ -62,26 +61,14 @@
 <section class="band cream" id="installer">
   <div class="in">
     <h2>Installer le skill</h2>
-    <p>Ouvre PowerShell depuis le menu Démarrer, colle le texte qui correspond à ton outil et appuie sur Entrée. Puis redémarre l'outil.</p>
-    <div class="two">
-      <div>
-        <h3>Claude Code</h3>
-        <pre tabindex="0"><code>$d = "$env:USERPROFILE\.claude\skills\riddimcrate-set"
-New-Item -ItemType Directory -Force $d | Out-Null
-Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/fgouteroux/riddim-crate/main/skills/riddimcrate-set/SKILL.md" -OutFile "$d\SKILL.md"
-</code></pre>
-        <button class="copy" type="button" data-done="Copié" hidden>Copier</button>
-      </div>
-      <div>
-        <h3>ChatGPT, Codex, Copilot CLI, Gemini CLI</h3>
-        <pre tabindex="0"><code>$d = "$env:USERPROFILE\.agents\skills\riddimcrate-set"
-New-Item -ItemType Directory -Force $d | Out-Null
-Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/fgouteroux/riddim-crate/main/skills/riddimcrate-set/SKILL.md" -OutFile "$d\SKILL.md"
-</code></pre>
-        <button class="copy" type="button" data-done="Copié" hidden>Copier</button>
-      </div>
-    </div>
-    <p>À la main : télécharge <code>SKILL.md</code>, et mets-le dans un dossier nommé <code>riddimcrate-set</code>, dans le dossier du tableau.</p>
+    <ol class="steps">
+      <li>Ouvre RiddimCrate, puis l'onglet <strong>Réglages</strong>.</li>
+      <li>Sous <strong>Demander un set à une IA</strong>, clique sur <strong>Installer</strong> à côté de ton outil.</li>
+      <li>Redémarre l'outil s'il était ouvert.</li>
+    </ol>
+    <p>Le bouton devient <strong>Mettre à jour</strong> quand une nouvelle version de RiddimCrate apporte un nouveau skill, ou si tu as déplacé le programme.</p>
+    <p>Pour l'installer à la main, télécharge <a href="https://github.com/fgouteroux/riddim-crate/blob/main/skills/riddimcrate-set/SKILL.md" hreflang="en">SKILL.md</a> et mets-le dans un dossier nommé <code>riddimcrate-set</code>, dans le dossier du tableau. Garde alors le programme dans Documents, Téléchargements ou sur le bureau, pour que l'IA le trouve.</p>
+    <p>Pour l'enlever, supprime ce dossier <code>riddimcrate-set</code>.</p>
   </div>
 </section>
 
@@ -123,7 +110,7 @@ Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/fgouteroux
   <div class="in">
     <h2>Si ça ne marche pas</h2>
     <div class="two">
-      <div><h3>L'IA répond par une liste, sans chercher</h3><p>Vérifie que le skill est dans le bon dossier, redémarre l'outil, et appelle le skill par son nom.</p></div>
+      <div><h3>L'IA répond par une liste, sans chercher</h3><p>Vérifie dans les Réglages que le skill est installé, redémarre l'outil, et appelle le skill par son nom.</p></div>
       <div><h3>Elle dit que RiddimCrate est trop ancien</h3><p>Télécharge la dernière version.</p></div>
       <div><h3>Peu de morceaux sont trouvés</h3><p>Il leur faut un BPM. Analyse-les dans Serato.</p></div>
       <div><h3>Rien n'est enregistré</h3><p>Ferme Serato, et redemande.</p></div>
@@ -138,6 +125,5 @@ Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/fgouteroux
     <p>Projet personnel, sans lien avec Serato, ni avec les éditeurs des IA citées ici.</p>
   </div>
 </footer>
-<script src="copy.js"></script>
 </body>
 </html>

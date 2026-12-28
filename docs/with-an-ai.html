@@ -30,11 +30,10 @@
   <div class="in">
     <h2>What you need</h2>
     <ul>
-      <li><strong>RiddimCrate for Windows</strong>, version 0.0.5 or later. <a href="https://github.com/fgouteroux/riddim-crate/releases/latest/download/RiddimCrate.exe">Download it</a>, open it once and choose your music folder: the AI uses the same one.</li>
+      <li><strong>RiddimCrate for Windows</strong>, version 0.0.6 or later. <a href="https://github.com/fgouteroux/riddim-crate/releases/latest/download/RiddimCrate.exe">Download it</a>, open it once and choose your music folder: the AI uses the same one.</li>
       <li><strong>An AI that can run commands on your computer</strong>, see below.</li>
-      <li><strong>The skill</strong>: a small text file, <a href="https://github.com/fgouteroux/riddim-crate/blob/main/skills/riddimcrate-set/SKILL.md">SKILL.md</a>, that explains to the AI how to use RiddimCrate.</li>
+      <li><strong>The skill</strong>: a small text file that explains to the AI how to use RiddimCrate. The program installs it for you.</li>
     </ul>
-    <p>Keep <code>RiddimCrate.exe</code> in Documents, Downloads or on the desktop, so that the AI finds it. If it is elsewhere, the AI asks you where.</p>
   </div>
 </section>
 
@@ -62,26 +61,14 @@
 <section class="band cream" id="install">
   <div class="in">
     <h2>Install the skill</h2>
-    <p>Open PowerShell from the Start menu, paste the text for your tool and press Enter. Then restart the tool.</p>
-    <div class="two">
-      <div>
-        <h3>Claude Code</h3>
-        <pre tabindex="0"><code>$d = "$env:USERPROFILE\.claude\skills\riddimcrate-set"
-New-Item -ItemType Directory -Force $d | Out-Null
-Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/fgouteroux/riddim-crate/main/skills/riddimcrate-set/SKILL.md" -OutFile "$d\SKILL.md"
-</code></pre>
-        <button class="copy" type="button" data-done="Copied" hidden>Copy</button>
-      </div>
-      <div>
-        <h3>ChatGPT, Codex, Copilot CLI, Gemini CLI</h3>
-        <pre tabindex="0"><code>$d = "$env:USERPROFILE\.agents\skills\riddimcrate-set"
-New-Item -ItemType Directory -Force $d | Out-Null
-Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/fgouteroux/riddim-crate/main/skills/riddimcrate-set/SKILL.md" -OutFile "$d\SKILL.md"
-</code></pre>
-        <button class="copy" type="button" data-done="Copied" hidden>Copy</button>
-      </div>
-    </div>
-    <p>By hand: download <code>SKILL.md</code>, and put it in a folder named <code>riddimcrate-set</code>, inside the folder of the table.</p>
+    <ol class="steps">
+      <li>Open RiddimCrate, then the <strong>Settings</strong> tab.</li>
+      <li>Under <strong>Ask an AI for a set</strong>, click <strong>Install</strong> next to your tool.</li>
+      <li>Restart the tool if it was open.</li>
+    </ol>
+    <p>The button becomes <strong>Update</strong> when a new version of RiddimCrate brings a new skill, or if you moved the program.</p>
+    <p>To install it by hand, download <a href="https://github.com/fgouteroux/riddim-crate/blob/main/skills/riddimcrate-set/SKILL.md">SKILL.md</a> and put it in a folder named <code>riddimcrate-set</code>, inside the folder of the table. Then keep the program in Documents, Downloads or on the desktop, so that the AI finds it.</p>
+    <p>To remove it, delete this folder <code>riddimcrate-set</code>.</p>
   </div>
 </section>
 
@@ -123,7 +110,7 @@ Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/fgouteroux
   <div class="in">
     <h2>If it does not work</h2>
     <div class="two">
-      <div><h3>The AI answers with a list, without searching</h3><p>Check that the skill is in the right folder, restart the tool, and call the skill by its name.</p></div>
+      <div><h3>The AI answers with a list, without searching</h3><p>Check in the Settings tab that the skill is installed, restart the tool, and call the skill by its name.</p></div>
       <div><h3>It says that RiddimCrate is too old</h3><p>Download the latest version.</p></div>
       <div><h3>Few songs are found</h3><p>They need a BPM. Analyze them in Serato.</p></div>
       <div><h3>Nothing is saved</h3><p>Close Serato, and ask again.</p></div>
@@ -138,6 +125,5 @@ Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/fgouteroux
     <p>A personal project, not affiliated with Serato, or with the makers of the AIs named here.</p>
   </div>
 </footer>
-<script src="copy.js"></script>
 </body>
 </html>

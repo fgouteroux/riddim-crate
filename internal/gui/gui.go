@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"sync"
 	"time"
@@ -48,6 +49,8 @@ type gui struct {
 	mini win.MiniWindow
 
 	log *job.Journal // of what is changed
+
+	home string // folder of the user, for the skill; "" in test mode
 
 	settings     string // file of the preferences
 	settingsLock sync.Mutex
@@ -125,6 +128,7 @@ func Serve(o job.Options) error {
 	}
 	if o.Out == "" {
 		g.recycle, g.binRoom = win.Recycle, win.BinRoom
+		g.home, _ = os.UserHomeDir()
 	}
 	if g.initial.Source != "" {
 		if abs, err := filepath.Abs(g.initial.Source); err == nil {
@@ -189,6 +193,8 @@ func (g *gui) handler() http.Handler {
 	mux.HandleFunc("POST /api/open-log", api(g.openLog))
 	mux.HandleFunc("POST /api/open-page", api(g.openPage))
 	mux.HandleFunc("POST /api/settings", api(g.saveSettings))
+	mux.HandleFunc("POST /api/skills", api(g.skillStates))
+	mux.HandleFunc("POST /api/install-skill", api(g.installSkill))
 	mux.HandleFunc("POST /api/pick", api(func(req request) (any, error) {
 		path, err := win.PickFolder(cmp.Or(req.Title, "Choose your music folder"))
 		return map[string]string{"path": path}, err

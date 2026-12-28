@@ -159,6 +159,8 @@ func TestServeDemo(t *testing.T) {
 	g, srv := startGUI(t, "")
 	g.initial.Source, g.settings = music, filepath.Join(root, "settings.json")
 	g.library = func() (serato.Library, error) { return job.WithBackups(l, g.settings), nil }
+	g.home = filepath.Join(root, "Home")
+	g.recycle = os.Remove
 	g.target = func(string) (string, error) { return filepath.Join(l.Serato, "Subcrates"), nil }
 	g.log, g.browse = &job.Journal{File: filepath.Join(root, job.JournalName)}, win.OpenPage
 	g.checkClosed = func() error { return errors.New("open") }
