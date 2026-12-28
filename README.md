@@ -33,7 +33,7 @@ A *riddim* is the instrumental of a reggae or dancehall song. Many artists recor
 
 - Audio files are never modified.
 - A file is only removed if you check it and confirm, and it goes to the Recycle Bin.
-- The Serato library is backed up to the Music folder before crates are written there.
+- The Serato library is backed up before crates are written there, and whenever you ask. Backups go to the Music folder, or to another one that you choose, for example on an external drive.
 - Serato must be closed for anything that changes its library.
 - Every change is written to a log, with its date and time. The Log tab shows it.
 
@@ -114,7 +114,7 @@ go test ./internal/gui -run TestServeDemo -v -timeout 60m
 
 ## License
 
-[Apache License 2.0](LICENSE). The program also contains code from Go and two of its libraries, under [their own license](THIRD_PARTY_LICENSES.txt).
+[Apache License 2.0](LICENSE). The program also contains code from Go and two of its libraries, under [their own license](internal/about/license.go), which the About tab shows.
 
 ---
 
