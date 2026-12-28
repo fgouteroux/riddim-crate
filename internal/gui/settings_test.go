@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"riddim-crate/internal/fixture"
 	"riddim-crate/internal/job"
@@ -42,6 +43,14 @@ func TestSettings(t *testing.T) {
 		if code := post(t, srv, "/api/settings?token=secret", request{Settings: json.RawMessage(bad)}, nil); code == 200 {
 			t.Errorf("%s was saved", bad)
 		}
+	}
+	reading, err := os.Open(g.settings)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(60*time.Millisecond, func() { reading.Close() })
+	if code := post(t, srv, "/api/settings?token=secret", request{Settings: json.RawMessage(`{"lang":"en"}`)}, nil); code != 200 {
+		t.Errorf("not saved while the file is read: %d", code)
 	}
 	for _, bad := range []string{"", "{", "null", "[]"} {
 		os.WriteFile(g.settings, []byte(bad), 0o644)

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"time"
 
 	"golang.org/x/sys/windows"
 )
@@ -46,7 +47,12 @@ func (g *gui) saveSettings(req request) (any, error) {
 	if err := os.WriteFile(tmp, req.Settings, 0o644); err != nil {
 		return nil, err
 	}
-	return struct{}{}, os.Rename(tmp, g.settings)
+	err := os.Rename(tmp, g.settings)
+	for i := 0; err != nil && i < 20; i++ { // refused while the file is being read
+		time.Sleep(20 * time.Millisecond)
+		err = os.Rename(tmp, g.settings)
+	}
+	return struct{}{}, err
 }
 
 // openLog shows the log in Notepad.

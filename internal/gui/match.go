@@ -58,6 +58,7 @@ func (g *gui) matchRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/bin-room", api(g.room))
 	mux.HandleFunc("POST /api/remove-copies", api(g.removeCopies))
 	mux.HandleFunc("POST /api/reveal", api(g.reveal))
+	mux.HandleFunc("POST /api/drag", api(g.drag))
 	mux.HandleFunc("POST /api/problems", api(g.problems))
 	mux.HandleFunc("POST /api/remove-problems", api(g.removeProblems))
 	mux.HandleFunc("POST /api/repair-problems", api(g.repairProblems))

@@ -116,6 +116,8 @@ details.more[open] > summary { margin-bottom: 8px; }
 .total { font-size: 18px; font-weight: 600; }
 .differs { color: var(--accent); font-weight: 600; }
 .play { width: 34px; height: 30px; padding: 0; flex: none; }
+.drag { flex: none; padding: 4px 8px; color: var(--muted); cursor: grab; touch-action: none; user-select: none; }
+.drag:hover { color: var(--text); }
 .play.on { border-color: var(--accent); color: var(--accent); }
 #player audio { height: 36px; flex: 1; min-width: 260px; }
 .path { flex: 1; min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
@@ -1039,7 +1041,7 @@ function drawSongs() {
     label.append(box, ...songText(s));
     if (s.sameRiddim) label.append(el('span', 'badge', tr('same riddim')));
     if (!s.bpm) label.append(el('span', 'muted', tr('BPM unknown')));
-    li.append(label, playButton(s));
+    li.append(label, dragHandle(s), playButton(s));
     return li;
   }));
   if (found.length) $('songs').prepend(songHead(16));
@@ -1256,7 +1258,7 @@ function drawLive() {
     if (s.sameRiddim) b.append(el('span', 'badge', tr('same riddim')));
     b.append(el('span', 'count', !s.bpm ? '' : s.gap ? (s.gap > 0 ? '+' : '−') + number(Math.abs(s.gap)) + ' BPM' : tr('same BPM')));
     b.onclick = () => toSerato(s);
-    li.append(b);
+    li.append(b, dragHandle(s));
     return li;
   }));
   if (!liveFound) $('liveNext').append(el('li', 'muted', tr('Searching…')));
@@ -1390,6 +1392,26 @@ $('saveSet').onclick = () => save('save-set', { name: $('setName').value, tracks
 
 let listening = null; // path of the track in the player
 const audio = $('audio');
+
+// dragHandle lets a track be dropped in another program. The page only sees the
+// start: the program does the rest, because it needs the file of the disk.
+function dragHandle(s) {
+  const h = el('span', 'drag', '⠿'); h.title = tr('Drag to a deck or a crate in Serato');
+  let from = null;
+  h.onpointerdown = e => { if (e.button === 0) { from = [e.clientX, e.clientY]; h.setPointerCapture(e.pointerId); } };
+  h.onpointerup = h.onlostpointercapture = () => { from = null; };
+  h.onpointermove = async e => {
+    if (!from || Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 5) return;
+    from = null;
+    try {
+      const r = await call('drag', { source: folderNow(), track: s.path });
+      if (r.dropped) notice('info', tr('Dropped: {0}', s.title));
+    } catch (err) { notice('error', err.message); }
+  };
+  return h;
+}
+// a file dropped on this window would be opened in place of the page
+for (const type of ['dragover', 'drop']) addEventListener(type, e => { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = 'none'; });
 
 function playButton(s) {
   const b = el('button', 'play');
