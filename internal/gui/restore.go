@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"riddim-crate/internal/serato"
+	"riddim-crate/internal/win"
 )
 
 func (g *gui) backups(request) (any, error) {
@@ -14,6 +15,24 @@ func (g *gui) backups(request) (any, error) {
 	}
 	list, err := l.SavedBackups()
 	return map[string]any{"backups": list, "folder": l.Backups}, err
+}
+
+// revealBackups shows the latest backup in the Windows Explorer, among the
+// others, or the folder where they go if there is none.
+func (g *gui) revealBackups(request) (any, error) {
+	l, err := g.library()
+	if err != nil {
+		return nil, err
+	}
+	list, err := l.SavedBackups()
+	if err != nil {
+		return nil, err
+	}
+	show := l.Backups
+	if len(list) > 0 {
+		show = list[0].Dir
+	}
+	return struct{}{}, win.ShowInExplorer(show)
 }
 
 // backupNow backs up the library when the user asks for it. Serato must be

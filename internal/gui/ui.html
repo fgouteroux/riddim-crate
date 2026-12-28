@@ -306,6 +306,9 @@ progress { width: 260px; accent-color: var(--accent); }
     <p>Before it changes your crates, or when you click Back up now, RiddimCrate makes a copy of your Serato library: crates, smart crates and play history. The copies are listed below, and you can see what each one holds.</p>
     <p>Restoring one puts the library back as it was on that date. What was changed in Serato since then is lost, but the present state is saved first, so you can come back to it.</p>
     <p class="muted">Your music files are not part of it. A song that you removed is in the Windows Recycle Bin: restore it from there.</p>
+    <h2>Where the backups are</h2>
+    <div class="row"><button id="openBackups" type="button">Open the folder</button><span id="backupsPath" class="muted"></span></div>
+    <p class="muted">Each backup is a folder there, named serato-backup- and its date. RiddimCrate never deletes them.</p>
   </section>
   <ul id="restoreView" class="list" data-view="restore" hidden></ul>
   <section id="settingsView" data-view="settings" hidden>
@@ -1955,7 +1958,7 @@ async function loadBackups() {
   try {
     const r = await call('backups');
     if (mine !== turn) return;
-    backups = r.backups;
+    backups = r.backups; $('backupsPath').textContent = r.folder;
     say(backups.length ? '' : tr('No backup found in {0}.', r.folder));
     drawBackups();
   } catch (err) { if (mine === turn) say(err.message); }
@@ -1997,6 +2000,7 @@ function drawBackups(focus) {
   refresh();
 }
 
+$('openBackups').onclick = () => call('reveal-backups').catch(err => notice('error', err.message));
 $('backupNow').onclick = async () => {
   busy = tr('Backing up…'); notice(''); refresh();
   try {
