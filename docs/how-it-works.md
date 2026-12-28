@@ -43,11 +43,15 @@ The Mac version is not released yet. The rest of this page is written for Window
 
 `internal/gui`
 
-The program starts a small web server on `127.0.0.1`, on a free port, and opens Microsoft Edge on it in a private window without an address bar. The page, `ui.html`, and its French texts, `fr.json`, are inside the `.exe`.
+The program starts a small web server on `127.0.0.1`, on a free port, and shows its page in a window of its own. The page, `ui.html`, and its French texts, `fr.json`, are inside the `.exe`.
 
 - The address contains a random token, new at each start. A request without it, or for another host, is refused, so another web page cannot use the server.
 - The page and the program exchange JSON, on addresses such as `/api/match`.
 - The page keeps one connection open, `/events`. It receives the state of Serato every 2 seconds. When it closes, the window was closed, and the program stops.
+- The window is made by `internal/win/native_windows.go`, and the page is drawn in it by WebView2, the engine of Edge that comes with Windows 11 and most Windows 10 (`webview_windows.go`). The program finds it in the registry and calls it directly, so it stays a single `.exe` and downloads nothing.
+- The page is private: its address and what it shows are not kept. WebView2 has its own files in `%LOCALAPPDATA%\RiddimCrate\WebView2`, which can be deleted when the program is closed.
+- Without WebView2, or if it does not start, the page opens in Microsoft Edge, in a private window without an address bar, or else in the default browser.
+- Since Windows 11 24H2, a double-click no longer shows a black console before the window. The program asks for it in its manifest, made by `tools/resources`. In a terminal, it still writes there.
 
 ## Reading the music
 

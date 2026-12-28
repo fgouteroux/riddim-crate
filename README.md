@@ -46,7 +46,7 @@ Double-click it, or drag a music folder onto it. The window is in English or Fre
 
 To update, close RiddimCrate and replace the old file with the new one: your settings are kept. The [releases](https://github.com/fgouteroux/riddim-crate/releases) tell what is new. The About tab shows your version.
 
-It needs Windows. The window opens in Microsoft Edge, or else in the default browser. It was tested with Serato DJ Pro 4.0.9.
+It needs Windows. The program has its own window, which uses WebView2, a part of Windows 11 that most Windows 10 also have. Without it, the window opens in Microsoft Edge, or else in the default browser. Nothing is downloaded. It was tested with Serato DJ Pro 4.0.9.
 
 It also works from the command line:
 

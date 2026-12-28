@@ -45,6 +45,9 @@ func main() {
 		return
 	}
 
+	if fromExplorer {
+		win.OpenConsole()
+	}
 	code := 0
 	switch {
 	case errors.Is(err, errHelp):

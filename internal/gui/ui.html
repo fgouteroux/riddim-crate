@@ -1313,7 +1313,7 @@ $('miniOn').onclick = () => setMini(true);
 $('miniOff').onclick = () => setMini(false);
 setInterval(() => {
   if (!mini || outerWidth >= 1000) return;
-  // miniPlace: from the Mac window, where the page cannot read it
+  // miniPlace: from the window of the program, where the page cannot read it
   const now = window.miniPlace || { x: Math.round(screenX), y: Math.round(screenY), w: Math.round(outerWidth), h: Math.round(outerHeight) }, was = prefs.mini;
   // rounded sizes differ by a pixel: it would grow each time
   if (!was || Object.keys(now).some(k => Math.abs(now[k] - was[k]) > 2)) keep('mini', now);

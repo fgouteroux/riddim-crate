@@ -19,9 +19,14 @@ var (
 	ole32    = windows.NewLazySystemDLL("ole32.dll")
 )
 
-// OwnsConsole reports whether the program is alone in its console, meaning it
-// was started from Explorer and not from a terminal.
+// OwnsConsole reports whether the program was started from Explorer and not from
+// a terminal: it is alone in its console. Since Windows 11 24H2 it has none, as
+// asked in tools/resources, nor anywhere to write.
 func OwnsConsole() bool {
+	if page, _, _ := kernel32.NewProc("GetConsoleCP").Call(); page == 0 {
+		out, err := windows.GetStdHandle(windows.STD_OUTPUT_HANDLE)
+		return err != nil || out == 0
+	}
 	var pids [2]uint32
 	n, _, _ := kernel32.NewProc("GetConsoleProcessList").
 		Call(uintptr(unsafe.Pointer(&pids[0])), uintptr(len(pids)))
@@ -30,6 +35,19 @@ func OwnsConsole() bool {
 
 func CloseConsole() {
 	kernel32.NewProc("FreeConsole").Call()
+}
+
+// OpenConsole gives the program a console to write in, if it has none.
+func OpenConsole() {
+	if ok, _, _ := kernel32.NewProc("AllocConsole").Call(); ok == 0 {
+		return // it has one
+	}
+	if out, err := os.OpenFile("CONOUT$", os.O_RDWR, 0); err == nil {
+		os.Stdout, os.Stderr = out, out
+	}
+	if in, err := os.OpenFile("CONIN$", os.O_RDWR, 0); err == nil {
+		os.Stdin = in
+	}
 }
 
 func ShowError(msg string) {
@@ -44,17 +62,9 @@ func ShowError(msg string) {
 // CanDrag tells whether a track can be dragged to another program.
 func CanDrag() bool { return true }
 
-// Show opens url in a window, and returns when serve does. The texts of the
-// menus are for Macs.
-func Show(url string, _ func(french bool) []string, serve func(closed <-chan struct{}) error) error {
-	if err := OpenWindow(url); err != nil {
-		return fmt.Errorf("cannot open the window: %w", err)
-	}
-	return serve(nil)
-}
-
 // OpenWindow shows url in a private Edge window without tabs or address bar, so
 // that it stays out of the history, or in the default browser if Edge is missing.
+// It is for a computer without WebView2.
 func OpenWindow(url string) error {
 	for _, id := range []*windows.KNOWNFOLDERID{windows.FOLDERID_ProgramFilesX86, windows.FOLDERID_ProgramFiles} {
 		dir, err := windows.KnownFolderPath(id, 0)
@@ -96,23 +106,7 @@ func OpenPage(url string) error {
 	return windows.ShellExecute(0, verb, target, nil, nil, windows.SW_SHOWNORMAL)
 }
 
-// comObject is a Windows COM object: a pointer to its table of methods.
-type comObject struct {
-	methods *[32]uintptr
-}
-
-func (c *comObject) call(method int, args ...uintptr) error {
-	args = append([]uintptr{uintptr(unsafe.Pointer(c))}, args...)
-	hr, _, _ := syscall.SyscallN(c.methods[method], args...)
-	if int32(hr) < 0 {
-		return syscall.Errno(uint32(hr))
-	}
-	return nil
-}
-
 const (
-	comRelease = 2
-
 	// IFileDialog
 	dialogShow       = 3
 	dialogSetOptions = 9
@@ -129,10 +123,14 @@ const (
 	errCancelled    = syscall.Errno(0x800704C7)
 )
 
-// ownWindow returns our window if it is the active one. As the owner of the
-// folder dialog, it keeps the dialog in front. Another program's window must
-// not be used: it would be blocked while the dialog is open.
+// ownWindow returns the window of the program, or that of Edge if it shows our
+// page and is the active one. As the owner of the folder dialog, it keeps the
+// dialog in front. Another program's window must not be used: it would be
+// blocked while the dialog is open.
 func ownWindow() windows.HWND {
+	if w := native.Load(); w != 0 {
+		return windows.HWND(w)
+	}
 	w := windows.GetForegroundWindow()
 	var title [64]uint16
 	windows.NewLazySystemDLL("user32.dll").NewProc("GetWindowTextW").

@@ -84,8 +84,9 @@ func DragFile(file string) (bool, error) {
 	}
 	defer data.call(comRelease)
 
-	// The button was pressed in a window of Edge: without this, the mouse would
-	// not be followed outside of it.
+	// The button was pressed in the page, which belongs to Edge: without this, the
+	// mouse would not be followed outside of it. Our window shares its input with
+	// the page that it holds.
 	owner, err := windows.GetWindowThreadProcessId(w, nil)
 	if err != nil {
 		return false, err

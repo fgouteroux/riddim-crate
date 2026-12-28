@@ -19,6 +19,8 @@ func OwnsConsole() bool {
 
 func CloseConsole() {}
 
+func OpenConsole() {}
+
 // OpenWindow shows url in a private Chrome window without tabs or address bar,
 // so that it stays out of the history, or in the default browser if Chrome is
 // missing.

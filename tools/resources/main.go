@@ -1,6 +1,6 @@
 // Resources makes rsrc_windows_amd64.syso, which "go build" adds to the program:
-// its icon, and what Windows shows in its properties. Run it from the main
-// folder, after a change of the icon or of the version:
+// its icon, what Windows shows in its properties, and how it starts. Run it from
+// the main folder, after a change of the icon or of the version:
 //
 //	go run ./tools/resources
 package main
@@ -35,8 +35,22 @@ const (
 	kindIcon      = 3
 	kindIconGroup = 14
 	kindVersion   = 16
+	kindManifest  = 24
 	english       = 0x409
 )
+
+// manifest asks for no console when the program is started from Explorer: it
+// would show for a moment before the window. In a terminal, it still writes
+// there. Only Windows 11 24H2 and later read this.
+const manifest = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <application>
+    <windowsSettings>
+      <consoleAllocationPolicy xmlns="http://schemas.microsoft.com/SMI/2024/WindowsSettings">detached</consoleAllocationPolicy>
+    </windowsSettings>
+  </application>
+</assembly>
+`
 
 type resource struct {
 	kind, id uint32
@@ -52,7 +66,7 @@ func build(icon []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return object(append(list, resource{kindVersion, 1, version})), nil
+	return object(append(list, resource{kindVersion, 1, version}, resource{kindManifest, 1, []byte(manifest)})), nil
 }
 
 // icons separates the pictures of an .ico file, and lists them in a group.

@@ -4,7 +4,7 @@ name: Test
 
 on:
   push:
-    branches: [mac]
+    branches: [mac, 'claude/**']
   workflow_dispatch:
 
 permissions:
@@ -38,7 +38,9 @@ jobs:
           CGO_ENABLED: 0
       # after the tests: nothing is kept when one fails
       - if: runner.os == 'Windows'
-        run: go build -trimpath -o RiddimCrate.exe .
+        run: |
+          go build -trimpath -o RiddimCrate.exe .
+          ./RiddimCrate.exe -version
       - if: runner.os == 'macOS'
         run: |
           go run ./tools/macapp
