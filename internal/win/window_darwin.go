@@ -29,11 +29,18 @@ func OpenWindow(url string) error {
 		if _, err := os.Stat(chrome); err != nil {
 			continue
 		}
-		if open("-n", "-a", chrome, "--args", "--incognito", "--app="+url, "--window-size=1180,820") == nil {
+		if open(chromeWindow(chrome, url)...) == nil {
 			return nil
 		}
 	}
 	return OpenPage(url)
+}
+
+// chromeWindow returns what to give to open. A Chrome that was never started on
+// this account would first show its welcome window, which offers to make it the
+// default browser, and would not show the page until it is answered.
+func chromeWindow(chrome, url string) []string {
+	return []string{"-n", "-a", chrome, "--args", "--no-first-run", "--no-default-browser-check", "--incognito", "--app=" + url, "--window-size=1180,820"}
 }
 
 // OpenPage shows url in the default browser.

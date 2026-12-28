@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -128,6 +129,20 @@ func TestPickedFolder(t *testing.T) {
 	for answer, want := range map[string]string{"\n": "", "/\n": "/", "/Volumes/My disk/\n": "/Volumes/My disk", "/a \n": "/a "} {
 		if got := pickedFolder(answer); got != want {
 			t.Errorf("%q: %q, want %q", answer, got, want)
+		}
+	}
+}
+
+// Chrome must show the page at once, and not offer to be the default browser.
+func TestChromeWindow(t *testing.T) {
+	args := chromeWindow("/Applications/Google Chrome.app", "http://127.0.0.1:1/?token=x")
+	at := slices.Index(args, "--args")
+	if at < 0 || !slices.Equal(args[:at], []string{"-n", "-a", "/Applications/Google Chrome.app"}) {
+		t.Fatalf("%q", args)
+	}
+	for _, want := range []string{"--no-first-run", "--no-default-browser-check", "--incognito", "--app=http://127.0.0.1:1/?token=x"} {
+		if !slices.Contains(args[at:], want) {
+			t.Errorf("%s is missing: %q", want, args)
 		}
 	}
 }
