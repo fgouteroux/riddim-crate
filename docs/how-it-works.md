@@ -16,7 +16,7 @@ It is written in Go, without cgo on Windows. On a Mac, cgo is only used for the 
 
 ## On a Mac
 
-The Mac version is not released yet. The rest of this page is written for Windows; this is what differs. The files are those that end with `_darwin.go`.
+The rest of this page is written for Windows; this is what differs. The files are those that end with `_darwin.go`.
 
 | What | On a Mac |
 | --- | --- |
