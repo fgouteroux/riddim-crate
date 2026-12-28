@@ -4,7 +4,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 )
 
 // RemoveSteps prepares all the crates of target without some tracks.
@@ -23,7 +22,7 @@ func ChangeCrates(target string, change func([]byte) ([]byte, int, error)) ([]St
 	}
 	var steps []Step
 	for _, f := range files {
-		name, ok := strings.CutSuffix(f.Name(), ".crate")
+		name, ok := crateOf(f.Name())
 		if !ok {
 			continue
 		}

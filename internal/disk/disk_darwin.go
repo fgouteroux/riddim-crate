@@ -2,6 +2,7 @@ package disk
 
 import (
 	"os"
+	"strings"
 	"syscall"
 
 	"golang.org/x/text/unicode/norm"
@@ -10,6 +11,16 @@ import (
 // Of returns the disk of a full path: "/Volumes/NAME", or "/" for the disk of
 // the system. Links are not followed.
 func Of(file string) string { return macDisk(file, isMounted) }
+
+// Extra tells the files and folders that macOS adds to a disk: the "._" files,
+// which hold what exFAT cannot, the Trash of the disk and the index of Spotlight.
+func Extra(name string) bool {
+	switch name {
+	case ".DS_Store", ".Trashes", ".Trash", ".Spotlight-V100", ".fseventsd", ".TemporaryItems", ".DocumentRevisions-V100":
+		return true
+	}
+	return strings.HasPrefix(name, "._")
+}
 
 // Composed returns a name with each accented letter in one piece, as Serato
 // writes it. A Mac can give it in two pieces, a letter and its accent, but opens

@@ -18,37 +18,52 @@ import (
 // manifest is written last in a backup: it tells where the files came from.
 type manifest struct {
 	Serato string `json:"serato"` // _Serato_ folder
-	Volume uint32 `json:"volume"` // serial number of its drive
+	savedID
 
 	Others []savedDrive `json:"others,omitempty"` // the other drives
 }
 
 type savedDrive struct {
 	Serato string `json:"serato"`
-	Volume uint32 `json:"volume"`
+	savedID
 	Folder string `json:"folder"` // in the backup
 }
+
+// drive identifies a drive, whatever its letter or its name: by its serial
+// number on Windows, by its UUID on a Mac. Empty if unknown.
+type drive struct {
+	serial uint32
+	uuid   string
+}
+
+// savedID is a drive in a manifest.
+type savedID struct {
+	Volume uint32 `json:"volume"`
+	UUID   string `json:"uuid,omitempty"`
+}
+
+func (s savedID) drive() drive { return drive{s.Volume, s.UUID} }
 
 // part is what a backup holds for one drive.
 type part struct {
 	Serato string // _Serato_ folder
-	serial uint32 // of its drive; 0 if unknown
+	drive  drive
 	dir    string // folder of the backup that holds it
 }
 
 const manifestName = "serato-backup.json"
 
 func (l Library) writeManifest(dir string, others []part) error {
-	serial, err := volumeSerial(l.Serato)
+	d, err := driveOf(l.Serato)
 	if err != nil {
 		return err
 	}
-	m := manifest{Serato: l.Serato, Volume: serial}
+	m := manifest{Serato: l.Serato, savedID: savedID{d.serial, d.uuid}}
 	for _, o := range others {
-		if serial, err = volumeSerial(o.Serato); err != nil {
+		if d, err = driveOf(o.Serato); err != nil {
 			return err
 		}
-		m.Others = append(m.Others, savedDrive{o.Serato, serial, o.dir})
+		m.Others = append(m.Others, savedDrive{o.Serato, savedID{d.serial, d.uuid}, o.dir})
 	}
 	data, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
@@ -64,13 +79,13 @@ type Saved struct {
 	Crates int       `json:"crates"`
 	Serato string    `json:"serato"` // where it would be restored
 	Dir    string    `json:"dir"`
-	serial uint32    // 0 if unknown
-	others []part    // the other drives
+	drive  drive
+	others []part // the other drives
 }
 
 // parts returns what the backup holds, drive by drive.
 func (b Saved) parts() []part {
-	return append([]part{{b.Serato, b.serial, b.Dir}}, b.others...)
+	return append([]part{{b.Serato, b.drive, b.Dir}}, b.others...)
 }
 
 // isSerato tells whether a path of a manifest can be written to.
@@ -132,11 +147,11 @@ func (l Library) backupsIn(folder string) ([]Saved, error) {
 			}) {
 				continue
 			}
-			b.Serato, b.serial = m.Serato, m.Volume
+			b.Serato, b.drive = m.Serato, m.drive()
 			for _, o := range m.Others {
-				b.others = append(b.others, part{o.Serato, o.Volume, filepath.Join(b.Dir, o.Folder)})
+				b.others = append(b.others, part{o.Serato, o.drive(), filepath.Join(b.Dir, o.Folder)})
 			}
-		} else if !errors.Is(err, fs.ErrNotExist) {
+		} else if !noManifest || !errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
 		names := map[string]bool{} // a crate can have tracks on several drives
@@ -153,6 +168,26 @@ func (l Library) backupsIn(folder string) ([]Saved, error) {
 		out = append(out, b)
 	}
 	return out, nil
+}
+
+// Elsewhere reports whether there are also backups made on the other system,
+// Windows or Mac. They are not in the list: their folders do not exist here.
+func (l Library) Elsewhere() bool {
+	for _, folder := range []string{l.Backups, l.Music} {
+		entries, _ := os.ReadDir(folder) // the drive may be missing
+		for _, e := range entries {
+			if _, ok := backupTime(e.Name()); !ok {
+				continue
+			}
+			var m manifest
+			data, err := os.ReadFile(filepath.Join(folder, e.Name(), manifestName))
+			if err == nil && json.Unmarshal(data, &m) == nil && !filepath.IsAbs(m.Serato) &&
+				(strings.HasPrefix(m.Serato, "/") || len(m.Serato) > 2 && m.Serato[1:3] == `:\`) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // swap replaces dst by src. If src is empty, dst is only removed.
@@ -172,12 +207,12 @@ func (l Library) Restore(b Saved) (string, error) {
 		if info, err := os.Stat(p.Serato); err != nil || !info.IsDir() {
 			return "", fmt.Errorf("%s not found: connect the drive of this backup", p.Serato)
 		}
-		if p.serial != 0 {
-			serial, err := volumeSerial(p.Serato)
+		if p.drive != (drive{}) {
+			present, err := driveOf(p.Serato)
 			if err != nil {
 				return "", err
 			}
-			if serial != p.serial {
+			if present != p.drive {
 				return "", fmt.Errorf("the drive %s is not the one of this backup", disk.Of(p.Serato))
 			}
 		}
@@ -195,7 +230,7 @@ func (l Library) Restore(b Saved) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("the present state could not be saved, nothing was changed: %w", err)
 	}
-	if err := applySwaps(swaps); err != nil {
+	if err := applySwaps(swaps, l.Closed); err != nil {
 		return safety, err
 	}
 	return safety, nil
@@ -245,13 +280,13 @@ func databaseSwaps(from, to string) ([]swap, error) {
 	var out []swap
 	names := map[string]bool{}
 	for _, f := range saved {
-		if f.Type().IsRegular() {
+		if f.Type().IsRegular() && !disk.Extra(f.Name()) {
 			names[strings.ToLower(f.Name())] = true
 			out = append(out, swap{filepath.Join(from, f.Name()), filepath.Join(to, f.Name())})
 		}
 	}
 	for _, f := range present {
-		if f.Type().IsRegular() && !names[strings.ToLower(f.Name())] && !strings.Contains(f.Name(), ".restore-") {
+		if f.Type().IsRegular() && !names[strings.ToLower(f.Name())] && !strings.Contains(f.Name(), ".restore-") && !disk.Extra(f.Name()) {
 			out = append(out, swap{"", filepath.Join(to, f.Name())})
 		}
 	}
@@ -260,7 +295,7 @@ func databaseSwaps(from, to string) ([]swap, error) {
 
 // applySwaps copies everything first, then exchanges the files by renaming
 // them. If something fails, the previous files are put back.
-func applySwaps(swaps []swap) (err error) {
+func applySwaps(swaps []swap, ready func() error) (err error) {
 	for _, s := range swaps {
 		for _, suffix := range []string{newSuffix, oldSuffix} { // left by an interrupted restore
 			if err := os.RemoveAll(s.dst + suffix); err != nil {
@@ -278,6 +313,12 @@ func applySwaps(swaps []swap) (err error) {
 			if err := copyTo(s.src, s.dst+newSuffix); err != nil {
 				return fmt.Errorf("nothing was changed: %w", err)
 			}
+		}
+	}
+
+	if ready != nil { // copying can take a while
+		if err := ready(); err != nil {
+			return fmt.Errorf("nothing was changed: %w", err)
 		}
 	}
 

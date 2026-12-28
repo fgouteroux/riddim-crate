@@ -53,7 +53,7 @@ func TestContents(t *testing.T) {
 	}
 
 	// the drive of the backup is not connected, or another one took its letter
-	for _, change := range []func(*Saved){func(b *Saved) { b.serial++ }, func(b *Saved) { b.Serato += "-none" }} {
+	for _, change := range []func(*Saved){func(b *Saved) { b.drive.serial++ }, func(b *Saved) { b.Serato += "-none" }} {
 		b := b
 		change(&b)
 		got, compared, err := b.Contents()

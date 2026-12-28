@@ -59,7 +59,7 @@ func BuildIndex(source string, old *Index, p *Progress) (*Index, error) {
 			return err
 		}
 		if d.IsDir() {
-			if d.Name() == "_Serato_" {
+			if d.Name() == "_Serato_" || disk.Extra(d.Name()) {
 				return fs.SkipDir
 			}
 			return nil

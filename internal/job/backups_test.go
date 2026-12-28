@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"testing"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/fixture"
 	"riddim-crate/internal/serato"
 )
@@ -50,7 +51,7 @@ func TestImportBackupFolder(t *testing.T) {
 	chosen := t.TempDir()
 	data, _ := json.Marshal(map[string]string{"backups": chosen})
 	fixture.Put(t, SettingsFile(""), string(data))
-	j, err := Destination(filepath.VolumeName(os.Getenv("LOCALAPPDATA")), "")
+	j, err := Destination(disk.Of(os.Getenv("LOCALAPPDATA")), "") // "/" on a Mac
 	if err != nil || j.lib.Backups != chosen {
 		t.Errorf("%+v, %v", j.lib, err)
 	}

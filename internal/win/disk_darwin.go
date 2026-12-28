@@ -107,6 +107,9 @@ func realPath(dir string) (string, error) {
 	return disk.Composed(unix.ByteSliceToString(name[:])), nil
 }
 
+// OpenApp starts a program by its identifier, or brings it to the front.
+func OpenApp(id string) error { return open("-b", id) }
+
 // ShowInExplorer opens the folder of a file in the Finder, with the file
 // selected.
 func ShowInExplorer(file string) error { return open("-R", file) }

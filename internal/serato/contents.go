@@ -44,11 +44,11 @@ func (b Saved) present() bool {
 		if info, err := os.Stat(p.Serato); err != nil || !info.IsDir() {
 			return true
 		}
-		if p.serial == 0 {
+		if p.drive == (drive{}) {
 			return false
 		}
-		serial, err := volumeSerial(p.Serato)
-		return err != nil || serial != p.serial
+		present, err := driveOf(p.Serato)
+		return err != nil || present != p.drive
 	})
 }
 
@@ -60,7 +60,7 @@ func crateFiles(dir string) (map[string]string, error) {
 	}
 	out := map[string]string{}
 	for _, f := range files {
-		if name, ok := strings.CutSuffix(f.Name(), ".crate"); ok && f.Type().IsRegular() {
+		if name, ok := crateOf(f.Name()); ok && f.Type().IsRegular() {
 			out[PathKey(name)] = filepath.Join(dir, f.Name())
 		}
 	}

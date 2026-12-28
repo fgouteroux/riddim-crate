@@ -39,7 +39,7 @@ func Scan(root, name string) ([]Folder, error) {
 			return err
 		}
 		if d.IsDir() {
-			if d.Name() == "_Serato_" {
+			if d.Name() == "_Serato_" || disk.Extra(d.Name()) {
 				return fs.SkipDir
 			}
 			crate := disk.Composed(name)
@@ -217,7 +217,7 @@ func CrateFolders(target string) ([]Folder, error) {
 	}
 	var out []Folder
 	for _, d := range files {
-		name, ok := strings.CutSuffix(d.Name(), ".crate")
+		name, ok := crateOf(d.Name())
 		if !ok {
 			continue
 		}

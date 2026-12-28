@@ -74,7 +74,7 @@ func TestRestore(t *testing.T) {
 	l := fakeLibrary(t)
 	before := state(t, l)
 	b := oldBackup(t, l)
-	if b.Crates != 1 || b.serial == 0 || b.Serato != l.Serato {
+	if b.Crates != 1 || b.drive == (drive{}) || b.Serato != l.Serato {
 		t.Errorf("backup: %+v", b)
 	}
 	change(t, l)
@@ -108,12 +108,9 @@ func TestRestoreFailureChangesNothing(t *testing.T) {
 	change(t, l)
 	before := state(t, l)
 	// Serato, or another program, keeps the database open
-	f, err := os.Open(filepath.Join(l.Database, "master.sqlite"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	unlock := lock(t, filepath.Join(l.Database, "master.sqlite"))
 	safety, err := l.Restore(b)
-	f.Close()
+	unlock()
 	if err == nil || !strings.Contains(err.Error(), "put back") || safety == "" {
 		t.Fatalf("restore with a locked file: %q, %v", safety, err)
 	}
@@ -122,11 +119,39 @@ func TestRestoreFailureChangesNothing(t *testing.T) {
 	}
 }
 
+// Serato can be opened during the copies: this is seen before the exchange.
+func TestSeratoOpenedMeanwhile(t *testing.T) {
+	l := fakeLibrary(t)
+	b := oldBackup(t, l)
+	change(t, l)
+	before := state(t, l)
+	for allowed := range 2 {
+		calls := 0
+		l.Closed = func() error {
+			if calls++; calls > allowed {
+				return errTest
+			}
+			return nil
+		}
+		safety, err := l.Restore(b)
+		if err == nil || !strings.Contains(err.Error(), "nothing was changed") || (safety != "") != (allowed == 1) {
+			t.Errorf("%q, %v", safety, err)
+		}
+		if got := state(t, l); !reflect.DeepEqual(got, before) {
+			t.Errorf("%v\nwant: %v", got, before)
+		}
+	}
+	l.Closed = func() error { return errTest }
+	if dir, err := l.Backup(); err == nil || dir != "" {
+		t.Errorf("backup with Serato open: %q, %v", dir, err)
+	}
+}
+
 func TestRestoreChecksDrive(t *testing.T) {
 	l := fakeLibrary(t)
 	b := oldBackup(t, l)
 	other := b
-	other.serial++
+	other.drive.serial++
 	if _, err := l.Restore(other); err == nil {
 		t.Error("restored to another drive")
 	}
@@ -144,6 +169,12 @@ func TestSavedBackups(t *testing.T) {
 	fixture.Put(t, filepath.Join(l.Backups, "serato-backup-2026-12-27-120000", "Subcrates", "A.crate"), "") // interrupted
 	fixture.Put(t, filepath.Join(l.Backups, "serato-backup-mine", "Library", "master.sqlite"), "x")
 	list, err := l.SavedBackups()
+	if !noManifest {
+		if err != nil || len(list) != 0 {
+			t.Errorf("%+v, %v", list, err)
+		}
+		return
+	}
 	if err != nil || len(list) != 1 || list[0].Crates != 1 || list[0].Time.Hour() != 10 || list[0].Serato != l.Serato {
 		t.Errorf("%+v, %v", list, err)
 	}

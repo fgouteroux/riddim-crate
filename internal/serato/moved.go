@@ -21,7 +21,7 @@ func Locate(folders []Folder, target string) error {
 	}
 	exists := map[string]string{} // comparison key -> crate name
 	for _, f := range files {
-		if name, ok := strings.CutSuffix(f.Name(), ".crate"); ok {
+		if name, ok := crateOf(f.Name()); ok {
 			exists[PathKey(name)] = name
 		}
 	}

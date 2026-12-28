@@ -63,7 +63,7 @@ func TestBackupOfOtherDrives(t *testing.T) {
 	// another drive has the letter of one of them: nothing is touched
 	wrong := b
 	wrong.others = append([]part{}, b.others...)
-	wrong.others[1].serial++
+	wrong.others[1].drive.serial++
 	if _, err := l.Restore(wrong); err == nil {
 		t.Error("restored to another drive")
 	}
@@ -96,6 +96,28 @@ func TestBackupOfOtherDrives(t *testing.T) {
 	}
 	if got := all(); !reflect.DeepEqual(got, after) {
 		t.Errorf("undone: %v\nwant: %v", got, after)
+	}
+}
+
+// What Windows and a Mac write in a manifest cannot be restored on the other.
+func TestManifestOfOtherSystem(t *testing.T) {
+	l := fakeLibrary(t)
+	b := oldBackup(t, l)
+	if l.Elsewhere() {
+		t.Error("this backup comes from here")
+	}
+	here, there := `{"serato": "D:\\_Serato_", "volume": 7}`, `{"serato": "/Volumes/A/_Serato_", "volume": 0, "uuid": "X"}`
+	want := drive{serial: 7}
+	if filepath.Separator == '/' {
+		here, there, want = there, here, drive{uuid: "X"}
+	}
+	fixture.Put(t, filepath.Join(b.Dir, manifestName), there)
+	if list, err := l.SavedBackups(); err != nil || len(list) != 0 || !l.Elsewhere() {
+		t.Errorf("%+v, %v", list, err)
+	}
+	fixture.Put(t, filepath.Join(b.Dir, manifestName), here)
+	if list, err := l.SavedBackups(); err != nil || len(list) != 1 || list[0].drive != want || l.Elsewhere() {
+		t.Errorf("%+v, %v", list, err)
 	}
 }
 
