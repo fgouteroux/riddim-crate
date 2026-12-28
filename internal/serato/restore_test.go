@@ -150,3 +150,27 @@ func TestSavedBackups(t *testing.T) {
 }
 
 var errTest = os.ErrPermission
+
+func TestOtherBackupFolder(t *testing.T) {
+	l := fakeLibrary(t)
+	l.Music = l.Backups
+	former := oldBackup(t, l)
+	l.Backups = filepath.Join(t.TempDir(), "Drive")
+	// the drive is not connected
+	if dir, err := l.Backup(); err == nil || dir != "" {
+		t.Errorf("backup without the drive: %q, %v", dir, err)
+	}
+	if list, err := l.SavedBackups(); err != nil || len(list) != 1 || list[0].Dir != former.Dir {
+		t.Errorf("without the drive: %+v, %v", list, err)
+	}
+	if err := os.Mkdir(l.Backups, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	dir, err := l.Backup()
+	if err != nil || filepath.Dir(dir) != l.Backups {
+		t.Fatalf("%q, %v", dir, err)
+	}
+	if list, err := l.SavedBackups(); err != nil || len(list) != 2 || list[0].Dir != dir || list[1].Dir != former.Dir {
+		t.Errorf("both folders: %+v, %v", list, err)
+	}
+}

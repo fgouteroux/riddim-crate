@@ -115,7 +115,11 @@ func Serve(o job.Options) error {
 		return err
 	}
 	g := &gui{host: ln.Addr().String(), token: rand.Text(), initial: o, lastSeen: time.Now(),
-		library: serato.LocalLibrary, checkClosed: serato.CheckSeratoClosed, settings: job.SettingsFile(o.Out), log: job.NewJournal(o.Out), browse: win.OpenPage}
+		checkClosed: serato.CheckSeratoClosed, settings: job.SettingsFile(o.Out), log: job.NewJournal(o.Out), browse: win.OpenPage}
+	g.library = func() (serato.Library, error) {
+		l, err := serato.LocalLibrary()
+		return job.WithBackups(l, g.settings), err
+	}
 	if o.Out == "" {
 		g.recycle, g.binRoom = win.Recycle, win.BinRoom
 	}
@@ -176,7 +180,7 @@ func (g *gui) handler() http.Handler {
 		}
 		return map[string]any{"logFile": logFile, "source": g.initial.Source, "name": g.initial.Name, "testOutput": g.initial.Out,
 			"settings": loadSettings(g.settings), "settingsFile": g.settings, "french": json.RawMessage(french),
-			"about": map[string]string{"version": about.Version, "site": about.Site, "site-fr": about.SiteFR, "code": about.Code}}, nil
+			"about": map[string]string{"version": about.Version, "site": about.Site, "site-fr": about.SiteFR, "code": about.Code, "goLicense": about.GoLicense}}, nil
 	}))
 	mux.HandleFunc("POST /api/log", api(g.readLog))
 	mux.HandleFunc("POST /api/open-log", api(g.openLog))
@@ -190,6 +194,17 @@ func (g *gui) handler() http.Handler {
 	mux.HandleFunc("POST /api/import", api(g.importCrates))
 	g.matchRoutes(mux)
 	mux.HandleFunc("POST /api/backups", api(g.backups))
+	mux.HandleFunc("POST /api/pick-backups", api(func(req request) (any, error) {
+		path, err := win.PickFolder(cmp.Or(req.Title, "Choose the folder that receives the backups"))
+		if err != nil || path == "" {
+			return map[string]string{"path": ""}, err
+		}
+		l, err := g.library()
+		if err == nil {
+			err = job.CheckBackupFolder(l, path)
+		}
+		return map[string]string{"path": path}, err
+	}))
 	mux.HandleFunc("POST /api/reveal-backups", api(g.revealBackups))
 	mux.HandleFunc("POST /api/remove-backup", api(g.removeBackup))
 	mux.HandleFunc("POST /api/backup-now", api(g.backupNow))

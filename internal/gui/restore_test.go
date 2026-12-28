@@ -91,17 +91,17 @@ func TestGUIRestore(t *testing.T) {
 	if code := post(t, srv, "/api/backups?token=secret", request{}, &list); code != 200 || len(list.Backups) != 1 || list.Backups[0].Time.Before(time.Unix(0, 0)) {
 		t.Fatalf("list: %d %+v", code, list)
 	}
-	if code := post(t, srv, "/api/restore?token=secret", request{Backup: b.Name}, nil); code != 400 {
+	if code := post(t, srv, "/api/restore?token=secret", request{Backup: b.Dir}, nil); code != 400 {
 		t.Errorf("restored while Serato is open: %d", code)
 	}
 	var got struct {
 		Crates   []serato.SavedCrate
 		Compared bool
 	}
-	if code := post(t, srv, "/api/backup-crates?token=secret", request{Backup: b.Name}, &got); code != 200 || !got.Compared || len(got.Crates) != 2 {
+	if code := post(t, srv, "/api/backup-crates?token=secret", request{Backup: b.Dir}, &got); code != 200 || !got.Compared || len(got.Crates) != 2 {
 		t.Errorf("contents while Serato is open: %d %+v", code, got)
 	}
-	for _, name := range []string{`..\` + b.Name, ""} {
+	for _, name := range []string{`..\` + b.Dir, ""} {
 		if code := post(t, srv, "/api/backup-crates?token=secret", request{Backup: name}, nil); code != 400 {
 			t.Errorf("contents of %q: %d", name, code)
 		}
@@ -123,15 +123,15 @@ func TestGUIRestore(t *testing.T) {
 	if err := os.Rename(made.Backup, filepath.Join(l.Backups, "serato-backup-2020-01-03-030405")); err != nil {
 		t.Fatal(err) // the next one can be made in the same second
 	}
-	if code := post(t, srv, "/api/restore?token=secret", request{Backup: `..\` + b.Name}, nil); code != 400 {
+	if code := post(t, srv, "/api/restore?token=secret", request{Backup: `..\` + b.Dir}, nil); code != 400 {
 		t.Errorf("unknown name accepted: %d", code)
 	}
 	g.initial.Out = "test"
-	if code := post(t, srv, "/api/restore?token=secret", request{Backup: b.Name}, nil); code != 400 {
+	if code := post(t, srv, "/api/restore?token=secret", request{Backup: b.Dir}, nil); code != 400 {
 		t.Errorf("restored in test mode: %d", code)
 	}
 	g.initial.Out = ""
-	if code := post(t, srv, "/api/restore?token=secret", request{Backup: b.Name}, nil); code != 200 {
+	if code := post(t, srv, "/api/restore?token=secret", request{Backup: b.Dir}, nil); code != 200 {
 		t.Fatalf("restore: %d", code)
 	}
 	if got := state(t, l); !reflect.DeepEqual(got, before) {
@@ -150,7 +150,7 @@ func TestRemoveBackup(t *testing.T) {
 		return post(t, srv, "/api/remove-backup?token=secret", request{Backup: name}, nil)
 	}
 	g.recycle = nil
-	if send(b.Name) == 200 {
+	if send(b.Dir) == 200 {
 		t.Error("removed in test mode")
 	}
 	var gone []string
@@ -159,7 +159,7 @@ func TestRemoveBackup(t *testing.T) {
 		return os.Rename(file, filepath.Join(bin, "1"))
 	}
 	g.binRoom = func(string) (int64, error) { return 3, nil }
-	if send(b.Name) == 200 {
+	if send(b.Dir) == 200 {
 		t.Error("removed with a full Recycle Bin")
 	}
 	g.binRoom = func(string) (int64, error) { return 1 << 30, nil }
@@ -172,7 +172,7 @@ func TestRemoveBackup(t *testing.T) {
 	if len(gone) > 0 {
 		t.Fatalf("removed: %v", gone)
 	}
-	if code := send(b.Name); code != 200 || !reflect.DeepEqual(gone, []string{b.Dir}) {
+	if code := send(b.Dir); code != 200 || !reflect.DeepEqual(gone, []string{b.Dir}) {
 		t.Errorf("%d %v", code, gone)
 	}
 	if list, err := l.SavedBackups(); err != nil || len(list) != 0 {

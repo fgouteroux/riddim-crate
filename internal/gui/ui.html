@@ -308,7 +308,9 @@ progress { width: 260px; accent-color: var(--accent); }
     <p class="muted">Your music files are not part of it. A song that you removed is in the Windows Recycle Bin: restore it from there.</p>
     <h2>Where the backups are</h2>
     <div class="row"><button id="openBackups" type="button">Open the folder</button><span id="backupsPath" class="muted"></span></div>
-    <p class="muted">Each backup is a folder there, named serato-backup- and its date. RiddimCrate only deletes one when you ask for it.</p>
+    <div class="row"><button id="pickBackups" type="button">Choose another folder…</button><button id="usualBackups" type="button" class="link" hidden>Use the Music folder again</button></div>
+    <p id="backupsGone" class="bad" hidden>This folder is not there now: connect its drive, or choose another one. Until then, RiddimCrate cannot back up your library, nor change your crates.</p>
+    <p class="muted">Each backup is a folder there, named serato-backup- and its date. RiddimCrate only deletes one when you ask for it. If you choose another folder, for example on an external drive, the earlier backups stay where they are and remain in the list.</p>
   </section>
   <ul id="restoreView" class="list" data-view="restore" hidden></ul>
   <section id="settingsView" data-view="settings" hidden>
@@ -340,6 +342,7 @@ progress { width: 260px; accent-color: var(--accent); }
     <h2>Where it comes from</h2>
     <p class="muted">A personal project by fgouteroux, not affiliated with Serato or rekordbox.</p>
     <p class="muted">It is free, and its code is open, under the Apache License 2.0.</p>
+    <details><summary>License of the Go code inside the program</summary><pre id="goLicense" class="muted" style="white-space:pre-wrap"></pre></details>
   </section>
 </main>
 
@@ -679,6 +682,7 @@ function refreshTools(blocked) {
   document.querySelectorAll('#rbView input').forEach(e => { e.disabled = !!busy; });
   const noRestore = testMode ? tr('Backing up and restoring are not possible in test mode.') : blocked ? tr('Close Serato to back up or restore.') : '';
   $('backupNow').disabled = !!busy || !!noRestore;
+  for (const id of ['pickBackups', 'usualBackups']) $(id).disabled = !!busy || testMode;
   document.querySelectorAll('#restoreView button.go').forEach(b => { b.disabled = !!busy || !!noRestore; });
   document.querySelectorAll('#restoreView button.remove').forEach(b => { b.disabled = !!busy || testMode; });
   document.querySelectorAll('#restoreView button.cancel').forEach(b => { b.disabled = !!busy; });
@@ -1951,7 +1955,7 @@ $('exportRb').onclick = async () => {
 
 // ---- Restore ----
 
-let backups = [], asking = '', looking = '', deleting = false;
+let backups = [], asking = '', looking = '', deleting = false, backupFolder = '';
 
 async function loadBackups() {
   const mine = ++turn;
@@ -1959,7 +1963,8 @@ async function loadBackups() {
   try {
     const r = await call('backups');
     if (mine !== turn) return;
-    backups = r.backups; $('backupsPath').textContent = r.folder;
+    backups = r.backups; $('backupsPath').textContent = backupFolder = r.folder;
+    $('usualBackups').hidden = r.usual; $('backupsGone').hidden = r.there;
     say(backups.length ? '' : tr('No backup found in {0}.', r.folder));
     drawBackups();
   } catch (err) { if (mine === turn) say(err.message); }
@@ -1969,20 +1974,22 @@ function drawBackups(focus) {
   $('restoreView').replaceChildren(...backups.map(b => {
     const when = new Date(b.time).toLocaleString(lang, { dateStyle: 'full', timeStyle: 'medium' });
     const li = el('li');
-    if (asking !== b.name) {
+    if (asking !== b.dir) {
       const go = el('button', 'go', tr('Restore…'));
       go.type = 'button'; go.setAttribute('aria-label', tr('Restore {0}', when));
-      go.onclick = () => { asking = b.name; deleting = false; notice(''); drawBackups(true); };
+      go.onclick = () => { asking = b.dir; deleting = false; notice(''); drawBackups(true); };
       const bin = el('button', 'link remove', tr('Delete…'));
       bin.type = 'button'; bin.setAttribute('aria-label', tr('Delete {0}', when));
-      bin.onclick = () => { asking = b.name; deleting = true; notice(''); drawBackups(true); };
+      bin.onclick = () => { asking = b.dir; deleting = true; notice(''); drawBackups(true); };
       const name = el('span', 'name', new Date(b.time).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'medium' }));
-      name.title = b.name + ' → ' + b.serato;
-      const see = el('button', 'link', looking === b.name ? tr('Hide') : tr('See the content'));
-      see.type = 'button'; see.setAttribute('aria-expanded', looking === b.name);
-      see.onclick = () => { looking = looking === b.name ? '' : b.name; drawBackups(); };
+      name.title = b.dir + ' → ' + b.serato;
+      const folder = b.dir.slice(0, -b.name.length - 1);
+      if (folder !== backupFolder.replace(/\\$/, '')) name.append(el('span', 'muted', '  ' + tr('in {0}', folder)));
+      const see = el('button', 'link', looking === b.dir ? tr('Hide') : tr('See the content'));
+      see.type = 'button'; see.setAttribute('aria-expanded', looking === b.dir);
+      see.onclick = () => { looking = looking === b.dir ? '' : b.dir; drawBackups(); };
       li.append(name, el('span', 'count', plural(b.crates, 'crate')), see, bin, go);
-      if (looking !== b.name) return li;
+      if (looking !== b.dir) return li;
       const inside = el('li', 'inside');
       showBackup(b, inside);
       return [li, inside];
@@ -2011,13 +2018,26 @@ function drawBackups(focus) {
 async function removeBackup(b, when) {
   busy = tr('Moving the backup to the Recycle Bin…'); notice(''); refresh();
   try {
-    const r = await call('remove-backup', { backup: b.name });
+    const r = await call('remove-backup', { backup: b.dir });
     busy = false;
     await loadBackups();
     notice('done', tr('The backup of {0} is in the Recycle Bin ({1}).', when, size(r.size)));
   } catch (err) { busy = false; asking = ''; drawBackups(); notice('error', err.message); }
 }
 
+$('pickBackups').onclick = async () => {
+  busy = tr('Choose a folder in the Windows dialog.'); notice(''); refresh();
+  let path = '';
+  try { path = (await call('pick-backups', { title: tr('Choose the folder that receives the backups') })).path; } catch (err) { notice('error', err.message); }
+  busy = false; refresh();
+  if (path) backupsTo(path);
+};
+$('usualBackups').onclick = () => backupsTo(undefined);
+async function backupsTo(path) {
+  prefs.backups = path; savePrefs(); await saving;
+  await loadBackups();
+  notice('done', tr('The next backups go to {0}.', backupFolder));
+}
 $('openBackups').onclick = () => call('reveal-backups').catch(err => notice('error', err.message));
 $('backupNow').onclick = async () => {
   busy = tr('Backing up…'); notice(''); refresh();
@@ -2035,7 +2055,7 @@ const SINCE = { same: tx('unchanged'), order: tx('order changed'), gone: tx('no 
 async function showBackup(b, box) {
   box.replaceChildren(el('p', 'muted', tr('Reading the crates…')));
   let r;
-  try { r = await call('backup-crates', { backup: b.name }); } catch (err) { box.replaceChildren(el('p', 'bad', err.message)); return; }
+  try { r = await call('backup-crates', { backup: b.dir }); } catch (err) { box.replaceChildren(el('p', 'bad', err.message)); return; }
   const count = state => r.crates.filter(c => c.state === state).length;
   const other = r.crates.filter(c => c.state && c.state !== 'same');
   const only = el('select'), query = el('input'), line = el('div', 'row'), list = el('div');
@@ -2069,7 +2089,7 @@ function savedCrate(b, c) {
     if (!box.open || list.children.length) return;
     list.append(el('li', 'muted', tr('Reading the crates…')));
     try {
-      const all = (await call('backup-tracks', { backup: b.name, crate: c.name })).tracks;
+      const all = (await call('backup-tracks', { backup: b.dir, crate: c.name })).tracks;
       const moved = t => t.state === 'gone' || t.state === 'added';
       const tracks = all.filter(moved).concat(all.filter(t => !moved(t)));
       list.replaceChildren(...tracks.slice(0, 500).map(t => {
@@ -2088,7 +2108,7 @@ function savedCrate(b, c) {
 async function restore(b, when) {
   busy = tr('Backing up the present state, then restoring…'); notice(''); refresh();
   try {
-    const r = await call('restore', { backup: b.name });
+    const r = await call('restore', { backup: b.dir });
     busy = false;
     await loadBackups();
     done([tr('Your library is back to {0}.', when), tr('State before the restore: {0}', r.backup)], '', '');
@@ -2147,7 +2167,7 @@ $('lang').onchange = () => { prefs.lang = $('lang').value; savePrefs(); setLangu
 $('startTab').onchange = () => { prefs.start = $('startTab').value; savePrefs(); };
 $('remember').onchange = () => {
   if ($('remember').checked) { prefs.remember = true; if (folderNow()) prefs.source = folderNow(); }
-  else prefs = { lang: prefs.lang, start: prefs.start === 'last' ? undefined : prefs.start, remember: false };
+  else prefs = { lang: prefs.lang, start: prefs.start === 'last' ? undefined : prefs.start, backups: prefs.backups, remember: false };
   savePrefs(); openSettings();
 };
 
@@ -2240,7 +2260,7 @@ const site = () => lang === 'fr' ? 'site-fr' : 'site';
 function openAbout() {
   turn++; say('');
   $('aboutName').textContent = tr('RiddimCrate, version {0}', about.version);
-  $('siteAddress').textContent = about[site()]; $('codeAddress').textContent = about.code;
+  $('siteAddress').textContent = about[site()]; $('codeAddress').textContent = about.code; $('goLicense').textContent = about.goLicense;
   refresh();
 }
 function openPage(kind) { notice(''); call('open-page', { kind }).catch(err => notice('error', err.message)); }

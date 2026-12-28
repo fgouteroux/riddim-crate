@@ -199,7 +199,7 @@ func TestLogRestore(t *testing.T) {
 	g.library = func() (serato.Library, error) { return l, nil }
 	g.checkClosed = func() error { return nil }
 	b := oldBackup(t, l)
-	if code := post(t, srv, "/api/restore?token=secret", request{Backup: b.Name}, nil); code != 200 {
+	if code := post(t, srv, "/api/restore?token=secret", request{Backup: b.Dir}, nil); code != 200 {
 		t.Fatal(code)
 	}
 	checkLog(t, g.log, "START restore a backup | backup: "+b.Dir, "DONE | state before: ")

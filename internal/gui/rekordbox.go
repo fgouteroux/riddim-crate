@@ -50,7 +50,7 @@ func (g *gui) exportRekordbox(req request) (any, error) {
 		if err != nil {
 			return nil, err
 		}
-		dir = lib.Backups // the Music folder of Windows
+		dir = lib.Music
 	} else if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}

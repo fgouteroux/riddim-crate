@@ -38,7 +38,7 @@ type Saved struct {
 	Time   time.Time `json:"time"`
 	Crates int       `json:"crates"`
 	Serato string    `json:"serato"` // where it would be restored
-	Dir    string    `json:"-"`
+	Dir    string    `json:"dir"`
 	serial uint32    // 0 if unknown
 }
 
@@ -57,7 +57,22 @@ func backupTime(name string) (time.Time, bool) {
 // SavedBackups lists the complete backups, the latest first. l is the library
 // of this computer: old backups without a manifest come from it.
 func (l Library) SavedBackups() ([]Saved, error) {
-	entries, err := os.ReadDir(l.Backups)
+	out, err := l.backupsIn(l.Backups)
+	if l.Music != "" && PathKey(l.Music) != PathKey(l.Backups) {
+		// the backups made before another folder was chosen; the drive of that
+		// folder may be missing
+		former, errMusic := l.backupsIn(l.Music)
+		out, err = append(out, former...), errMusic
+	}
+	if err != nil {
+		return nil, err
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Time.After(out[j].Time) })
+	return out, nil
+}
+
+func (l Library) backupsIn(folder string) ([]Saved, error) {
+	entries, err := os.ReadDir(folder)
 	if err != nil {
 		return nil, err
 	}
@@ -67,7 +82,7 @@ func (l Library) SavedBackups() ([]Saved, error) {
 		if !ok || !e.IsDir() {
 			continue
 		}
-		b := Saved{Name: e.Name(), Time: when, Serato: l.Serato, Dir: filepath.Join(l.Backups, e.Name())}
+		b := Saved{Name: e.Name(), Time: when, Serato: l.Serato, Dir: filepath.Join(folder, e.Name())}
 		// an interrupted backup lacks the database, which is copied last
 		if info, err := os.Stat(filepath.Join(b.Dir, filepath.Base(l.Database), "master.sqlite")); err != nil || !info.Mode().IsRegular() {
 			continue
@@ -93,7 +108,6 @@ func (l Library) SavedBackups() ([]Saved, error) {
 		}
 		out = append(out, b)
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Time.After(out[j].Time) })
 	return out, nil
 }
 

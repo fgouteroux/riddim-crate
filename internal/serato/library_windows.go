@@ -19,6 +19,7 @@ type Library struct {
 	Serato   string // _Serato_ folder of the drive in use
 	Database string // main Serato 4 database
 	Backups  string // where to create backups
+	Music    string // Music folder of Windows, where backups go by default
 }
 
 func FindLibrary(volume string) (Library, error) {
@@ -34,6 +35,7 @@ func FindLibrary(volume string) (Library, error) {
 		Serato:   filepath.Join(music, "_Serato_"),
 		Database: filepath.Join(local, "Serato", "Library"),
 		Backups:  music,
+		Music:    music,
 	}
 	// for an external drive, Serato uses <drive>\_Serato_
 	if !strings.EqualFold(volume, filepath.VolumeName(local)) {
@@ -97,11 +99,20 @@ func OpenSerato() error {
 var seratoItems = []string{"Subcrates", "SmartCrates", "database V2", "neworder.pref"}
 
 // Backup copies the Serato crates and databases to a new folder.
-func (l Library) Backup() (string, error) {
+func (l Library) Backup() (saved string, err error) {
+	if info, err := os.Stat(l.Backups); err != nil || !info.IsDir() {
+		return "", fmt.Errorf("the backup folder %s is not there: connect its drive, or choose another folder in the Serato backups tab", l.Backups)
+	}
 	dir := filepath.Join(l.Backups, "serato-backup-"+time.Now().Format("2006-01-02-150405"))
 	if err := os.Mkdir(dir, 0o755); err != nil {
 		return "", err
 	}
+	defer func() {
+		if err != nil { // for example when the drive is full
+			os.RemoveAll(dir)
+			saved = ""
+		}
+	}()
 	for _, name := range seratoItems {
 		if err := copyTo(filepath.Join(l.Serato, name), filepath.Join(dir, name)); err != nil {
 			return "", err

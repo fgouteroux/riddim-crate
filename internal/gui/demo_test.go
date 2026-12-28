@@ -110,9 +110,37 @@ func TestServeDemo(t *testing.T) {
 		h.play(i+1, 1, i%2+1, time.Now().Add(time.Duration(i*3-10)*time.Minute), file, s[1], s[2], 0, "")
 	}
 
+	l := serato.Library{Serato: filepath.Join(root, "Serato", "_Serato_"), Database: data, Backups: filepath.Join(root, "Serato"), Music: filepath.Join(root, "Serato")}
+	crate := func(name string, songs ...int) {
+		var paths []string
+		for _, i := range songs {
+			s := strings.Split(strings.Split(demoSongs, "\n")[i], "|")
+			paths = append(paths, "Music/"+s[0]+"/"+s[1]+" - "+s[2]+".mp3")
+		}
+		fixture.Put(t, filepath.Join(l.Serato, "Subcrates", name+".crate"), string(serato.AppendTracks(serato.NewCrate(), paths)))
+	}
+	crate("Music%%Reggae%%Roots", 0, 1, 2, 3, 4)
+	crate("Music%%Reggae%%Lovers rock", 5, 6, 7, 8)
+	crate("Music%%Dancehall%%2026", 18, 19, 20)
+	crate("Music%%Soul", 27, 28, 29)
+	crate("Saturday night", 1, 9, 13, 18)
+	dir, err := l.Backup()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(dir, filepath.Join(l.Backups, "serato-backup-"+time.Now().AddDate(0, 0, -2).Format("2006-01-02")+"-184210")); err != nil {
+		t.Fatal(err)
+	}
+	crate("Music%%Reggae%%Roots", 0, 1, 2, 4)
+	crate("Music%%Dancehall%%2026", 18, 19, 20, 21, 22)
+	crate("Auto - Most played", 6, 9, 1)
+	if err := os.Remove(filepath.Join(l.Serato, "Subcrates", "Saturday night.crate")); err != nil {
+		t.Fatal(err)
+	}
+
 	g, srv := startGUI(t, "")
 	g.initial.Source, g.settings = music, filepath.Join(root, "settings.json")
-	g.library = func() (serato.Library, error) { return serato.Library{Database: data}, nil }
+	g.library = func() (serato.Library, error) { return job.WithBackups(l, g.settings), nil }
 	g.log, g.browse = &job.Journal{File: filepath.Join(root, job.JournalName)}, win.OpenPage
 	g.checkClosed = func() error { return errors.New("open") }
 	g.binRoom = func(string) (int64, error) { return 1 << 34, nil }

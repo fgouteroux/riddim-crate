@@ -70,6 +70,7 @@ func Destination(volume, out string) (Job, error) {
 		if j.lib, err = serato.FindLibrary(volume); err != nil {
 			return j, err
 		}
+		j.lib = WithBackups(j.lib, SettingsFile(""))
 		j.Target = filepath.Join(j.lib.Serato, "Subcrates")
 	}
 	return j, nil

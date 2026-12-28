@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"path/filepath"
 
+	"riddim-crate/internal/job"
 	"riddim-crate/internal/music"
 	"riddim-crate/internal/serato"
 	"riddim-crate/internal/win"
@@ -17,7 +18,7 @@ func (g *gui) backups(request) (any, error) {
 		return nil, err
 	}
 	list, err := l.SavedBackups()
-	return map[string]any{"backups": list, "folder": l.Backups}, err
+	return map[string]any{"backups": list, "folder": l.Backups, "there": job.Exists(l.Backups), "usual": serato.PathKey(l.Backups) == serato.PathKey(l.Music)}, err
 }
 
 // revealBackups shows the latest backup in the Windows Explorer, among the
@@ -32,7 +33,7 @@ func (g *gui) revealBackups(request) (any, error) {
 		return nil, err
 	}
 	show := l.Backups
-	if len(list) > 0 {
+	if len(list) > 0 && filepath.Dir(list[0].Dir) == l.Backups {
 		show = list[0].Dir
 	}
 	return struct{}{}, win.ShowInExplorer(show)
@@ -107,8 +108,8 @@ func (g *gui) removeBackup(req request) (any, error) {
 	return map[string]any{"size": size}, err
 }
 
-// saved finds a backup by its name.
-func (g *gui) saved(name string) (serato.Saved, error) {
+// saved finds a backup by its folder.
+func (g *gui) saved(dir string) (serato.Saved, error) {
 	l, err := g.library()
 	if err != nil {
 		return serato.Saved{}, err
@@ -118,7 +119,7 @@ func (g *gui) saved(name string) (serato.Saved, error) {
 		return serato.Saved{}, err
 	}
 	for _, b := range list {
-		if b.Name == name {
+		if b.Dir == dir {
 			return b, nil
 		}
 	}
@@ -159,7 +160,7 @@ func (g *gui) restore(req request) (any, error) {
 		return nil, err
 	}
 	for _, b := range list {
-		if b.Name != req.Backup {
+		if b.Dir != req.Backup {
 			continue
 		}
 		if err := g.checkClosed(); err != nil {
