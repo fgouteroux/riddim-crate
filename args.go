@@ -57,7 +57,7 @@ GOOD TO KNOW
     and updated where it is.
   - Everything that is changed or removed is written with its date and time in
     %APPDATA%\RiddimCrate\riddimcrate-log.txt. With -out, the log is in that folder.
-  - To go back to a backup, use the Restore tab of the window.
+  - To go back to a backup, use the Serato backups tab of the window.
   - To get BPMs in Serato: right-click the crate, then Analyze Files.
 `
 

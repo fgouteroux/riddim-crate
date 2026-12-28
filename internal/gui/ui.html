@@ -172,7 +172,7 @@ progress { width: 260px; accent-color: var(--accent); }
     <span>Export</span>
     <button type="button" data-tab="copy" aria-pressed="false">Clean copy</button>
     <button type="button" data-tab="rb" aria-pressed="false">Rekordbox</button>
-    <button type="button" data-tab="restore" aria-pressed="false" class="low">Restore</button>
+    <button type="button" data-tab="restore" aria-pressed="false" class="low">Serato backups</button>
     <button type="button" data-tab="log" aria-pressed="false">Log</button>
     <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
     <button type="button" data-tab="about" aria-pressed="false">About</button>
@@ -295,6 +295,12 @@ progress { width: 260px; accent-color: var(--accent); }
       <li>Analyze the tracks in rekordbox to get its beatgrids and waveforms.</li>
       <li>Hot cues keep their place, and Serato loops become memory loops. Check a few by ear: they can be slightly off in some MP3s.</li>
     </ol>
+  </section>
+  <section data-view="restore" hidden>
+    <h2>Go back to an earlier state of your Serato library</h2>
+    <p>Before it changes your crates, RiddimCrate makes a copy of your Serato library: crates, smart crates and play history. The copies are listed below.</p>
+    <p>Restoring one puts the library back as it was on that date. What was changed in Serato since then is lost, but the present state is saved first, so you can come back to it.</p>
+    <p class="muted">Your music files are not part of it. A song that you removed is in the Windows Recycle Bin: restore it from there.</p>
   </section>
   <ul id="restoreView" class="list" data-view="restore" hidden></ul>
   <section id="settingsView" data-view="settings" hidden>

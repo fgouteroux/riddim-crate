@@ -24,7 +24,7 @@ Presentation: [English](https://fgouteroux.github.io/riddim-crate/en.html), [fra
 | **Problems** | Files that are unreadable, cut short, badly named, or without tags. |
 | **Clean copy** | Copies the music to another drive without the duplicates, with the crates. |
 | **Rekordbox** | Playlists, BPM, keys, cue points and loops, in a file that rekordbox can import. |
-| **Restore** | Goes back to a backup of the Serato library. |
+| **Serato backups** | Puts the crates and the history of Serato back as they were before a change. Music files are not part of it. |
 | **Log** | Everything that was removed or changed, with a search and filters. |
 
 A *riddim* is the instrumental of a reggae or dancehall song. Many artists record on the same one, so those songs mix easily. RiddimCrate finds it in the name of the folder, such as `Harbour Light Riddim`.
