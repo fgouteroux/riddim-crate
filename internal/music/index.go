@@ -105,7 +105,7 @@ func BuildIndex(source string, old *Index, p *Progress) (*Index, error) {
 	for range min(8, runtime.NumCPU()) {
 		wg.Go(func() {
 			for t := range jobs {
-				file := drive + filepath.FromSlash(t.Path)
+				file := disk.File(drive, t.Path)
 				if isM4A(file) {
 					if f, err := os.Open(file); err == nil {
 						_, t.Kbps = M4aLength(f, t.Size)
