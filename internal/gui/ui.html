@@ -19,6 +19,7 @@ body { margin: 0; height: 100vh; display: flex; background: var(--bg); color: va
 .page { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 aside { width: 186px; flex: none; display: flex; flex-direction: column; gap: 14px; padding: 16px 10px 14px; background: var(--panel); border-right: 1px solid var(--line); overflow: auto; }
 aside h1 { padding: 0 10px; }
+h1 small { color: var(--muted); font-size: 12px; font-weight: 400; }
 header { padding: 14px 20px 6px; display: grid; gap: 10px; }
 footer { padding: 12px 20px; border-top: 1px solid var(--line); display: grid; gap: 10px; }
 footer.idle { display: none; }
@@ -77,6 +78,13 @@ details.more[open] > summary { margin-bottom: 8px; }
   aside { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
   nav { order: 1; flex: 0 0 100%; flex-direction: row; flex-wrap: wrap; } nav span { display: none; } nav .low { margin: 0; }
 }
+.log summary { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.log summary::before { content: "▸"; color: var(--muted); }
+.log[open] summary::before { content: "▾"; }
+.log .list li { display: block; padding: 5px 0; border-top: 1px solid var(--line); border-radius: 0; overflow-wrap: anywhere; }
+.log .list { margin-top: 8px; }
+.log .facts { color: var(--muted); font-size: 13px; }
+.log .bad { color: var(--red); }
 .group { margin: 0 8px 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
 .group .list li { padding: 2px 0; min-height: 0; }
 .group .list li.copy { padding: 3px 0; }
@@ -146,7 +154,7 @@ progress { width: 260px; accent-color: var(--accent); }
 </head>
 <body>
 <aside>
-  <h1>RiddimCrate</h1>
+  <h1>RiddimCrate <small id="version"></small></h1>
   <nav aria-label="Tools">
     <span>Crates</span>
     <button type="button" data-tab="import" aria-pressed="true">Import folders</button>
@@ -162,7 +170,9 @@ progress { width: 260px; accent-color: var(--accent); }
     <button type="button" data-tab="copy" aria-pressed="false">Clean copy</button>
     <button type="button" data-tab="rb" aria-pressed="false">Rekordbox</button>
     <button type="button" data-tab="restore" aria-pressed="false" class="low">Restore</button>
+    <button type="button" data-tab="log" aria-pressed="false">Log</button>
     <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
+    <button type="button" data-tab="about" aria-pressed="false">About</button>
   </nav>
   <div id="serato" role="status">Checking Serato…</div>
 </aside>
@@ -286,7 +296,24 @@ progress { width: 260px; accent-color: var(--accent); }
     <p class="muted">Such as the length and folders of a set, the tempo gap, or the drive of the clean copy. Unchecking this box erases them.</p>
     <h2>Log</h2>
     <p class="muted">Every file removed, every crate changed, and every copy, export or restore is written there with its date and time. RiddimCrate never erases it.</p>
-    <div class="row"><button id="openLog" type="button">Open the log</button><span id="logPath" class="muted"></span></div>
+    <div class="row"><button id="seeLog" type="button">See the log</button><span id="logPath" class="muted"></span></div>
+  </section>
+  <section id="logView" data-view="log" hidden>
+    <form id="logForm" class="row">
+      <input id="logQuery" type="text" class="grow" style="width:auto" aria-label="Search the log" placeholder="Search: a song, a folder, a crate" spellcheck="false">
+      <select id="logKind" aria-label="What to show"><option value="">Everything</option><option value="removed">Files removed</option><option value="crates">Crates changed</option><option value="failed">What failed</option></select>
+      <select id="logDays" aria-label="Period"><option value="0">Since the beginning</option><option value="1">Today</option><option value="7">The last 7 days</option><option value="30">The last 30 days</option></select>
+    </form>
+    <div id="logList" style="margin-top:10px"></div>
+  </section>
+  <section id="aboutView" data-view="about" hidden>
+    <h2 id="aboutName"></h2>
+    <p>Turns music folders into Serato crates, suggests what to play next, and cleans up a large library.</p>
+    <div class="row"><button id="openSite" type="button">Open the website</button><span id="siteAddress" class="muted"></span></div>
+    <div class="row"><button id="openCode" type="button">See the code on GitHub</button><span id="codeAddress" class="muted"></span></div>
+    <h2>Where it comes from</h2>
+    <p class="muted">A personal project by fgouteroux, not affiliated with Serato or rekordbox.</p>
+    <p class="muted">It is free, and its code is open, under the Apache License 2.0.</p>
   </section>
 </main>
 
@@ -302,6 +329,11 @@ progress { width: 260px; accent-color: var(--accent); }
     <button id="saveMatches" class="primary right" type="button" disabled>Save as a crate</button>
   </div>
   <div class="row" data-view="live" hidden></div>
+  <div class="row" data-view="about" hidden></div>
+  <div class="row" data-view="log" hidden>
+    <span id="logFile" class="muted path"></span>
+    <button id="openLog" class="right" type="button">Open in Notepad</button>
+  </div>
   <div class="row" data-view="set" hidden>
     <span id="setHint" class="muted"></span>
     <label class="field right">Name <input id="setName" type="text" style="width:260px" spellcheck="false"></label>
@@ -623,13 +655,14 @@ function refreshTools(blocked) {
   document.querySelector('footer').classList.toggle('idle', $('player').hidden && $('notice').hidden && !row.textContent.trim());
 }
 
+const APART = ['log', 'settings', 'about']; // tabs that are not a tool
 function show(next) {
   tab = next; notice(''); stopListening();
   document.querySelectorAll('[data-view]').forEach(e => { e.hidden = e.dataset.view !== tab; });
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
-  $('folder').hidden = tab === 'restore' || tab === 'settings';
-  if (tab !== 'settings') keep('tab', tab);
-  if (tab === 'import') preview(); else if (tab === 'restore') loadBackups(); else if (tab === 'dup') loadDuplicates(); else if (tab === 'copy') openCopy(); else if (tab === 'bad') loadProblems(); else if (tab === 'rb') openRekordbox(); else if (tab === 'settings') openSettings(); else readMusic();
+  $('folder').hidden = tab === 'restore' || APART.includes(tab);
+  if (!APART.includes(tab)) keep('tab', tab);
+  if (tab === 'import') preview(); else if (tab === 'restore') loadBackups(); else if (tab === 'dup') loadDuplicates(); else if (tab === 'copy') openCopy(); else if (tab === 'bad') loadProblems(); else if (tab === 'rb') openRekordbox(); else if (tab === 'settings') openSettings(); else if (tab === 'about') openAbout(); else if (tab === 'log') loadLog();  else readMusic();
 }
 
 function say(text) { $('message').hidden = !text; $('message').textContent = text; }
@@ -1930,7 +1963,7 @@ function useChoices() {
 function openSettings() {
   turn++; say('');
   $('lang').value = lang; $('remember').checked = prefs.remember !== false;
-  $('startTab').replaceChildren(...[...document.querySelectorAll('nav button')].filter(b => b.dataset.tab !== 'settings').map(b => {
+  $('startTab').replaceChildren(...[...document.querySelectorAll('nav button')].filter(b => !APART.includes(b.dataset.tab)).map(b => {
     const o = el('option', '', b.textContent); o.value = b.dataset.tab; return o;
   }));
   const last = el('option', '', tr('the last tab I used')); last.value = 'last';
@@ -1948,6 +1981,100 @@ $('remember').onchange = () => {
   else prefs = { lang: prefs.lang, start: prefs.start === 'last' ? undefined : prefs.start, remember: false };
   savePrefs(); openSettings();
 };
+
+// ---- Log ----
+
+const ACTIONS = { 'import folders': tx('Folders imported'), 'save matches': tx('Matches saved as a crate'), 'save a set': tx('Set saved as a crate'),
+  'save automatic crates (bpm)': tx('Crates by BPM saved'), 'save automatic crates (analyze)': tx('Crate of tracks to analyze saved'),
+  'save automatic crates (duplicates)': tx('Crates of duplicates saved'), 'save automatic crates (problems)': tx('Crates of problems saved'),
+  'remove copies': tx('Duplicates removed'), 'remove other recordings of a title': tx('Other recordings of a title removed'),
+  'remove files with a problem': tx('Files with a problem removed'), 'clean copy': tx('Clean copy made'),
+  'export for rekordbox': tx('Export to rekordbox'), 'restore a backup': tx('Backup restored') };
+const EVENTS = { 'REMOVED to the Recycle Bin': tx('Moved to the Recycle Bin'), 'NOT REMOVED': tx('Not removed'), 'NOT COPIED': tx('Not copied'),
+  'library backed up': tx('Library backed up'), 'crate created': tx('Crate created'), 'crate updated': tx('Crate updated') };
+const FIELDS = { music: tx('Music folder'), files: tx('Files chosen'), to: tx('To'), 'crates in': tx('Crates in'), 'tracks changed': tx('Tracks changed'),
+  'tracks added': tx('Tracks added'), reason: tx('Reason'), bytes: tx('Size'), problem: tx('Problem'), kept: tx('Copy kept'), removed: tx('Removed'),
+  'not removed': tx('Not removed'), copied: tx('Copied'), 'already there': tx('Already there'), 'not copied': tx('Not copied'), playlists: tx('Playlists'),
+  tracks: tx('Tracks'), backup: tx('Backup'), into: tx('Into'), 'state before': tx('State before'), error: tx('Error'), file: tx('File'), crate: tx('Crate') };
+const named = (names, k) => names[k] ? tr(names[k]) : k;
+const logTime = (time, options) => new Date(time).toLocaleString(lang, options);
+
+function logValue([name, value]) {
+  if (name === 'bytes') return size(+value);
+  if (name === 'crate') return value.replaceAll('%%', ' › ');
+  if (['reason', 'problem', 'error'].includes(name)) return message(value);
+  return /^\d+$/.test(value) ? number(+value) : value;
+}
+const logFacts = fields => fields.map(f => tr('{0}: {1}', named(FIELDS, f[0]), logValue(f))).join(' · ');
+
+function logLine(l) {
+  const li = el('li'), [first, ...rest] = l.fields;
+  li.append(el('span', 'facts', logTime(l.time, { timeStyle: 'medium' }) + '  '), el('span', l.event.startsWith('NOT ') ? 'bad' : '', named(EVENTS, l.event)));
+  if (first) li.append(el('div', '', logValue(first)));
+  if (rest.length) li.append(el('div', 'facts', logFacts(rest)));
+  return li;
+}
+
+const logFilter = () => ({ query: $('logQuery').value, kind: $('logKind').value, days: +$('logDays').value });
+
+function logOperation(o, open, filter) {
+  const box = el('details', 'group log'), head = el('summary'), list = el('ul', 'list');
+  const state = o.state === 'done' ? el('span', 'muted', tr('Finished')) : el('span', 'bad', o.state ? tr('Failed') : tr('No end in the log: stopped, or still running'));
+  head.append(el('strong', '', named(ACTIONS, o.action)), el('span', 'muted', logTime(o.start, { dateStyle: 'medium', timeStyle: 'short' })), state);
+  if (o.total) head.append(el('span', 'muted', tr('Lines: {0}', o.total)));
+  box.append(head);
+  for (const fields of [o.fields, o.result]) if (fields.length) box.append(el('div', 'facts', logFacts(fields)));
+  const more = el('button', 'link'); more.type = 'button';
+  const add = lines => {
+    list.append(...lines.map(logLine));
+    more.hidden = list.children.length >= o.total;
+    more.textContent = tr('Show more ({0} left)', o.total - list.children.length);
+  };
+  more.onclick = async () => {
+    more.disabled = true;
+    try {
+      const r = await call('log', { ...filter, op: o.code, index: list.children.length });
+      if (r.operations.length) add(r.operations[0].lines);
+    } catch (err) { notice('error', err.message); }
+    more.disabled = false;
+  };
+  add(o.lines);
+  if (o.total) box.append(list, more);
+  box.open = open;
+  return box;
+}
+
+async function loadLog() {
+  const mine = ++turn, filter = logFilter();
+  try {
+    const r = await call('log', filter);
+    if (mine !== turn) return;
+    const filtered = filter.query.trim() || filter.kind;
+    $('logList').replaceChildren(...r.operations.map((o, i) => logOperation(o, i === 0 || (!!filtered && i < 5), filter)));
+    if (r.total > r.operations.length) $('logList').append(el('p', 'muted', tr('Only the last {0} operations are shown. Search, or choose a period, to see the others.', r.operations.length)));
+    say(r.empty ? tr('The log is empty: nothing was changed yet.') : r.total ? '' : tr('Nothing in the log with these filters.'));
+  } catch (err) { if (mine === turn) { $('logList').replaceChildren(); say(err.message); } }
+  refresh();
+}
+let logWait = 0;
+$('logQuery').oninput = () => { clearTimeout(logWait); logWait = setTimeout(() => { if (tab === 'log') loadLog(); }, 250); };
+$('logKind').onchange = $('logDays').onchange = loadLog;
+$('logForm').onsubmit = e => { e.preventDefault(); loadLog(); };
+$('seeLog').onclick = () => show('log');
+
+// ---- About ----
+
+let about = {};
+const site = () => lang === 'fr' ? 'site-fr' : 'site';
+function openAbout() {
+  turn++; say('');
+  $('aboutName').textContent = tr('RiddimCrate, version {0}', about.version);
+  $('siteAddress').textContent = about[site()]; $('codeAddress').textContent = about.code;
+  refresh();
+}
+function openPage(kind) { notice(''); call('open-page', { kind }).catch(err => notice('error', err.message)); }
+$('openSite').onclick = () => openPage(site());
+$('openCode').onclick = () => openPage('code');
 
 function changed() { notice(''); tab === 'import' ? preview() : tab === 'dup' ? loadDuplicates() : tab === 'copy' ? openCopy() : tab === 'bad' ? loadProblems() : tab === 'rb' ? openRekordbox() : readMusic(); }
 $('folder').onsubmit = e => { e.preventDefault(); $('source').blur(); };
@@ -1995,7 +2122,7 @@ function paintTest() {
 }
 
 call('start').then(s => {
-  prefs = s.settings; settingsPath = s.settingsFile; $('logPath').textContent = s.logFile; setFrench(s.french);
+  prefs = s.settings; settingsPath = s.settingsFile; $('logPath').textContent = $('logFile').textContent = s.logFile; about = s.about; $('version').textContent = about.version; setFrench(s.french);
   $('source').value = s.source || prefs.source || '';
   $('name').value = s.name;
   testOutput = s.testOutput; testMode = !!testOutput;

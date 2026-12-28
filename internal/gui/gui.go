@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"riddim-crate/internal/about"
 	"riddim-crate/internal/job"
 	"riddim-crate/internal/music"
 	"riddim-crate/internal/serato"
@@ -40,6 +41,8 @@ type gui struct {
 	checkClosed func() error
 	recycle     func(file string) error // nil in test mode
 	binRoom     func(volume string) (int64, error)
+
+	browse func(address string) error // opens the usual browser
 
 	mini win.MiniWindow
 
@@ -89,6 +92,10 @@ type request struct {
 	Mini  bool      `json:"mini"` // small window above the others
 	Place win.Place `json:"place"`
 
+	// for the log
+	Days int    `json:"days"`
+	Op   string `json:"op"`
+
 	Settings json.RawMessage `json:"settings,omitempty"`
 
 	// for a set
@@ -108,7 +115,7 @@ func Serve(o job.Options) error {
 		return err
 	}
 	g := &gui{host: ln.Addr().String(), token: rand.Text(), initial: o, lastSeen: time.Now(),
-		library: serato.LocalLibrary, checkClosed: serato.CheckSeratoClosed, settings: job.SettingsFile(o.Out), log: job.NewJournal(o.Out)}
+		library: serato.LocalLibrary, checkClosed: serato.CheckSeratoClosed, settings: job.SettingsFile(o.Out), log: job.NewJournal(o.Out), browse: win.OpenPage}
 	if o.Out == "" {
 		g.recycle, g.binRoom = win.Recycle, win.BinRoom
 	}
@@ -168,9 +175,12 @@ func (g *gui) handler() http.Handler {
 			logFile = g.log.File
 		}
 		return map[string]any{"logFile": logFile, "source": g.initial.Source, "name": g.initial.Name, "testOutput": g.initial.Out,
-			"settings": loadSettings(g.settings), "settingsFile": g.settings, "french": json.RawMessage(french)}, nil
+			"settings": loadSettings(g.settings), "settingsFile": g.settings, "french": json.RawMessage(french),
+			"about": map[string]string{"version": about.Version, "site": about.Site, "site-fr": about.SiteFR, "code": about.Code}}, nil
 	}))
+	mux.HandleFunc("POST /api/log", api(g.readLog))
 	mux.HandleFunc("POST /api/open-log", api(g.openLog))
+	mux.HandleFunc("POST /api/open-page", api(g.openPage))
 	mux.HandleFunc("POST /api/settings", api(g.saveSettings))
 	mux.HandleFunc("POST /api/pick", api(func(req request) (any, error) {
 		path, err := win.PickFolder(cmp.Or(req.Title, "Choose your music folder"))

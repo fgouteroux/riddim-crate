@@ -10,7 +10,9 @@ import (
 	"time"
 
 	"riddim-crate/internal/fixture"
+	"riddim-crate/internal/job"
 	"riddim-crate/internal/serato"
+	"riddim-crate/internal/win"
 )
 
 // The artists and the songs of the demo do not exist.
@@ -105,6 +107,7 @@ func TestServeDemo(t *testing.T) {
 	g, srv := startGUI(t, "")
 	g.initial.Source, g.settings = music, filepath.Join(root, "settings.json")
 	g.library = func() (serato.Library, error) { return serato.Library{Database: data}, nil }
+	g.log, g.browse = &job.Journal{File: filepath.Join(root, job.JournalName)}, win.OpenPage
 	g.checkClosed = func() error { return errors.New("open") }
 	g.binRoom = func(string) (int64, error) { return 1 << 34, nil }
 	fmt.Println(srv.URL + "/?token=secret")

@@ -24,6 +24,7 @@ Presentation: [English](https://fgouteroux.github.io/riddim-crate/en.html), [fra
 | **Clean copy** | Copies the music to another drive without the duplicates, with the crates. |
 | **Rekordbox** | Playlists, BPM, keys, cue points and loops, in a file that rekordbox can import. |
 | **Restore** | Goes back to a backup of the Serato library. |
+| **Log** | Everything that was removed or changed, with a search and filters. |
 
 A *riddim* is the instrumental of a reggae or dancehall song. Many artists record on the same one, so those songs mix easily. RiddimCrate finds it in the name of the folder, such as `Harbour Light Riddim`.
 
@@ -33,7 +34,7 @@ A *riddim* is the instrumental of a reggae or dancehall song. Many artists recor
 - A file is only removed if you check it and confirm, and it goes to the Recycle Bin.
 - The Serato library is backed up to the Music folder before crates are written there.
 - Serato must be closed for anything that changes its library.
-- Every change is written to a log, with its date and time.
+- Every change is written to a log, with its date and time. The Log tab shows it.
 
 ## Use
 
@@ -67,7 +68,11 @@ With the version of Go given in `go.mod`:
 go build -trimpath -o RiddimCrate.exe .
 ```
 
-`rsrc_windows_amd64.syso` holds the icon, made from `icon.ico`.
+`rsrc_windows_amd64.syso` holds the icon, made from `icon.ico`, and what Windows shows in the properties of the program. After a change of the icon, or of the version in `internal/about`, make it again:
+
+```powershell
+go run ./tools/resources
+```
 
 ## Code
 
@@ -79,7 +84,9 @@ go build -trimpath -o RiddimCrate.exe .
 | `internal/music` | Reading of the tracks, matches, sets, duplicates, problems, clean copy, rekordbox |
 | `internal/serato` | Crates, backup and restore of the Serato library |
 | `internal/win` | What needs Windows: disks, Recycle Bin, windows, SQLite |
+| `internal/about` | Version, and addresses of the project |
 | `internal/fixture` | False music for the tests |
+| `tools/resources` | Makes the icon and the properties of the program |
 
 Each folder only uses those below it. The window is a web page served on `127.0.0.1` with a random token, so other pages cannot reach it.
 

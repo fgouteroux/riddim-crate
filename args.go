@@ -34,6 +34,7 @@ OPTIONS
   -name "NAME"   name of the main crate (default: the folder name)
   -out "FOLDER"  write the crates to this folder instead of Serato, for testing
   -gui           open the window on this folder (works with -name and -out)
+  -version       show the version, and where the program comes from
   -h, -help      show this help
 
 EXAMPLES
@@ -63,6 +64,9 @@ GOOD TO KNOW
 // errHelp means that help was requested.
 var errHelp = errors.New("help requested")
 
+// errVersion means that the version was requested.
+var errVersion = errors.New("version requested")
+
 func parseArgs(args []string) (job.Options, error) {
 	var o job.Options
 	if len(args) == 0 {
@@ -78,6 +82,7 @@ func parseArgs(args []string) (job.Options, error) {
 	fs.BoolVar(&o.Open, "open", false, "")
 	fs.BoolVar(&o.GUI, "gui", false, "")
 	fs.BoolVar(&o.Recreate, "recreate", false, "")
+	version := fs.Bool("version", false, "")
 
 	// flag stops at the first argument that is not an option: resume after it
 	// to accept options placed after the folder.
@@ -93,6 +98,9 @@ func parseArgs(args []string) (job.Options, error) {
 		}
 	}
 
+	if *version {
+		return o, errVersion
+	}
 	switch len(folders) {
 	case 0:
 		if o.GUI {

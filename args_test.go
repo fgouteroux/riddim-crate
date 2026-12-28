@@ -44,6 +44,14 @@ func TestParseArgsHelp(t *testing.T) {
 	}
 }
 
+func TestParseArgsVersion(t *testing.T) {
+	for _, args := range [][]string{{"-version"}, {"--version"}, {`E:\M`, "-version"}} {
+		if _, err := parseArgs(args); !errors.Is(err, errVersion) {
+			t.Errorf("%q: %v", args, err)
+		}
+	}
+}
+
 func TestParseArgsErrors(t *testing.T) {
 	for args, want := range map[string]string{
 		`-update`:            "folder is missing",
@@ -62,7 +70,7 @@ func TestParseArgsErrors(t *testing.T) {
 
 // The help must mention every accepted option.
 func TestHelpListsEveryOption(t *testing.T) {
-	for _, name := range []string{"-name", "-out", "-update", "-dry-run", "-open", "-gui", "-help"} {
+	for _, name := range []string{"-name", "-out", "-update", "-dry-run", "-open", "-gui", "-recreate", "-version", "-help"} {
 		if !strings.Contains(helpText, "  "+name) && !strings.Contains(helpText, ", "+name) {
 			t.Errorf("%s missing from the help", name)
 		}

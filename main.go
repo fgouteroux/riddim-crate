@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 
+	"riddim-crate/internal/about"
 	"riddim-crate/internal/gui"
 	"riddim-crate/internal/job"
 	"riddim-crate/internal/serato"
@@ -41,6 +42,8 @@ func main() {
 	switch {
 	case errors.Is(err, errHelp):
 		fmt.Print(helpText)
+	case errors.Is(err, errVersion):
+		fmt.Printf("RiddimCrate %s, by %s, %s\nWebsite: %s\nCode:    %s\n", about.Version, about.Author, about.License, about.Site, about.Code)
 	case err != nil:
 		fmt.Fprintf(os.Stderr, "Error: %v\nFor help: .\\RiddimCrate.exe -h\n", err)
 		code = 2

@@ -60,6 +60,11 @@ func OpenWindow(url string) error {
 			return cmd.Process.Release()
 		}
 	}
+	return OpenPage(url)
+}
+
+// OpenPage shows url in the default browser.
+func OpenPage(url string) error {
 	verb, _ := windows.UTF16PtrFromString("open")
 	target, err := windows.UTF16PtrFromString(url)
 	if err != nil {
