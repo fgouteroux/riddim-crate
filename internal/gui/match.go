@@ -22,13 +22,14 @@ type trackRow struct {
 	Riddim     string  `json:"riddim"`
 	Version    string  `json:"version"`
 	Words      string  `json:"words"`
+	Kbps       int     `json:"kbps"`
 	SameRiddim bool    `json:"sameRiddim"`
 	GoodKey    bool    `json:"goodKey"`
 	Gap        float64 `json:"gap,omitempty"` // tempo to add, in the live tab
 }
 
 func newRow(t *music.Track) trackRow {
-	return trackRow{Path: t.Path, Title: t.Title, Artist: t.Artist, BPM: math.Round(t.BPM*100) / 100, Key: t.Key, Riddim: t.Riddim, Version: t.Version, Words: t.Words}
+	return trackRow{Path: t.Path, Title: t.Title, Artist: t.Artist, BPM: math.Round(t.BPM*100) / 100, Key: t.Key, Riddim: t.Riddim, Version: t.Version, Words: t.Words, Kbps: t.Kbps}
 }
 
 func (g *gui) matchRoutes(mux *http.ServeMux) {
@@ -59,6 +60,7 @@ func (g *gui) matchRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/reveal", api(g.reveal))
 	mux.HandleFunc("POST /api/problems", api(g.problems))
 	mux.HandleFunc("POST /api/remove-problems", api(g.removeProblems))
+	mux.HandleFunc("POST /api/repair-problems", api(g.repairProblems))
 	mux.HandleFunc("POST /api/rekordbox", api(g.exportRekordbox))
 	mux.HandleFunc("POST /api/reveal-export", api(g.revealExport))
 	mux.HandleFunc("POST /api/set", api(g.buildSet))

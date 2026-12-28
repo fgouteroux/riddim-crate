@@ -63,22 +63,27 @@ func fingerprint(file string, a audio) (string, error) {
 	return string(h.Sum(nil)), nil
 }
 
-// audioOf opens an MP3 once for its tags and its sound.
-func audioOf(file string, size int64) (tags, audio, error) {
+// audioOf opens an MP3 once for its tags, its sound and its bitrate.
+func audioOf(file string, size int64) (tags, audio, int, error) {
 	f, err := os.Open(file)
 	if err != nil {
-		return tags{}, audio{}, err
+		return tags{}, audio{}, 0, err
 	}
 	defer f.Close()
 	// most tags fit in the first block, which is then read only once
 	head := make([]byte, 16<<10)
 	n, err := f.ReadAt(head, 0)
 	if err != nil && err != io.EOF {
-		return tags{}, audio{}, err
+		return tags{}, audio{}, 0, err
 	}
 	r := &headReader{bytes.NewReader(head[:n]), int64(n), f}
 	t, err := parseID3(r)
-	return t, findAudio(r, size), err
+	a := findAudio(r, size)
+	_, kbps := soundLength(r, a, 8<<10)
+	if kbps == 0 { // the sound starts further
+		_, kbps = SoundLength(r, a)
+	}
+	return t, a, kbps, err
 }
 
 // headReader serves the beginning of a file from memory.
@@ -127,8 +132,10 @@ type frame3 struct {
 
 // SoundLength returns the length of an MP3 in seconds, and its mean bitrate in
 // kbit/s, from its first frame. Both are 0 if they are unknown.
-func SoundLength(r io.ReaderAt, a audio) (float64, int) {
-	b := make([]byte, min(a.size, blockSize))
+func SoundLength(r io.ReaderAt, a audio) (float64, int) { return soundLength(r, a, blockSize) }
+
+func soundLength(r io.ReaderAt, a audio, block int64) (float64, int) {
+	b := make([]byte, min(a.size, block))
 	n, err := r.ReadAt(b, a.start)
 	if err != nil && err != io.EOF {
 		return 0, 0
@@ -143,6 +150,10 @@ func SoundLength(r io.ReaderAt, a audio) (float64, int) {
 		seconds := float64(frames) * float64(f.samples) / float64(f.rate)
 		// a wrong count gives an impossible bitrate
 		if kbps := float64(a.size) * 8 / seconds / 1000; kbps >= 8 && kbps <= 460 {
+			// a few bytes besides the sound do not make 320 a 323
+			if usual := float64(f.bitrate) / 1000; math.Abs(kbps-usual) <= usual/50 {
+				kbps = usual
+			}
 			return seconds, int(math.Round(kbps))
 		}
 	}

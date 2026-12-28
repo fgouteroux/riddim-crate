@@ -29,6 +29,7 @@ type Track struct {
 	Size   int64
 	Mod    time.Time
 	Audio  audio
+	Kbps   int // mean bitrate, or 0 if it is unknown
 
 	Version string  // remix, intro…, or "" for an original song
 	Words   string  // clean, raw, or "" if unknown
@@ -81,11 +82,11 @@ func BuildIndex(source string, old *Index, p *Progress) (*Index, error) {
 		t.Riddim = riddimOf(path.Join(filepath.Base(source), dir))
 		if old != nil {
 			if o := old.ByPath[t.Path]; o != nil && o.Size == t.Size && o.Mod.Equal(t.Mod) {
-				t.tags, t.Audio, t.Read = o.tags, o.Audio, o.Read
+				t.tags, t.Audio, t.Read, t.Kbps = o.tags, o.Audio, o.Read, o.Kbps
 				t.noTitle, t.Checked, t.Sound = o.noTitle, o.Checked, o.Sound
 			}
 		}
-		if !t.Read && isMP3(file) {
+		if !t.Read && isMP3(file) || t.Kbps == 0 && isM4A(file) {
 			todo = append(todo, t)
 		}
 		idx.Tracks = append(idx.Tracks, t)
@@ -103,8 +104,14 @@ func BuildIndex(source string, old *Index, p *Progress) (*Index, error) {
 	for range min(8, runtime.NumCPU()) {
 		wg.Go(func() {
 			for t := range jobs {
-				if tg, a, err := audioOf(drive+filepath.FromSlash(t.Path), t.Size); err == nil {
-					t.tags, t.Audio, t.Read = tg, a, true
+				file := drive + filepath.FromSlash(t.Path)
+				if isM4A(file) {
+					if f, err := os.Open(file); err == nil {
+						_, t.Kbps = M4aLength(f, t.Size)
+						f.Close()
+					}
+				} else if tg, a, kbps, err := audioOf(file, t.Size); err == nil {
+					t.tags, t.Audio, t.Kbps, t.Read = tg, a, kbps, true
 				}
 				p.Done.Add(1)
 			}
@@ -223,6 +230,8 @@ func (x *Index) Known(t *Track) *Track {
 	return &c
 }
 
+func isM4A(file string) bool { return strings.EqualFold(path.Ext(file), ".m4a") }
+
 // readTrack reads a file that is not in the index; nil if it is not there.
 func readTrack(volume, p string) *Track {
 	file := volume + `\` + filepath.FromSlash(p)
@@ -232,8 +241,8 @@ func readTrack(volume, p string) *Track {
 	}
 	t := &Track{Path: p, Size: info.Size()}
 	if isMP3(p) {
-		if tg, _, err := audioOf(file, t.Size); err == nil {
-			t.tags = tg
+		if tg, _, kbps, err := audioOf(file, t.Size); err == nil {
+			t.tags, t.Kbps = tg, kbps
 		}
 	}
 	if t.Title == "" {

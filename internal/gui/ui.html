@@ -133,6 +133,8 @@ nav button[aria-pressed=true] { background: var(--bg); box-shadow: inset 3px 0 v
 .titled { display: flex; align-items: center; gap: 8px; }
 .titled > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .version { flex: none; padding: 0 6px; border: 1px solid; border-radius: 4px; color: var(--accent); font-size: 11px; line-height: 16px; }
+.rate { flex: none; margin-left: 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.mini .rate { display: none; }
 .name.titled { min-width: 130px; }
 span.link { min-width: 0; flex-shrink: 5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .deck { flex: 1 1 260px; min-width: 0; padding: 10px 14px; text-align: left; }
@@ -383,6 +385,7 @@ progress { width: 260px; accent-color: var(--accent); }
   <div class="row" data-view="bad" hidden>
     <span id="badHint" class="muted"></span>
     <button id="saveBad" class="link right" type="button" disabled>Save as crates</button>
+    <button id="repairBad" type="button" hidden>Repair…</button>
     <button id="removeBad" type="button" disabled>Move to the Recycle Bin…</button>
   </div>
   <div class="row" data-view="copy" hidden>
@@ -669,6 +672,9 @@ function refreshTools(blocked) {
   $('copyHint').textContent = copying ? tr('Keep this window open and Serato closed. You can stop and continue later.') : busy || (blocked && copyPlan ? tr('Close Serato to start.') : '');
   $('saveBad').disabled = !!busy || blocked || !bads || !bads.kinds.some(k => k.rows.length);
   $('badHint').textContent = busy || (blocked && bads ? tr('Close Serato to save or remove.') : testMode && badPicked.size ? tr('Files cannot be removed in test mode.') : tr('Nothing is removed unless you check it and confirm.'));
+  const fixable = [...badPicked.values()].filter(r => r.repair).length;
+  $('repairBad').hidden = !fixable; $('repairBad').disabled = !!busy || blocked || testMode;
+  $('repairBad').textContent = fixable ? tr('Repair {0:file}…', fixable) : tr('Repair…');
   $('removeBad').hidden = !badPicked.size;
   $('removeBad').disabled = !!busy || blocked || testMode || !bads || !badPicked.size;
   $('removeBad').textContent = badPicked.size ? tr('Move {0:file} to the Recycle Bin…', badPicked.size) : tr('Move to the Recycle Bin…');
@@ -772,6 +778,8 @@ function songText(s) {
   const artist = el('span', s.artist ? 'artist' : 'artist muted', s.artist || '–'), name = el('span', 'name titled');
   name.append(el('span', '', s.title));
   name.append(...versionTags(s));
+  const type = s.path.split('.').pop().toUpperCase(), rate = s.kbps ? s.kbps + ' kbit/s' : ['WAV', 'FLAC', 'AIFF', 'AIF'].includes(type) ? type : '';
+  if (rate) name.append(el('span', 'rate', rate));
   artist.title = s.artist; name.title = s.path;
   return [el('span', 'bpm', s.bpm ? String(s.bpm) : '–'), el('span', 'key' + (s.goodKey ? ' good' : ''), s.key || '–'), artist, name];
 }
@@ -1761,6 +1769,7 @@ const BAD_HELP = {
   cut: tx('The file ends before the end of the song, as after an interrupted download. Listen to the end, then replace it.'),
   damaged: tx('Some parts of the file cannot be played: the song may jump or go silent. Listen to the whole track before you play it in public.'),
   type: tx('The extension does not match the content. Some programs play these files, others refuse them.'),
+  repair: tx('An MP3 inside a WAV file can be repaired: check it, then choose Repair.'),
   path: tx('The folders and the name are too long together: rename a folder, or move the file.'),
   name: tx('An old program cut the file name. Rename the file: Serato will then have to find it again.'),
   tags: tx('Search and Find matches work less well for these tracks. The title and artist can be typed in Serato.'),
@@ -1795,7 +1804,7 @@ function drawProblems() {
     const words = query.value.toLowerCase().split(/\s+/).filter(Boolean);
     const rows = bads.kinds.find(k => k.id === badKind).rows
       .filter(r => { const s = (r.artist + ' ' + r.title + ' ' + short(r.path)).toLowerCase(); return words.every(w => s.includes(w)); });
-    help.textContent = tr(BAD_HELP[badKind]);
+    help.textContent = tr(BAD_HELP[badKind]) + (rows.some(r => r.repair) ? ' ' + tr(BAD_HELP.repair) : '');
     const can = REMOVABLE.includes(badKind);
     if (can && rows.length) {
       const all = el('button', 'link', rows.every(r => badPicked.has(r.path)) ? tr('Uncheck these') : tr('Check these {0}', rows.length));
@@ -1813,7 +1822,7 @@ function drawProblems() {
       text.firstChild.style.color = 'var(--text)';
       if (can) {
         const box = el('input');
-        box.type = 'checkbox'; box.checked = badPicked.has(r.path); box.setAttribute('aria-label', tr('Remove {0}', short(r.path)));
+        box.type = 'checkbox'; box.checked = badPicked.has(r.path); box.setAttribute('aria-label', tr('Choose {0}', short(r.path)));
         box.onchange = () => { box.checked ? badPicked.set(r.path, r) : badPicked.delete(r.path); picking(); };
         li.append(box);
       }
@@ -1849,6 +1858,33 @@ $('removeBad').onclick = () => {
     tr('You can bring them back from the Recycle Bin until you empty it.'), line);
   no.focus();
 };
+
+$('repairBad').onclick = () => {
+  const rows = [...badPicked.values()].filter(r => r.repair), list = el('ul'), line = el('div', 'row');
+  list.style.cssText = 'margin:4px 0 8px;padding-left:20px;max-height:150px;overflow:auto';
+  list.append(...rows.map(r => el('li', '', short(r.path))));
+  const yes = el('button', 'primary', tr('Repair {0:file}', rows.length)), no = el('button', '', tr('Cancel'));
+  yes.type = no.type = 'button';
+  yes.onclick = () => repairBad(rows.map(r => r.path));
+  no.onclick = () => { notice(''); $('repairBad').focus(); };
+  line.append(yes, no);
+  notice('error', tr('Turn these files into normal MP3s? The sound and the tags are copied as they are, without loss.'), list,
+    tr('The names stay the same, so your crates do not change. The originals go to the Recycle Bin.'), line);
+  no.focus();
+};
+
+async function repairBad(tracks) {
+  stopListening(); busy = tr('Repairing…'); notice(''); refresh();
+  let r;
+  try { r = await call('repair-problems', { source: folderNow(), tracks }); }
+  catch (err) { busy = false; refresh(); return notice('error', err.message); }
+  busy = false;
+  const lines = [tr('{0:file} repaired. The originals are in the Recycle Bin.', r.repaired)];
+  if (r.repaired) lines.push(tr('In Serato, check the cue points and the beatgrid: they may be slightly off.'));
+  lines.push(...r.failed.slice(0, 20).map(f => tr('Not repaired: {0}', f.name + ': ' + message(f.error))));
+  await loadProblems();
+  notice(r.failed.length ? 'error' : 'done', ...lines);
+}
 
 async function removeBad(tracks) {
   stopListening(); busy = tr('Moving to the Recycle Bin…'); notice(''); refresh();
@@ -2178,14 +2214,14 @@ const ACTIONS = { 'import folders': tx('Folders imported'), 'save matches': tx('
   'save automatic crates (top)': tx('Crate of the most played tracks saved'),
   'save automatic crates (duplicates)': tx('Crates of duplicates saved'), 'save automatic crates (problems)': tx('Crates of problems saved'),
   'remove copies': tx('Duplicates removed'), 'remove other recordings of a title': tx('Other recordings of a title removed'),
-  'remove files with a problem': tx('Files with a problem removed'), 'clean copy': tx('Clean copy made'),
+  'remove files with a problem': tx('Files with a problem removed'), 'repair files': tx('Files repaired'), 'clean copy': tx('Clean copy made'),
   'export for rekordbox': tx('Export to rekordbox'), 'restore a backup': tx('Backup restored'), 'remove a backup': tx('Backup deleted'),
   'back up the library': tx('Backup made on request') };
-const EVENTS = { 'REMOVED to the Recycle Bin': tx('Moved to the Recycle Bin'), 'NOT REMOVED': tx('Not removed'), 'NOT COPIED': tx('Not copied'),
+const EVENTS = { 'REMOVED to the Recycle Bin': tx('Moved to the Recycle Bin'), 'NOT REMOVED': tx('Not removed'), 'NOT COPIED': tx('Not copied'), REPAIRED: tx('Repaired'), 'NOT REPAIRED': tx('Not repaired'),
   'library backed up': tx('Library backed up'), 'crate created': tx('Crate created'), 'crate updated': tx('Crate updated') };
 const FIELDS = { music: tx('Music folder'), files: tx('Files chosen'), to: tx('To'), 'crates in': tx('Crates in'), 'tracks changed': tx('Tracks changed'),
   'tracks added': tx('Tracks added'), reason: tx('Reason'), bytes: tx('Size'), problem: tx('Problem'), kept: tx('Copy kept'), removed: tx('Removed'),
-  'not removed': tx('Not removed'), copied: tx('Copied'), 'already there': tx('Already there'), 'not copied': tx('Not copied'), playlists: tx('Playlists'),
+  'not removed': tx('Not removed'), repaired: tx('Repaired'), 'not repaired': tx('Not repaired'), copied: tx('Copied'), 'already there': tx('Already there'), 'not copied': tx('Not copied'), playlists: tx('Playlists'),
   tracks: tx('Tracks'), backup: tx('Backup'), into: tx('Into'), 'state before': tx('State before'), error: tx('Error'), file: tx('File'), crate: tx('Crate') };
 const named = (names, k) => names[k] ? tr(names[k]) : k;
 const logTime = (time, options) => new Date(time).toLocaleString(lang, options);

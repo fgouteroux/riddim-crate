@@ -21,7 +21,7 @@ Presentation: [English](https://fgouteroux.github.io/riddim-crate/en.html), [fra
 | **Find matches** | Tracks that go well after another: same riddim, close tempo, compatible key. |
 | **Build a set** | A whole set from one first track, to adjust and save as a crate. |
 | **Duplicates** | The same recording in several folders, even when the names or tags differ. |
-| **Problems** | Files that are unreadable, cut short, badly named, or without tags. |
+| **Problems** | Files that are unreadable, cut short, badly named, or without tags. An MP3 inside a WAV file can be repaired without loss. |
 | **Clean copy** | Copies the music to another drive without the duplicates, with the crates. |
 | **Rekordbox** | Playlists, BPM, keys, cue points and loops, in a file that rekordbox can import. |
 | **Serato backups** | Puts the crates and the history of Serato back as they were before a change. You can see what a backup holds and what changed since, make one at any time, or delete one. Music files are not part of it. |
@@ -31,7 +31,7 @@ A *riddim* is the instrumental of a reggae or dancehall song. Many artists recor
 
 ## Safety
 
-- Audio files are never modified.
+- The sound is never modified. A repaired file is a new file, and the original goes to the Recycle Bin.
 - A file is only removed if you check it and confirm, and it goes to the Recycle Bin.
 - The Serato library is backed up before crates are written there, and whenever you ask. Backups go to the Music folder, or to another one that you choose, for example on an external drive.
 - Serato must be closed for anything that changes its library.

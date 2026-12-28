@@ -197,7 +197,7 @@ func checkReader(r io.ReaderAt, size int64, ext string) (problem, error) {
 		return problem{"broken", fmt.Sprintf("not a valid %s file", want)}, nil
 	}
 	if kind == "WAV" && len(head) > 21 && head[20] == 0x55 && head[21] == 0 {
-		return problem{"type", "MP3 inside a WAV file: it may play, or not"}, nil
+		return problem{"type", wrapped}, nil
 	}
 	if kind == "web page" || kind == "ZIP" || kind == "RAR" {
 		return problem{"broken", fmt.Sprintf("not music, the content is: %s", kind)}, nil

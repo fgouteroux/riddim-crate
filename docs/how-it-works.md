@@ -6,7 +6,7 @@ This page explains what the program reads, what it writes, and how. File names p
 
 | What | Where | Access |
 | --- | --- | --- |
-| Music files | The folder that you choose | Read only. A file you check can go to the Recycle Bin |
+| Music files | The folder that you choose | Read only. A file you check can go to the Recycle Bin, or be repaired |
 | Crates | `_Serato_\Subcrates\*.crate` | Read and written, Serato closed, after a backup |
 | Serato 4 database | `%LOCALAPPDATA%\Serato\Library\master.sqlite` | Read only. Only replaced when you restore a backup |
 | Settings and log | `%APPDATA%\RiddimCrate` | Read and written |
@@ -100,6 +100,8 @@ Names and tags are not used: the program compares the sound, without the tags.
 So the same song in 320 and in 128 kbit/s is not a duplicate. Those are listed apart, by artist and title.
 
 Files, and the backups that you delete, go to the Recycle Bin with the Windows function `SHFileOperationW`. Nothing is removed on a drive that has no Recycle Bin.
+
+Some MP3 files are wrapped in a WAV: tags, then a `RIFF` header, then MP3 sound. The repair copies the tags and the content of the `data` part, byte for byte, to a new file in the same folder. The copy is read again and checked before the original goes to the Recycle Bin, then it takes the name of the original, so the crates do not change.
 
 ## Reading and writing crates
 
