@@ -251,7 +251,8 @@ progress { width: 260px; accent-color: var(--accent); }
   </div>
   <div id="setView" data-view="set" hidden>
     <div id="setBox" class="notice" hidden>
-      <div class="row"><strong id="setFirst" class="grow"></strong><button id="setAgain" type="button">Propose another set</button><button id="setBack" type="button">Choose another track</button></div>
+      <div class="row"><strong id="setFirst" class="grow"></strong><button id="setAdd" type="button"></button><button id="setAgain" type="button">Propose another set</button><button id="setBack" type="button">Choose another track</button></div>
+      <div id="setWanted" class="row" style="margin-top:8px" hidden></div>
       <div class="row" style="margin-top:8px">
         <label class="option">Length <select id="setLength"><option value="30">30 min</option><option value="60" selected>1 h</option><option value="90">1 h 30</option><option value="120">2 h</option><option value="180">3 h</option></select></label>
         <label class="option">Each track plays <select id="setEach"><option value="1.5">1 min 30</option><option value="2">2 min</option><option value="3" selected>3 min</option><option value="4">4 min</option></select></label>
@@ -686,7 +687,7 @@ function refreshTools(blocked) {
   document.querySelectorAll('#setView button, #setView select, #setView input, #setFind input, #setFind button').forEach(e => { e.disabled = !!busy || e.dataset.off === '1'; });
   $('saveTop').disabled = !!busy || blocked || !topRows.length; $('topHint').textContent = busy || (topRows.length ? why || tr('Saved in the crate "Auto - Most played", whose content is replaced each time.') : '');
   document.querySelectorAll('#topView button, #topView select').forEach(e => { e.disabled = !!busy; });
-  $('saveSet').disabled = !!busy || blocked || !setRows.length; $('setName').disabled = !!busy || !setRows.length;
+  $('saveSet').disabled = !!busy || blocked || !setRows.length || setAdding; $('setName').disabled = !!busy || !setRows.length;
   $('setHint').textContent = busy || (setRows.length ? why : '');
   document.querySelectorAll('#badView button, #badView input, #badView select').forEach(e => { e.disabled = !!busy; });
   $('exportRb').disabled = !!busy; $('rbHint').textContent = busy || '';
@@ -721,7 +722,7 @@ async function readMusic() {
   turn++;
   const source = folderNow();
   if (!source) { music = null; chosen = null; drawTools(); return say(tr('Choose a music folder first.')); }
-  if (music?.source !== source) { music = null; chosen = null; found = []; setFirst = null; setRows = []; matchPicker.reset(); setPicker.reset(); forgetFolders(); }
+  if (music?.source !== source) { music = null; chosen = null; found = []; forgetSet(); matchPicker.reset(); setPicker.reset(); forgetFolders(); }
   drawTools();
   if (['match', 'set', 'live', 'top'].includes(tab) && music) return;
   busy = tr('Reading the BPM and key of your tracks…'); refresh();
@@ -1305,6 +1306,8 @@ setInterval(() => {
 // ---- Build a set ----
 
 let setFirst = null, setRows = [], setSeed = 0, setAsk = 0, setRefused = {}; // refused tracks, by place
+let setWanted = [], setAdding = false, setTicks = ""; // tracks that must be in the set; whether one is being added; folders of the last set
+const MAX_WANTED = 8; // same as in the program
 
 const sameTempo = (bpm, tempo) => [bpm / 2, bpm * 2].reduce((a, b) => Math.abs(b - tempo) < Math.abs(a - tempo) ? b : a, bpm);
 function goodKeys(a, b) { // same rule as in the program
@@ -1314,19 +1317,52 @@ function goodKeys(a, b) { // same rule as in the program
 }
 
 const setPicker = trackPicker({ form: 'setFind', query: 'setQuery', back: 'setBack', box: 'setPick',
-  help: tx('Check the folders to use, then click the track that opens the set.'), changed: () => makeSet(),
-  track: () => setFirst, ready: () => !setFirst, clear: () => { setFirst = null; setRows = []; }, pick: startSet, draw: drawSet, turn: () => ++setAsk, last: () => setAsk,
+  get help() { return setAdding ? tx('Click the tracks that must be in the set.') : tx('Check the folders to use, then click the track that opens the set.'); }, changed: () => makeSet(),
+  track: () => setFirst, ready: () => !setFirst || setAdding, clear: forgetSet, pick: s => setAdding ? wantTrack(s) : startSet(s), draw: drawSet, turn: () => ++setAsk, last: () => setAsk,
   refuse: tx('Analyze this track in Serato to start a set with it') });
+
+function forgetSet() { setFirst = null; setRows = []; setWanted = []; setAdding = false; }
+
+// wantTrack adds a track that must be in the set. The list stays open for more.
+function wantTrack(s) {
+  const name = liveName(s);
+  if (s.path === setFirst.path || setWanted.some(w => w.path === s.path)) return notice('info', tr('Already chosen: {0}', name));
+  if (setWanted.length >= MAX_WANTED) return notice('info', tr('No more than {0} tracks can be added.', MAX_WANTED));
+  setWanted.push(s); setTicks = ''; drawSet();
+  notice('info', tr('Added: {0}. Choose more tracks, or click Show the set.', name));
+}
+
+function addTracks(on) {
+  setAdding = on; stopListening(); notice(''); if (!on) setPicker.reset(); drawSet();
+  document.querySelector('main').scrollTop = 0;
+  if (on) $('setQuery').focus(); else if (setTicks !== JSON.stringify(ticks)) makeSet();
+}
+$('setAdd').onclick = () => addTracks(!setAdding);
+
+function drawWanted() {
+  $('setAdd').textContent = setAdding ? tr('Show the set') : tr('Add tracks I want'); $('setAdd').className = setAdding ? 'primary' : '';
+  $('setAdd').title = setAdding ? '' : tr('Choose tracks that must be in the set: the others are found around them');
+  $('setAgain').hidden = setAdding; $('setWanted').hidden = !setWanted.length;
+  $('setWanted').replaceChildren(el('span', 'muted', tr('Also in the set:')), ...setWanted.map(s => {
+    const b = el('button', '', liveName(s) + '  ✕');
+    b.type = 'button'; b.title = tr('No longer ask for this track'); b.setAttribute('aria-label', b.title + ': ' + s.title);
+    b.onclick = () => { setWanted = setWanted.filter(w => w !== s); setTicks = ''; if (setAdding) drawSet(); else makeSet(); };
+    return b;
+  }));
+}
 
 function drawSet() {
   $('setBox').hidden = !setFirst;
   setPicker.draw();
   if (!setFirst) return $('setList').replaceChildren();
   $('setFirst').textContent = tr('Starts with {0}', [setFirst.artist, setFirst.title].filter(Boolean).join(' – '));
+  drawWanted(); $('setList').hidden = setAdding;
   $('setList').replaceChildren(...setRows.map((s, i) => {
     const li = el('li'), before = setRows[i - 1];
     const n = el('span', 'count', String(i + 1)); n.style.cssText = 'width:26px;text-align:right;flex:none';
     li.append(n, ...songText(s));
+    const wanted = setWanted.some(w => w.path === s.path);
+    if (wanted) { li.className = 'here'; li.title = tr('One of the tracks you want'); }
     if (before) {
       const d = Math.round((sameTempo(s.bpm, before.bpm) - before.bpm) * 10) / 10, k = goodKeys(before.key, s.key);
       const text = [d ? (d > 0 ? '+' : '−') + number(Math.abs(d)) + ' BPM' : tr('same BPM'), k ? tr('key OK') : k === false ? tr('key differs') : ''].filter(Boolean).join(' · ');
@@ -1341,9 +1377,9 @@ function drawSet() {
     };
     const change = fn => () => { setAsk++; fn(); setRefused = {}; drawSet(); };
     const move = to => change(() => setRows.splice(to, 0, ...setRows.splice(i, 1)));
-    li.append(act(tr('Other'), tr('Propose another track here'), i === 0, () => replaceTrack(i)), act('↑', tr('Move up'), i === 0, move(i - 1)),
+    li.append(act(tr('Other'), tr('Propose another track here'), i === 0 || wanted, () => replaceTrack(i)), act('↑', tr('Move up'), i === 0, move(i - 1)),
       act('↓', tr('Move down'), i === setRows.length - 1, move(i + 1)),
-      act('✕', tr('Take out of the set'), setRows.length === 1, change(() => setRows.splice(i, 1))), playButton(s));
+      act('✕', tr('Take out of the set'), setRows.length === 1, change(() => { setRows.splice(i, 1); setWanted = setWanted.filter(w => w.path !== s.path); })), playButton(s));
     return li;
   }));
   if (setRows.length) $('setList').prepend(songHead(26));
@@ -1351,23 +1387,27 @@ function drawSet() {
 }
 
 const setBody = () => ({ source: folderNow(), track: setFirst.path, count: Math.max(2, Math.round($('setLength').value / $('setEach').value)), gap: 3,
-  direction: +$('setDirection').value, juggle: +$('setJuggle').value, words: $('setWords').value, quality: +$('setQuality').value, without: setVersions.get(), folders: ticks, seed: setSeed });
+  direction: +$('setDirection').value, juggle: +$('setJuggle').value, words: $('setWords').value, quality: +$('setQuality').value, without: setVersions.get(), folders: ticks, seed: setSeed, wanted: setWanted.map(s => s.path) });
 
 function startSet(s) {
-  setFirst = s; setSeed = 0; stopListening();
+  setFirst = s; setSeed = 0; setWanted = []; stopListening();
   $('setName').value = new Date().toLocaleDateString('sv') + ' ' + [s.artist, s.title].filter(Boolean).join(' - ');
   makeSet();
 }
 
 async function makeSet() {
   const mine = ++setAsk;
-  setRefused = {}; notice(''); say('');
+  if (setAdding) { setTicks = ''; return; } // built once the user has chosen
+  setTicks = JSON.stringify(ticks); setRefused = {}; notice(''); say('');
   try {
     const r = await call('set', setBody());
     if (mine !== setAsk) return;
     setRows = r.rows; drawSet();
     document.querySelector('main').scrollTop = 0;
-    if (setRows.length < r.wanted) notice('info', tr('Only {0} of {1} tracks fit. Check more folders, or allow more tracks on the same riddim.', setRows.length, r.wanted));
+    const notes = [];
+    if (r.missed.length) notes.push(tr('Could not be put in this set: {0}. The tempo is too far from the other tracks, or the set is too short.', r.missed.map(liveName).join(', ')));
+    if (setRows.length < r.wanted) notes.push(tr('Only {0} of {1} tracks fit. Check more folders, or allow more tracks on the same riddim.', setRows.length, r.wanted));
+    if (notes.length) notice('info', notes.join(' '));
   } catch (err) { if (mine === setAsk) { setRows = []; drawSet(); notice('error', err.message); } }
 }
 

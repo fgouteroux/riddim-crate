@@ -94,11 +94,29 @@ func (g *gui) buildSet(req request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	rows := []trackRow{}
-	for _, t := range b.Build(first) {
+	if len(req.Wanted) > music.MaxWanted {
+		return nil, errors.New("too many tracks were chosen for this set")
+	}
+	var wanted []*music.Track
+	for _, p := range req.Wanted {
+		t := b.X.ByPath[p]
+		if t == nil {
+			return nil, errors.New("track not found")
+		}
+		if t.BPM == 0 {
+			return nil, errors.New("this track has no BPM: analyze it in Serato, or choose another one")
+		}
+		wanted = append(wanted, t)
+	}
+	set, missed := b.Build(first, wanted...)
+	rows, out := []trackRow{}, []trackRow{}
+	for _, t := range set {
 		rows = append(rows, newRow(t))
 	}
-	return map[string]any{"rows": rows, "wanted": b.O.Count}, nil
+	for _, t := range missed {
+		out = append(out, newRow(t))
+	}
+	return map[string]any{"rows": rows, "missed": out, "wanted": b.O.Count}, nil
 }
 
 // replaceInSet proposes another track for one place of a set.

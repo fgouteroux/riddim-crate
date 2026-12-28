@@ -108,6 +108,7 @@ type request struct {
 	Seed      uint64      `json:"seed"`
 	Index     int         `json:"index"`
 	Skip      []string    `json:"skip"`
+	Wanted    []string    `json:"wanted"` // tracks that must be in the set, besides the first one
 }
 
 func Serve(o job.Options) error {

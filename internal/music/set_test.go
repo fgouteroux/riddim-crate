@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // fakeMusic is a collection of 400 tracks from 70 to 109 BPM, on 40 riddims.
@@ -40,7 +41,7 @@ func TestBuildSet(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		set := b.Build(first)
+		set, _ := b.Build(first)
 		if len(set) != o.Count || set[0] != first {
 			t.Fatalf("%s: %d tracks", name, len(set))
 		}
@@ -67,12 +68,12 @@ func TestBuildSet(t *testing.T) {
 			t.Errorf("%s: the tempo changes by %v", name, end)
 		}
 		again, _ := x.NewSet(first, o)
-		if !slices.Equal(again.Build(first), set) {
+		if same, _ := again.Build(first); !slices.Equal(same, set) {
 			t.Errorf("%s: the same seed gives another set", name)
 		}
 		o.Seed = 7
 		other, _ := x.NewSet(first, o)
-		if slices.Equal(other.Build(first), set) {
+		if diff, _ := other.Build(first); slices.Equal(diff, set) {
 			t.Errorf("%s: another seed gives the same set", name)
 		}
 
@@ -91,6 +92,87 @@ func TestBuildSet(t *testing.T) {
 	}
 }
 
+// The wanted tracks are all there, whatever their order, with small steps.
+func TestWantedInSet(t *testing.T) {
+	x := fakeMusic()
+	first := x.Tracks[15] // 85 BPM
+	for name, c := range map[string]struct {
+		o      SetOptions
+		wanted []int
+		missed []int
+	}{
+		"none":       {SetOptions{Count: 20}, nil, nil},
+		"near":       {SetOptions{Count: 20}, []int{58, 100, 137}, nil},             // 88, 90, 87
+		"far":        {SetOptions{Count: 20}, []int{35, 62, 22}, nil},               // 105, 92, 92
+		"both sides": {SetOptions{Count: 30}, []int{31, 5}, nil},                    // 101, 75
+		"up":         {SetOptions{Count: 20, Direction: 1}, []int{30, 60, 98}, nil}, // 100, 90, 88
+		"down":       {SetOptions{Count: 20, Direction: -1}, []int{4, 50, 87}, nil}, // 74, 80, 77
+		"twice":      {SetOptions{Count: 20}, []int{58, 58, 15}, nil},
+		"short":      {SetOptions{Count: 4}, []int{58, 39}, []int{39}}, // 88, 109
+		"full":       {SetOptions{Count: 3}, []int{55, 95, 135}, nil},  // 85: one too many
+	} {
+		c.o.Gap, c.o.Juggle = 3, 3
+		var wanted []*Track
+		for _, i := range c.wanted {
+			wanted = append(wanted, x.Tracks[i])
+		}
+		b, err := x.NewSet(first, c.o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		set, missed := b.Build(first, wanted...)
+		if len(set) != c.o.Count || set[0] != first {
+			t.Fatalf("%s: %d tracks", name, len(set))
+		}
+		if name == "full" {
+			if len(missed) != 1 {
+				t.Errorf("%s: %d missed", name, len(missed))
+			}
+		} else if len(missed) != len(c.missed) || len(missed) == 1 && missed[0] != x.Tracks[c.missed[0]] {
+			t.Errorf("%s: missed %v", name, missed)
+		}
+		songs, last := map[string]bool{}, first.BPM
+		for i, s := range set {
+			if songs[SameSong(s)] {
+				t.Errorf("%s: %s twice", name, s.Title)
+			}
+			songs[SameSong(s)] = true
+			if i > 0 && tempoGap(set[i-1].BPM, s.BPM) > 2*c.o.Gap {
+				t.Errorf("%s: from %v to %v BPM", name, set[i-1].BPM, s.BPM)
+			}
+			if slices.Contains(wanted, s) {
+				if (s.BPM-last)*float64(c.o.Direction) < 0 {
+					t.Errorf("%s: the wanted tracks go the wrong way", name)
+				}
+				last = s.BPM
+			}
+		}
+		for _, w := range wanted {
+			if slices.Contains(set, w) == slices.Contains(missed, w) {
+				t.Errorf("%s: %s is neither in the set nor missed", name, w.Title)
+			}
+		}
+		if again, _ := b.Build(first, wanted...); !slices.Equal(again, set) {
+			t.Errorf("%s: the same choice gives another set", name)
+		}
+	}
+
+	// nothing leads from 85 to 109 BPM: the track is given back, the others stay
+	b, _ := x.NewSet(first, SetOptions{Count: 20, Gap: 3, Juggle: 3})
+	b.pool = slices.DeleteFunc(b.pool, func(t *Track) bool { return t.BPM > 92 })
+	set, missed := b.Build(first, x.Tracks[39], x.Tracks[58])
+	if len(set) != 20 || !slices.Contains(set, x.Tracks[58]) || !slices.Equal(missed, []*Track{x.Tracks[39]}) {
+		t.Errorf("%d tracks, missed %v", len(set), missed)
+	}
+
+	// 150 BPM is mixed as 75
+	x.Tracks[5].BPM = 150
+	b, _ = x.NewSet(first, SetOptions{Count: 20, Gap: 3, Juggle: 3})
+	if set, missed := b.Build(first, x.Tracks[5], x.Tracks[60]); len(set) != 20 || len(missed) > 0 {
+		t.Errorf("%d tracks, missed %v", len(set), missed)
+	}
+}
+
 func TestSameSong(t *testing.T) {
 	key := func(artist, title string) string { return SameSong(&Track{tags: tags{Artist: artist, Title: title}}) }
 	if key("Sizzla ft. Someone", "Solid As A Rock (Clean)") != key("SIZZLA", "Solid as a rock") {
@@ -101,6 +183,54 @@ func TestSameSong(t *testing.T) {
 	}
 	if near(150, 76) != 75 || near(76, 150) != 152 || near(80, 85) != 80 {
 		t.Error("near")
+	}
+}
+
+// Set RIDDIMCRATE_MUSIC to a music folder to see real sets around wanted tracks
+// (read only).
+func TestRealWanted(t *testing.T) {
+	source := os.Getenv("RIDDIMCRATE_MUSIC")
+	if source == "" {
+		t.Skip("RIDDIMCRATE_MUSIC not set")
+	}
+	var p Progress
+	x, err := BuildIndex(source, nil, &p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, queries := range [][]string{
+		{"murder she wrote", "bam bam", "tempted to touch"},
+		{"alaine victory rock", "sean paul get busy", "beres hammond", "sizzla", "vybz kartel", "capleton", "buju banton", "bob marley", "shaggy"},
+	} {
+		var wanted []*Track
+		for _, q := range queries {
+			for _, s := range x.Find(q, 20, nil) {
+				if s.BPM > 0 {
+					wanted = append(wanted, s)
+					break
+				}
+			}
+		}
+		if len(wanted) < 2 {
+			continue
+		}
+		b, err := x.NewSet(wanted[0], SetOptions{Count: 20, Gap: 3, Juggle: 3})
+		if err != nil {
+			t.Fatal(err)
+		}
+		start := time.Now()
+		set, missed := b.Build(wanted[0], wanted[1:]...)
+		t.Logf("== %d wanted, %d tracks, %d missed, %v", len(wanted), len(set), len(missed), time.Since(start).Round(time.Millisecond))
+		for i, s := range set {
+			mark := " "
+			if slices.Contains(wanted, s) {
+				mark = "*"
+			}
+			t.Logf("%2d%s %6.2f %-3s %s - %s [%s]", i+1, mark, s.BPM, s.Key, s.Artist, s.Title, s.Riddim)
+		}
+		for _, s := range missed {
+			t.Logf("missed %6.2f %s - %s", s.BPM, s.Artist, s.Title)
+		}
 	}
 }
 
@@ -126,7 +256,8 @@ func TestRealSet(t *testing.T) {
 			continue
 		}
 		t.Logf("== %s, folder %q, %d candidates", q, first[0].top, len(b.pool))
-		for i, s := range b.Build(first[0]) {
+		set, _ := b.Build(first[0])
+		for i, s := range set {
 			t.Logf("%2d %6.2f %-3s %s - %s [%s] <%s>", i+1, s.BPM, s.Key, s.Artist, s.Title, s.Riddim, strings.Join(strings.Split(s.Path, "/")[4:], "/"))
 		}
 	}

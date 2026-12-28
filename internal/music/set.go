@@ -158,18 +158,21 @@ func link(from, to *Track) float64 {
 }
 
 // Choose finds the best track to put at position i of set, between the tracks
-// that are there. aim is the tempo wanted.
+// that are there, in place of the one that is there. aim is the tempo wanted.
 func (b *SetBuilder) Choose(set []*Track, i int, aim float64, skip map[string]bool) *Track {
-	before, after := set[:i], set[i:]
-	if len(after) > 0 {
-		after = after[1:] // the track to replace
+	if i == len(set) {
+		return b.choose(set, nil, nil, aim, skip, "")
 	}
-	used := map[string]bool{}
-	for _, t := range set {
+	return b.choose(set[:i], set[i+1:], nil, aim, skip, b.song(set[i]))
+}
+
+// choose finds the best track to put between before and after. The tracks of
+// later come in the set too, but not right after this place. old is the song
+// that was there, if any.
+func (b *SetBuilder) choose(before, after, later []*Track, aim float64, skip map[string]bool, old string) *Track {
+	used, riddims := map[string]bool{old: true}, map[string]int{}
+	for _, t := range slices.Concat(before, after, later) {
 		used[b.song(t)] = true
-	}
-	riddims := map[string]int{}
-	for _, t := range append(append([]*Track{}, before...), after...) {
 		riddims[t.Riddim]++
 	}
 	run := func(riddim string) int { // tracks around i on this riddim
@@ -260,20 +263,126 @@ func variety(seed uint64, path string) float64 {
 	return float64(h&0xffff) / 0xffff
 }
 
-// Build returns a set that starts with first. It is shorter than asked if
-// nothing fits any more.
-func (b *SetBuilder) Build(first *Track) []*Track {
-	set := []*Track{first}
+// MaxWanted is how many tracks can be wanted in a set, besides the first one:
+// all their orders are compared.
+const MaxWanted = 8
+
+// Build returns a set that starts with first and has the wanted tracks, in the
+// order that suits them best. It is shorter than asked if nothing fits any
+// more. The wanted tracks that could not be linked to the others are in missed.
+func (b *SetBuilder) Build(first *Track, wanted ...*Track) (set, missed []*Track) {
+	left := []*Track{}
+	for _, t := range wanted {
+		if t != first && !slices.Contains(left, t) {
+			left = append(left, t)
+		}
+	}
+	all := slices.Clone(left)
+	for {
+		order := b.order(first, left)
+		set, bad := b.fill(first, order)
+		if bad == nil {
+			for _, t := range all {
+				if !slices.Contains(order, t) {
+					missed = append(missed, t)
+				}
+			}
+			return set, missed
+		}
+		left = slices.DeleteFunc(left, func(t *Track) bool { return t == bad })
+	}
+}
+
+// toward is like near for a tempo that is reached by small steps: half or
+// double only counts if it is much closer. From 75 to 101 BPM, the way is not
+// down to 50.
+func toward(bpm, tempo float64) float64 {
+	if n := near(bpm, tempo); math.Abs(n-tempo) < math.Abs(bpm-tempo)/2 {
+		return n
+	}
+	return bpm
+}
+
+// between is how many tracks are needed to go from one tempo to another by
+// small steps.
+func (b *SetBuilder) between(from, to float64) int {
+	return max(0, int(math.Ceil(math.Abs(to-from)/b.O.Gap-1e-9))-1)
+}
+
+// order finds the best order for the wanted tracks after first. If the set is
+// too short for all of them, it keeps as many as possible.
+func (b *SetBuilder) order(first *Track, wanted []*Track) []*Track {
+	var best, now []*Track
+	least := 0.0
+	var try func(last *Track, tempo, cost float64, room int)
+	try = func(last *Track, tempo, cost float64, room int) {
+		if len(now) > len(best) || len(now) == len(best) && cost < least {
+			best, least = slices.Clone(now), cost
+		}
+		for _, t := range wanted {
+			heard := toward(t.BPM, tempo)
+			need := b.between(tempo, heard) + 1
+			if need > room || slices.Contains(now, t) {
+				continue
+			}
+			c := cost + math.Abs(heard-tempo) + 2*max(0, (tempo-heard)*float64(b.O.Direction)) // not the wrong way
+			if last.Key != "" && t.Key != "" && !compatible(last.Key, t.Key) {
+				c++
+			}
+			now = append(now, t)
+			try(t, heard, c, room-need)
+			now = now[:len(now)-1]
+		}
+	}
+	try(first, first.BPM, 0, b.O.Count-1)
+	return best
+}
+
+// fill puts tracks between the wanted ones, which are spread over the set, and
+// after the last one. bad is the first wanted track that nothing leads to.
+func (b *SetBuilder) fill(first *Track, wanted []*Track) (set []*Track, bad *Track) {
+	room, free := make([]int, len(wanted)+1), b.O.Count-1-len(wanted) // tracks before each wanted one, and at the end
+	for i, tempo := 0, first.BPM; i < len(wanted); i++ {
+		end := toward(wanted[i].BPM, tempo)
+		room[i] = b.between(tempo, end)
+		free -= room[i]
+		tempo = end
+	}
+	for ; free > 0; free-- {
+		room[slices.Index(room, slices.Min(room))]++
+	}
+
+	set = []*Track{first}
+	tempo := first.BPM // as it is heard
+	for i, to := range wanted {
+		end := toward(to.BPM, tempo)
+		for j := range room[i] {
+			var after []*Track
+			later := wanted[i:]
+			if j == room[i]-1 {
+				after, later = wanted[i:i+1], wanted[i+1:]
+			}
+			t := b.choose(set, after, later, tempo+(end-tempo)*float64(j+1)/float64(room[i]+1), nil, "")
+			if t == nil {
+				break
+			}
+			set = append(set, t)
+		}
+		if tempoGap(set[len(set)-1].BPM, to.BPM) > 2*b.O.Gap {
+			return nil, to
+		}
+		set = append(set, to)
+		tempo = end
+	}
 	change := float64(b.O.Direction) * min(0.5, 10/float64(b.O.Count)) // 10 BPM in all at most
-	for len(set) < b.O.Count {
-		aim := first.BPM + change*float64(len(set))
-		t := b.Choose(set, len(set), aim, nil)
+	for i := 1; len(set) < b.O.Count; i++ {
+		t := b.Choose(set, len(set), tempo+change*float64(i), nil)
 		if t == nil {
 			break
 		}
 		set = append(set, t)
 	}
-	return set
+	return set, nil
 }
 
 // SetSteps saves a set under a new name, in its order.

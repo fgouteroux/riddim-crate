@@ -29,6 +29,29 @@ func TestGUISet(t *testing.T) {
 	if code := post(t, srv, "/api/set?token=secret", req, &r); code != 200 || len(r.Rows) != 5 || r.Rows[0].Title != "Song 0" {
 		t.Fatalf("%d %+v", code, r)
 	}
+	// the wanted tracks are there too
+	var all struct{ Rows, Missed []trackRow }
+	post(t, srv, "/api/search?token=secret", request{Source: root, Query: "song"}, &all)
+	want := req
+	for _, s := range all.Rows {
+		if s.Title == "Song 6" || s.Title == "Song 7" {
+			want.Wanted = append(want.Wanted, s.Path)
+		}
+	}
+	if code := post(t, srv, "/api/set?token=secret", want, &all); code != 200 || len(all.Rows) != 5 || len(all.Missed) != 0 {
+		t.Errorf("%d %+v", code, all)
+	}
+	for _, p := range want.Wanted {
+		if !slices.ContainsFunc(all.Rows, func(s trackRow) bool { return s.Path == p }) {
+			t.Errorf("%s is not in the set", p)
+		}
+	}
+	for _, bad := range [][]string{{"nowhere.mp3"}, make([]string, music.MaxWanted+1)} {
+		want.Wanted = bad
+		if code := post(t, srv, "/api/set?token=secret", want, nil); code != 400 {
+			t.Errorf("%d for %q", code, bad)
+		}
+	}
 	for _, s := range r.Rows {
 		req.Tracks = append(req.Tracks, s.Path)
 	}
