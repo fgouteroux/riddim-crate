@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Préparer un set avec une IA - RiddimCrate</title>
+<meta name="description" content="Installer le skill de RiddimCrate, et demander un set Serato à une IA avec tes mots.">
+<link rel="alternate" hreflang="fr" href="https://fgouteroux.github.io/riddim-crate/avec-une-ia.html">
+<link rel="alternate" hreflang="en" href="https://fgouteroux.github.io/riddim-crate/with-an-ai.html">
+<link rel="icon" href="icon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="hero guide">
+  <div class="in">
+    <header><strong><a href="./">RiddimCrate</a></strong><a href="#quelle-ia">Quelle IA</a><a href="#installer">Installer</a><a href="#demander">Demander</a><a href="#aide">Aide</a><a class="lang" href="with-an-ai.html" lang="en" hreflang="en">English</a></header>
+    <div class="words">
+      <h1>Préparer un set avec une IA</h1>
+      <p>Demande un set avec tes mots. L'IA connaît les chansons d'un style ou d'une époque, RiddimCrate connaît ta bibliothèque et ce qui peut se mixer.</p>
+      <p>C'est facultatif : la fenêtre de RiddimCrate fait tout le reste sans IA.</p>
+    </div>
+  </div>
+</div>
+
+<section class="band cream">
+  <div class="in">
+    <h2>Ce qu'il te faut</h2>
+    <ul>
+      <li><strong>RiddimCrate pour Windows</strong>, plus récent que la version 0.0.4. <a href="https://github.com/fgouteroux/riddim-crate/releases/latest/download/RiddimCrate.exe">Télécharge-le</a>, ouvre-le une fois et choisis ton dossier de musique : l'IA utilise le même.</li>
+      <li><strong>Une IA qui peut lancer des commandes sur ton ordinateur</strong>, voir juste après.</li>
+      <li><strong>Le skill</strong> : un petit fichier texte, <a href="https://github.com/fgouteroux/riddim-crate/blob/main/skills/riddimcrate-set/SKILL.md" hreflang="en">SKILL.md</a>, qui explique à l'IA comment utiliser RiddimCrate.</li>
+    </ul>
+    <p>Garde <code>RiddimCrate.exe</code> dans Documents, Téléchargements ou sur le bureau, pour que l'IA le trouve. S'il est ailleurs, elle te demande où.</p>
+  </div>
+</section>
+
+<section class="band" id="quelle-ia">
+  <div class="in">
+    <h2>Quelle IA ?</h2>
+    <p>Le skill suit un format ouvert, <a href="https://agentskills.io" hreflang="en">Agent Skills</a>, que beaucoup d'outils savent lire. Seul le dossier change.</p>
+    <div class="table" tabindex="0" role="region" aria-label="Les IA compatibles">
+      <table>
+        <thead><tr><th>Outil</th><th>Dossier du skill</th><th>Pour l'appeler par son nom</th><th>Testé</th></tr></thead>
+        <tbody>
+          <tr><td>Claude Code, aussi dans l'application Claude</td><td><code>.claude\skills</code></td><td><code>/riddimcrate-set</code></td><td>Oui</td></tr>
+          <tr><td>Application ChatGPT pour ordinateur, avec Codex</td><td><code>.agents\skills</code></td><td><code>@</code>, puis choisis-le</td><td>Non</td></tr>
+          <tr><td>Codex CLI, ou son extension</td><td><code>.agents\skills</code></td><td><code>$riddimcrate-set</code></td><td>Non</td></tr>
+          <tr><td>GitHub Copilot CLI</td><td><code>.agents\skills</code></td><td>Demande un set</td><td>Non</td></tr>
+          <tr><td>Gemini CLI</td><td><code>.agents\skills</code></td><td>Demande un set</td><td>Non</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Ces dossiers sont dans ton dossier d'utilisateur, <code>C:\Users\ton nom</code>. Les lignes non testées viennent de la documentation de chaque outil, lue en décembre 2026.</p>
+    <p class="warn"><strong>Un chat dans une page web ne suffit pas</strong>, que ce soit ChatGPT, Claude ou Gemini. Il ne peut ni lire ta bibliothèque ni lancer RiddimCrate : il ne pourrait qu'inventer une liste. C'est pareil pour une tâche qui tourne dans le cloud.</p>
+  </div>
+</section>
+
+<section class="band cream" id="installer">
+  <div class="in">
+    <h2>Installer le skill</h2>
+    <p>Ouvre PowerShell depuis le menu Démarrer, colle le texte qui correspond à ton outil et appuie sur Entrée. Puis redémarre l'outil.</p>
+    <div class="two">
+      <div>
+        <h3>Claude Code</h3>
+        <pre tabindex="0"><code>$d = "$env:USERPROFILE\.claude\skills\riddimcrate-set"
+New-Item -ItemType Directory -Force $d | Out-Null
+Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/fgouteroux/riddim-crate/main/skills/riddimcrate-set/SKILL.md" -OutFile "$d\SKILL.md"
+</code></pre>
+        <button class="copy" type="button" data-done="Copié" hidden>Copier</button>
+      </div>
+      <div>
+        <h3>ChatGPT, Codex, Copilot CLI, Gemini CLI</h3>
+        <pre tabindex="0"><code>$d = "$env:USERPROFILE\.agents\skills\riddimcrate-set"
+New-Item -ItemType Directory -Force $d | Out-Null
+Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/fgouteroux/riddim-crate/main/skills/riddimcrate-set/SKILL.md" -OutFile "$d\SKILL.md"
+</code></pre>
+        <button class="copy" type="button" data-done="Copié" hidden>Copier</button>
+      </div>
+    </div>
+    <p>À la main : télécharge <code>SKILL.md</code>, et mets-le dans un dossier nommé <code>riddimcrate-set</code>, dans le dossier du tableau.</p>
+  </div>
+</section>
+
+<section class="band" id="demander">
+  <div class="in">
+    <div class="part">
+      <div class="text">
+        <h2>Demander un set</h2>
+        <p>Pas besoin de nommer le skill ni le programme. Dis le style, l'époque, la durée ou les titres que tu veux.</p>
+      </div>
+      <ul class="asks">
+        <li>« Un set lovers rock d'une heure qui monte doucement »</li>
+        <li>« 45 minutes autour de Murder She Wrote et Bam Bam, en versions clean seulement »</li>
+        <li>« Un warm up roots d'une heure, sans remix »</li>
+      </ul>
+    </div>
+    <ol class="steps">
+      <li>L'IA cherche dans ta bibliothèque les titres que tu as cités, et d'autres du même style.</li>
+      <li>RiddimCrate les met dans un ordre qui peut se mixer, selon le tempo et la tonalité.</li>
+      <li>Tu reçois un tableau. Demande des changements : « enlève le numéro 4 », « plus de rap au début ».</li>
+      <li>Dis oui, avec Serato fermé. La bibliothèque est sauvegardée, puis le set est enregistré dans la crate <strong>Auto - Sets</strong>.</li>
+      <li>Dans Serato, clique sur la colonne <strong>#</strong> pour voir les morceaux dans l'ordre du set.</li>
+    </ol>
+    <p>L'IA peut se tromper sur un style ou un artiste. Écoute avant de jouer.</p>
+  </div>
+</section>
+
+<section class="band dark">
+  <div class="in">
+    <h2>Autorisations et vie privée</h2>
+    <div class="two">
+      <div><h3>L'IA demande la permission</h3><p>C'est normal avant de lancer une commande. Chercher et préparer un set ne font que lire. Enregistrer écrit une sauvegarde, la crate dans Serato et des lignes dans le journal. Codex, qui travaille dans un espace protégé, peut demander une permission à ce moment. Inutile de donner à l'IA un accès complet à l'ordinateur.</p></div>
+      <div><h3>Ce qui est envoyé</h3><p>RiddimCrate n'envoie toujours rien. Mais l'IA est un service en ligne : ta demande, et les titres, artistes et noms de dossiers trouvés, sont envoyés à l'entreprise qui la fait tourner. Les fichiers de musique ne sont pas envoyés.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band cream" id="aide">
+  <div class="in">
+    <h2>Si ça ne marche pas</h2>
+    <div class="two">
+      <div><h3>L'IA répond par une liste, sans chercher</h3><p>Vérifie que le skill est dans le bon dossier, redémarre l'outil, et appelle le skill par son nom.</p></div>
+      <div><h3>Elle dit que RiddimCrate est trop ancien</h3><p>Télécharge la dernière version.</p></div>
+      <div><h3>Peu de morceaux sont trouvés</h3><p>Il leur faut un BPM. Analyse-les dans Serato.</p></div>
+      <div><h3>Rien n'est enregistré</h3><p>Ferme Serato, et redemande.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="in">
+    <strong><a href="./">RiddimCrate</a></strong>
+    <p>Le code est libre, sur <a href="https://github.com/fgouteroux/riddim-crate">GitHub</a>.</p>
+    <p>Projet personnel, sans lien avec Serato, ni avec les éditeurs des IA citées ici.</p>
+  </div>
+</footer>
+<script src="copy.js"></script>
+</body>
+</html>

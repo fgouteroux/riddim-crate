@@ -97,7 +97,7 @@ When you ask for other tracks in the set, 8 at most, the program first puts them
 
 `-find`, `-folders`, `-list`, `-list-riddim` and `-set` print JSON and write nothing. Each track has a short id, the start of the SHA-256 of its path, that `-set` and `-save-set` accept. `-save-set` follows the same steps as the window: Serato closed, a backup, then the crate and the log.
 
-The skill is a text file that explains these commands to an AI. There is no AI in RiddimCrate, and no key or account to give it. See [Build a set with an AI](with-an-ai.md).
+The skill is a text file that explains these commands to an AI. There is no AI in RiddimCrate, and no key or account to give it. See [Build a set with an AI](https://fgouteroux.github.io/riddim-crate/with-an-ai.html).
 
 ## Finding duplicates
 

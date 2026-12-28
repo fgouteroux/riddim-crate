@@ -59,7 +59,7 @@ The settings and the log are in `%APPDATA%\RiddimCrate`.
 
 Ask for a set in plain words, such as "one hour around Murder She Wrote and Bam Bam". The AI suggests songs of the same style, looks for them in your library with the commands `-find`, `-list` and `-set`, and saves the set with `-save-set` once you agree.
 
-It needs [`skills/riddimcrate-set`](skills/riddimcrate-set/SKILL.md), in the open [Agent Skills](https://agentskills.io) format, and an AI that can run commands on your computer: Claude Code (tested), or others such as the ChatGPT desktop app with Codex (not tested). A chat in a web page is not enough. [How to install and use it](docs/with-an-ai.md) ([en français](docs/avec-une-ia.md)).
+It needs [`skills/riddimcrate-set`](skills/riddimcrate-set/SKILL.md), in the open [Agent Skills](https://agentskills.io) format, and an AI that can run commands on your computer: Claude Code (tested), or others such as the ChatGPT desktop app with Codex (not tested). A chat in a web page is not enough. [How to install and use it](https://fgouteroux.github.io/riddim-crate/with-an-ai.html) ([en français](https://fgouteroux.github.io/riddim-crate/avec-une-ia.html)).
 
 This part is optional, and it is not offline: what you ask, and the titles, artists and folder names that are found, are sent to the AI. RiddimCrate itself still sends nothing.
 

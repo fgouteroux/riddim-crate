@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a set with an AI - RiddimCrate</title>
+<meta name="description" content="Install the skill of RiddimCrate, and ask an AI for a Serato set in your own words.">
+<link rel="alternate" hreflang="fr" href="https://fgouteroux.github.io/riddim-crate/avec-une-ia.html">
+<link rel="alternate" hreflang="en" href="https://fgouteroux.github.io/riddim-crate/with-an-ai.html">
+<link rel="icon" href="icon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="hero guide">
+  <div class="in">
+    <header><strong><a href="en.html">RiddimCrate</a></strong><a href="#which-ai">Which AI</a><a href="#install">Install</a><a href="#ask">Ask</a><a href="#help">Help</a><a class="lang" href="avec-une-ia.html" lang="fr" hreflang="fr">Français</a></header>
+    <div class="words">
+      <h1>Build a set with an AI</h1>
+      <p>Ask for a set in your own words. The AI knows the songs of a style or a time, RiddimCrate knows what is in your library and what can be mixed.</p>
+      <p>This is optional: the window of RiddimCrate does everything else without an AI.</p>
+    </div>
+  </div>
+</div>
+
+<section class="band cream">
+  <div class="in">
+    <h2>What you need</h2>
+    <ul>
+      <li><strong>RiddimCrate for Windows</strong>, newer than version 0.0.4. <a href="https://github.com/fgouteroux/riddim-crate/releases/latest/download/RiddimCrate.exe">Download it</a>, open it once and choose your music folder: the AI uses the same one.</li>
+      <li><strong>An AI that can run commands on your computer</strong>, see below.</li>
+      <li><strong>The skill</strong>: a small text file, <a href="https://github.com/fgouteroux/riddim-crate/blob/main/skills/riddimcrate-set/SKILL.md">SKILL.md</a>, that explains to the AI how to use RiddimCrate.</li>
+    </ul>
+    <p>Keep <code>RiddimCrate.exe</code> in Documents, Downloads or on the desktop, so that the AI finds it. If it is elsewhere, the AI asks you where.</p>
+  </div>
+</section>
+
+<section class="band" id="which-ai">
+  <div class="in">
+    <h2>Which AI?</h2>
+    <p>The skill follows an open format, <a href="https://agentskills.io">Agent Skills</a>, which many tools can read. Only the folder changes.</p>
+    <div class="table" tabindex="0" role="region" aria-label="The AIs that can use the skill">
+      <table>
+        <thead><tr><th>Tool</th><th>Folder of the skill</th><th>To call it by name</th><th>Tested</th></tr></thead>
+        <tbody>
+          <tr><td>Claude Code, also in the Claude desktop app</td><td><code>.claude\skills</code></td><td><code>/riddimcrate-set</code></td><td>Yes</td></tr>
+          <tr><td>ChatGPT desktop app, with Codex</td><td><code>.agents\skills</code></td><td><code>@</code>, then choose it</td><td>No</td></tr>
+          <tr><td>Codex CLI, or its extension</td><td><code>.agents\skills</code></td><td><code>$riddimcrate-set</code></td><td>No</td></tr>
+          <tr><td>GitHub Copilot CLI</td><td><code>.agents\skills</code></td><td>Ask for a set</td><td>No</td></tr>
+          <tr><td>Gemini CLI</td><td><code>.agents\skills</code></td><td>Ask for a set</td><td>No</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>These folders are in your user folder, <code>C:\Users\your name</code>. The lines that are not tested come from the documentation of each tool, read in December 2026.</p>
+    <p class="warn"><strong>A chat in a web page is not enough</strong>, whether it is ChatGPT, Claude or Gemini. It cannot read your library or start RiddimCrate, so it could only invent a list. The same goes for a task that runs in the cloud.</p>
+  </div>
+</section>
+
+<section class="band cream" id="install">
+  <div class="in">
+    <h2>Install the skill</h2>
+    <p>Open PowerShell from the Start menu, paste the text for your tool and press Enter. Then restart the tool.</p>
+    <div class="two">
+      <div>
+        <h3>Claude Code</h3>
+        <pre tabindex="0"><code>$d = "$env:USERPROFILE\.claude\skills\riddimcrate-set"
+New-Item -ItemType Directory -Force $d | Out-Null
+Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/fgouteroux/riddim-crate/main/skills/riddimcrate-set/SKILL.md" -OutFile "$d\SKILL.md"
+</code></pre>
+        <button class="copy" type="button" data-done="Copied" hidden>Copy</button>
+      </div>
+      <div>
+        <h3>ChatGPT, Codex, Copilot CLI, Gemini CLI</h3>
+        <pre tabindex="0"><code>$d = "$env:USERPROFILE\.agents\skills\riddimcrate-set"
+New-Item -ItemType Directory -Force $d | Out-Null
+Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/fgouteroux/riddim-crate/main/skills/riddimcrate-set/SKILL.md" -OutFile "$d\SKILL.md"
+</code></pre>
+        <button class="copy" type="button" data-done="Copied" hidden>Copy</button>
+      </div>
+    </div>
+    <p>By hand: download <code>SKILL.md</code>, and put it in a folder named <code>riddimcrate-set</code>, inside the folder of the table.</p>
+  </div>
+</section>
+
+<section class="band" id="ask">
+  <div class="in">
+    <div class="part">
+      <div class="text">
+        <h2>Ask for a set</h2>
+        <p>You do not have to name the skill or the program. Give the style, the time, the length or the songs that you want.</p>
+      </div>
+      <ul class="asks">
+        <li>“A one-hour lovers rock set that goes up slowly”</li>
+        <li>“45 minutes around Murder She Wrote and Bam Bam, clean versions only”</li>
+        <li>“A one-hour roots warm up, no remixes”</li>
+      </ul>
+    </div>
+    <ol class="steps">
+      <li>The AI searches your library for the songs you named, and for others of the same style.</li>
+      <li>RiddimCrate puts them in an order that can be mixed, by tempo and key.</li>
+      <li>You get a table. Ask for changes: “remove number 4”, “more rap at the start”.</li>
+      <li>Say yes, with Serato closed. The library is backed up, then the set is saved in the crate <strong>Auto - Sets</strong>.</li>
+      <li>In Serato, click the <strong>#</strong> column to see the tracks in the order of the set.</li>
+    </ol>
+    <p>The AI can be wrong about a style or an artist. Listen before you play.</p>
+  </div>
+</section>
+
+<section class="band dark">
+  <div class="in">
+    <h2>Permissions and privacy</h2>
+    <div class="two">
+      <div><h3>The AI asks for permission</h3><p>That is normal before it runs a command. Searching and building a set only read. Saving writes a backup, the crate in Serato and lines in the log. Codex, which works in a sandbox, may ask for a permission here. There is no need to give the AI full access to the computer.</p></div>
+      <div><h3>What is sent</h3><p>RiddimCrate still sends nothing. But the AI is an online service: what you ask, and the titles, artists and folder names that are found, are sent to the company that runs it. The music files are not sent.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band cream" id="help">
+  <div class="in">
+    <h2>If it does not work</h2>
+    <div class="two">
+      <div><h3>The AI answers with a list, without searching</h3><p>Check that the skill is in the right folder, restart the tool, and call the skill by its name.</p></div>
+      <div><h3>It says that RiddimCrate is too old</h3><p>Download the latest version.</p></div>
+      <div><h3>Few songs are found</h3><p>They need a BPM. Analyze them in Serato.</p></div>
+      <div><h3>Nothing is saved</h3><p>Close Serato, and ask again.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="in">
+    <strong><a href="en.html">RiddimCrate</a></strong>
+    <p>The code is open, on <a href="https://github.com/fgouteroux/riddim-crate">GitHub</a>.</p>
+    <p>A personal project, not affiliated with Serato, or with the makers of the AIs named here.</p>
+  </div>
+</footer>
+<script src="copy.js"></script>
+</body>
+</html>
