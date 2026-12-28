@@ -40,6 +40,7 @@ func (g *gui) matchRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/match", api(g.match))
 	mux.HandleFunc("POST /api/live", api(g.live))
 	mux.HandleFunc("POST /api/live-next", api(g.liveNext))
+	mux.HandleFunc("POST /api/top", api(g.top))
 	mux.HandleFunc("POST /api/mini", api(func(req request) (any, error) {
 		return struct{}{}, g.mini.Set(req.Mini, req.Place)
 	}))
@@ -243,6 +244,11 @@ func (g *gui) saveAuto(req request) (any, error) {
 		folders = g.music.Duplicates(&g.progress).Crates()
 	case "problems":
 		folders = music.ProblemCrates(g.music.Problems(&g.progress))
+	case "top":
+		var err error
+		if folders, err = g.topFolders(req); err != nil {
+			return nil, err
+		}
 	default:
 		return nil, errors.New("unknown kind of crate")
 	}

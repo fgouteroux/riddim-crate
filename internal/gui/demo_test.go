@@ -97,7 +97,13 @@ func TestServeDemo(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := newHistory(t, data)
-	h.run(`INSERT INTO history_session VALUES (1, 1000, -1)`)
+	h.run(`INSERT INTO history_session VALUES (0, 1000, 2000), (1, 1000, -1)`)
+	for i := range 60 { // former evenings
+		s := strings.Split(strings.Split(demoSongs, "\n")[i*i%23], "|")
+		file := filepath.ToSlash(strings.TrimPrefix(filepath.Join(music, s[0], name(s[1], s[2])), filepath.VolumeName(music)+`\`))
+		h.play(100+i, 0, i%2+1, time.Now().Add(time.Duration(i*3-60*24*(1+i%3*20))*time.Minute), file, s[1], s[2], 0, "")
+	}
+	h.run(`UPDATE history_entry SET end_time = start_time + 180`)
 	for i, s := range [][5]string{{"Reggae/Roots", "Sister Ayanna", "Stand Up Strong"}, {"Reggae/Lovers rock", "Carla Bloom", "Second Chance"},
 		{"Dancehall/2026", "Jah Percy", "No Bad Vibes"}, {"Dancehall/Harbour Light Riddim", "Kingfisher", "Run the Harbour"}} {
 		file := filepath.ToSlash(strings.TrimPrefix(filepath.Join(music, s[0], name(s[1], s[2])), filepath.VolumeName(music)+`\`))

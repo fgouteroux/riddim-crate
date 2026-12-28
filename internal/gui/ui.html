@@ -78,6 +78,8 @@ details.more[open] > summary { margin-bottom: 8px; }
   aside { width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); overflow: visible; }
   nav { order: 1; flex: 0 0 100%; flex-direction: row; flex-wrap: wrap; } nav span { display: none; } nav .low { margin: 0; }
 }
+.topEnd { width: 150px; flex: none; display: flex; justify-content: flex-end; gap: 6px; }
+#topList .count { width: 76px; text-align: right; }
 .log summary { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .log summary::before { content: "▸"; color: var(--muted); }
 .log[open] summary::before { content: "▾"; }
@@ -161,6 +163,7 @@ progress { width: 260px; accent-color: var(--accent); }
     <button type="button" data-tab="auto" aria-pressed="false">Automatic crates</button>
     <span>Mix</span>
     <button type="button" data-tab="live" aria-pressed="false">Live now</button>
+    <button type="button" data-tab="top" aria-pressed="false">Most played</button>
     <button type="button" data-tab="match" aria-pressed="false">Find matches</button>
     <button type="button" data-tab="set" aria-pressed="false">Build a set</button>
     <span>Clean up</span>
@@ -255,6 +258,15 @@ progress { width: 260px; accent-color: var(--accent); }
     <ul id="setList" class="list"></ul>
   </div>
   <div id="autoView" data-view="auto" hidden></div>
+  <section id="topView" data-view="top" hidden>
+    <div class="row">
+      <select id="topDays" aria-label="Period"><option value="0">Since the beginning</option><option value="30">The last 30 days</option><option value="90">The last 3 months</option><option value="365">The last 12 months</option></select>
+      <select id="topLeast" aria-label="Number of plays"><option value="1">Played at least once</option><option value="2" selected>Played at least twice</option><option value="3">Played at least 3 times</option><option value="5">Played at least 5 times</option><option value="10">Played at least 10 times</option></select>
+      <span id="topSince" class="muted"></span>
+    </div>
+    <p id="topNote" class="muted" style="margin-top:6px" hidden></p>
+    <ul id="topList" class="list"></ul>
+  </section>
   <div id="dupView" data-view="dup" hidden></div>
   <div id="badView" data-view="bad" hidden></div>
   <section id="copyView" data-view="copy" hidden>
@@ -338,6 +350,10 @@ progress { width: 260px; accent-color: var(--accent); }
     <span id="setHint" class="muted"></span>
     <label class="field right">Name <input id="setName" type="text" style="width:260px" spellcheck="false"></label>
     <button id="saveSet" class="primary" type="button" disabled>Save as a crate</button>
+  </div>
+  <div class="row" data-view="top" hidden>
+    <span id="topHint" class="muted"></span>
+    <button id="saveTop" class="primary right" type="button" disabled>Save as a crate</button>
   </div>
   <div class="row" data-view="auto" hidden>
     <span id="autoHint" class="muted">Your files are only read. The content of the "Auto" crates is replaced each time.</span>
@@ -639,6 +655,8 @@ function refreshTools(blocked) {
   $('removeBad').disabled = !!busy || blocked || testMode || !bads || !badPicked.size;
   $('removeBad').textContent = badPicked.size ? tr('Move {0:file} to the Recycle Bin…', badPicked.size) : tr('Move to the Recycle Bin…');
   document.querySelectorAll('#setView button, #setView select, #setView input, #setFind input, #setFind button').forEach(e => { e.disabled = !!busy || e.dataset.off === '1'; });
+  $('saveTop').disabled = !!busy || blocked || !topRows.length; $('topHint').textContent = busy || (topRows.length ? why || tr('Saved in the crate "Auto - Most played", whose content is replaced each time.') : '');
+  document.querySelectorAll('#topView button, #topView select').forEach(e => { e.disabled = !!busy; });
   $('saveSet').disabled = !!busy || blocked || !setRows.length; $('setName').disabled = !!busy || !setRows.length;
   $('setHint').textContent = busy || (setRows.length ? why : '');
   document.querySelectorAll('#badView button, #badView input, #badView select').forEach(e => { e.disabled = !!busy; });
@@ -662,7 +680,7 @@ function show(next) {
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
   $('folder').hidden = tab === 'restore' || APART.includes(tab);
   if (!APART.includes(tab)) keep('tab', tab);
-  if (tab === 'import') preview(); else if (tab === 'restore') loadBackups(); else if (tab === 'dup') loadDuplicates(); else if (tab === 'copy') openCopy(); else if (tab === 'bad') loadProblems(); else if (tab === 'rb') openRekordbox(); else if (tab === 'settings') openSettings(); else if (tab === 'about') openAbout(); else if (tab === 'log') loadLog();  else readMusic();
+  if (tab === 'import') preview(); else if (tab === 'restore') loadBackups(); else if (tab === 'dup') loadDuplicates(); else if (tab === 'copy') openCopy(); else if (tab === 'bad') loadProblems(); else if (tab === 'rb') openRekordbox(); else if (tab === 'settings') openSettings(); else if (tab === 'about') openAbout(); else if (tab === 'log') loadLog(); else readMusic();
 }
 
 function say(text) { $('message').hidden = !text; $('message').textContent = text; }
@@ -673,7 +691,7 @@ async function readMusic() {
   if (!source) { music = null; chosen = null; drawTools(); return say(tr('Choose a music folder first.')); }
   if (music?.source !== source) { music = null; chosen = null; found = []; setFirst = null; setRows = []; matchPicker.reset(); setPicker.reset(); forgetFolders(); }
   drawTools();
-  if ((tab === 'match' || tab === 'set' || tab === 'live') && music) return;
+  if (['match', 'set', 'live', 'top'].includes(tab) && music) return;
   busy = tr('Reading the BPM and key of your tracks…'); refresh();
   const box = $('message'), bar = el('progress');
   box.hidden = false;
@@ -695,7 +713,7 @@ async function readMusic() {
   if (tab === 'set' && music) $('setQuery').focus();
 }
 
-function drawTools() { if (tab === 'match') drawSongs(); if (tab === 'auto') drawAuto(); if (tab === 'set') drawSet(); if (tab === 'live') { drawLive(); followLive(); } }
+function drawTools() { if (tab === 'match') drawSongs(); if (tab === 'auto') drawAuto(); if (tab === 'set') drawSet(); if (tab === 'live') { drawLive(); followLive(); } if (tab === 'top') loadTop(); }
 
 // The versions of a song; "same" ones are the original with an intro or another length.
 const VERSION = { remix: tx('Remix'), mashup: tx('Mashup'), cover: tx('Cover'), live: tx('Live'), acapella: tx('Acapella'),
@@ -1098,6 +1116,50 @@ $('saveMatches').onclick = () => save('save-matches', { track: chosen.path, trac
 const matchVersions = versionFilter('versions', 'match', [], () => match());
 for (const id of ['gap', 'words', 'goodKey', 'sameRiddim']) $(id).onchange = match;
 document.querySelectorAll('nav button').forEach(b => { b.onclick = () => show(b.dataset.tab); });
+
+// ---- Most played ----
+
+let topRows = [], topAsk = 0;
+const topChoice = () => ({ days: +$('topDays').value, count: +$('topLeast').value });
+
+async function loadTop() {
+  const mine = ++topAsk;
+  topRows = []; $('topList').replaceChildren(); $('topSince').textContent = ''; $('topNote').hidden = true;
+  $('topView').hidden = !music;
+  if (!music) return refresh();
+  try {
+    const r = await call('top', { source: folderNow(), ...topChoice() });
+    if (mine !== topAsk || tab !== 'top') return;
+    topRows = r.rows;
+    if (r.since) $('topSince').textContent = tr('The history of Serato starts on {0}.', new Date(r.since * 1000).toLocaleDateString(lang, { dateStyle: 'long' }));
+    const notes = [];
+    if (r.total > topRows.length) notes.push(tr('Only the first {0} of {1} are shown and saved.', topRows.length, r.total));
+    if (r.missing) notes.push(tr('Played too, but not in this music folder: {0:track}.', r.missing));
+    $('topNote').textContent = notes.join(' '); $('topNote').hidden = !notes.length;
+    $('topList').replaceChildren(...topRows.map(topLine));
+    if (topRows.length) {
+      const head = songHead(); head.append(el('span', 'count', tr('Plays')), el('span', 'topEnd')); $('topList').prepend(head);
+    }
+    say(topRows.length ? '' : r.since ? tr('No track was played that often in this period. Choose fewer plays, or a longer period.') : tr('The history of Serato is empty: play some tracks first.'));
+  } catch (err) { if (mine === topAsk && tab === 'top') say(err.message); }
+  refresh();
+}
+
+function topLine(s) {
+  const li = el('li'), plays = el('span', 'count', number(s.plays)), next = el('button', 'link', tr('Matches'));
+  plays.title = tr('Last time: {0}', new Date(s.last * 1000).toLocaleString(lang, { dateStyle: 'long', timeStyle: 'short' }));
+  next.type = 'button'; next.title = tr('Find what goes well after this track');
+  next.onclick = async () => {
+    show('match');
+    try { await loadFolders(); } catch (err) { return notice('error', err.message); } // where to search
+    if (tab === 'match') choose(s);
+  };
+  const end = el('span', 'topEnd'); end.append(next, playButton(s));
+  li.append(...songText(s), plays, end);
+  return li;
+}
+$('topDays').onchange = $('topLeast').onchange = () => { notice(''); loadTop(); };
+$('saveTop').onclick = () => save('save-auto', { kind: 'top', ...topChoice() }, '', r => tr('Saved: {0}', r.last));
 
 // ---- Live ----
 
@@ -1929,7 +1991,7 @@ async function restore(b, when) {
 // ---- Settings ----
 
 let prefs = {}, saving = Promise.resolve(), settingsPath = '';
-const CHOICES = ['update', 'follow', 'gap', 'words', 'goodKey', 'sameRiddim', 'setLength', 'setEach', 'setDirection', 'setJuggle', 'setWords', 'liveGap', 'liveWords', 'liveKey', 'skip', 'dest'];
+const CHOICES = ['update', 'follow', 'gap', 'words', 'goodKey', 'sameRiddim', 'setLength', 'setEach', 'setDirection', 'setJuggle', 'setWords', 'liveGap', 'liveWords', 'liveKey', 'topDays', 'topLeast', 'skip', 'dest'];
 
 function savePrefs() { // one at a time, so that the last one wins
   const settings = JSON.parse(JSON.stringify(prefs));
@@ -1986,6 +2048,7 @@ $('remember').onchange = () => {
 
 const ACTIONS = { 'import folders': tx('Folders imported'), 'save matches': tx('Matches saved as a crate'), 'save a set': tx('Set saved as a crate'),
   'save automatic crates (bpm)': tx('Crates by BPM saved'), 'save automatic crates (analyze)': tx('Crate of tracks to analyze saved'),
+  'save automatic crates (top)': tx('Crate of the most played tracks saved'),
   'save automatic crates (duplicates)': tx('Crates of duplicates saved'), 'save automatic crates (problems)': tx('Crates of problems saved'),
   'remove copies': tx('Duplicates removed'), 'remove other recordings of a title': tx('Other recordings of a title removed'),
   'remove files with a problem': tx('Files with a problem removed'), 'clean copy': tx('Clean copy made'),

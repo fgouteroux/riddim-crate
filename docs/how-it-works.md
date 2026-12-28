@@ -1,0 +1,133 @@
+# How RiddimCrate works
+
+This page explains what the program reads, what it writes, and how. File names point to the code.
+
+## In short
+
+| What | Where | Access |
+| --- | --- | --- |
+| Music files | The folder that you choose | Read only. A file you check can go to the Recycle Bin |
+| Crates | `_Serato_\Subcrates\*.crate` | Read and written, Serato closed, after a backup |
+| Serato 4 database | `%LOCALAPPDATA%\Serato\Library\master.sqlite` | Read only. Only replaced when you restore a backup |
+| Settings and log | `%APPDATA%\RiddimCrate` | Read and written |
+
+It is written in Go, without cgo. The only libraries outside the standard one are `golang.org/x/sys` (Windows functions) and `golang.org/x/text` (accents).
+
+## The window
+
+`internal/gui`
+
+The program starts a small web server on `127.0.0.1`, on a free port, and opens Microsoft Edge on it in a private window without an address bar. The page, `ui.html`, and its French texts, `fr.json`, are inside the `.exe`.
+
+- The address contains a random token, new at each start. A request without it, or for another host, is refused, so another web page cannot use the server.
+- The page and the program exchange JSON, on addresses such as `/api/match`.
+- The page keeps one connection open, `/events`. It receives the state of Serato every 2 seconds. When it closes, the window was closed, and the program stops.
+
+## Reading the music
+
+`internal/music/index.go`, `tags.go`, `sound.go`
+
+The program goes through the folder, then reads the MP3s, up to 8 at a time. Other formats are listed, but their tags are not read. A file whose size and date did not change is not read again while the window is open.
+
+### The ID3 tag
+
+An MP3 usually starts with an ID3v2 tag: `ID3`, a version, a size, then a series of frames, each with a name and a size. The program reads versions 2.2, 2.3 and 2.4 itself:
+
+| Frame (2.3 and 2.4) | Content |
+| --- | --- |
+| `TIT2`, `TPE1` | Title, artist |
+| `TBPM` | BPM, kept if it is from 40 to 250 |
+| `TKEY` | Key, converted to Camelot notation: `Am` becomes `8A` |
+| `GEOB` | Data of Serato, see below |
+
+The file is read by blocks of 16 KB, so most need a single read, and pictures are skipped without being read. Without a title, the name of the file is used.
+
+### What Serato adds
+
+Serato writes its own data in the MP3, in `GEOB` frames:
+
+- `Serato Autotags`: the BPM, as text. It is used when `TBPM` is missing.
+- `Serato BeatGrid`: only its presence is noted.
+- `Serato Markers2`: cue points and loops, in base64. Each entry has a type (`CUE` or `LOOP`), a size, a number, a position in milliseconds, a color and a name. The format was documented by [Holzhaus/serato-tags](https://github.com/Holzhaus/serato-tags).
+
+RiddimCrate does not compute BPMs or keys: it uses those that are written there.
+
+### Riddim and version
+
+- The riddim comes from the name of the folder: `93 PEPPERSEED RIDDIM (1994)` gives `pepperseed`.
+- Remix, Intro, Clean, Raw and the others come from words in the title and the name of the file.
+
+## Reading the history of Serato
+
+`internal/gui/live.go`, `top.go`, `internal/win/sqlite_windows.go`
+
+Serato DJ Pro 4 keeps its library in an SQLite database, `master.sqlite`. RiddimCrate reads one table for the tracks, `history_entry`, with one line for each track sent to a deck, and `history_session` to find the current evening.
+
+Windows comes with SQLite, in `winsqlite3.dll`. The program calls it directly:
+
+1. `sqlite3_open_v2` with the flag `SQLITE_OPEN_READONLY`: SQLite then refuses any change.
+2. `sqlite3_prepare_v2` and `sqlite3_step`, to run one `SELECT` and get its lines.
+3. `sqlite3_finalize` and `sqlite3_close`, at once, so that Serato never waits.
+
+**Live now** reads the session that is still open, every second, only while Serato runs. The columns are the deck, the start and end times, the path, the artist, the title, the BPM and the key.
+
+**Most played** counts the lines of the whole history. A track that was not marked as played, or that ended after less than 30 seconds, does not count. While Serato is open, the database is read in place. While it is closed, the program reads a temporary copy, because opening the original could leave files next to it. A song whose file was moved or removed is found again by its artist and title, or else by its file name.
+
+The structure of this database is not documented by Serato, and could change in a later version.
+
+## Choosing what to play next
+
+`internal/music/match.go`, `set.go`
+
+Two tracks are compared by:
+
+1. their riddim, which comes first;
+2. their key: the same Camelot number, or the next or previous one with the same letter;
+3. their tempo: half and double count as the same, so 75 goes with 150.
+
+A set is built one track at a time. Each candidate gets a score from the same rules, the wanted tempo, and penalties for an artist who was just there or a riddim that was already left. The best one is added if its sound is not damaged.
+
+## Finding duplicates
+
+`internal/music/duplicates.go`, `sound.go`
+
+Names and tags are not used: the program compares the sound, without the tags.
+
+1. It groups the files whose sound has exactly the same size.
+2. In each group, it computes a SHA-256 of three blocks of 64 KB: the start, the middle and the end.
+3. Before a file is removed, the whole sound is compared.
+
+So the same song in 320 and in 128 kbit/s is not a duplicate. Those are listed apart, by artist and title.
+
+Files go to the Recycle Bin with the Windows function `SHFileOperationW`. Nothing is removed on a drive that has no Recycle Bin.
+
+## Reading and writing crates
+
+`internal/serato/crate.go`, `moved.go`
+
+There is one `.crate` file for each crate. A subcrate has the name of its parents, separated by `%%`: `Reggae%%Roots.crate`. The file is a series of blocks: a name of 4 letters, a size on 4 bytes, then the data.
+
+```
+vrsn  "1.0/Serato ScratchLive Crate"
+otrk                                    one for each track
+  ptrk  "Music/Reggae/song.mp3"         its path, without the drive letter
+```
+
+Texts are in UTF-16, and numbers start with their largest byte. Blocks that the program does not know are kept as they are.
+
+When you move a crate in Serato, its file is renamed. The program finds it again by its content: nearly all its tracks must be in the folder.
+
+## Before anything is changed
+
+`internal/job`, `internal/serato/library_windows.go`
+
+1. Serato must be closed: the program looks for `Serato DJ Pro.exe` in the list of processes.
+2. The start of the operation is written in the log. If that fails, nothing is done.
+3. For crates, `Subcrates`, `SmartCrates`, `database V2`, `neworder.pref` and the database are copied to `Music\serato-backup-<date>`.
+4. Then the crates are written, with a line in the log for each.
+
+A restore first backs up the present state, copies everything next to the current files, then exchanges them by renaming. If a step fails, the previous files are put back.
+
+## What leaves the computer
+
+Nothing. The program makes no connection to the internet. The buttons of the About tab open your usual browser.

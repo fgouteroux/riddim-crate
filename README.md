@@ -17,6 +17,7 @@ Presentation: [English](https://fgouteroux.github.io/riddim-crate/en.html), [fra
 | **Import folders** | One crate per folder, with subcrates. Later imports only add the new tracks. Crates that were moved or renamed in Serato are recognized. |
 | **Automatic crates** | Crates by BPM, and one with the MP3s that still have to be analyzed. |
 | **Live now** | Follows the history of Serato and suggests tracks for the one that is playing. A click copies the title and shows Serato. Can shrink to a small window that stays on top. |
+| **Most played** | The tracks you play the most, from the history of Serato, to listen to and save as a crate. |
 | **Find matches** | Tracks that go well after another: same riddim, close tempo, compatible key. |
 | **Build a set** | A whole set from one first track, to adjust and save as a crate. |
 | **Duplicates** | The same recording in several folders, even when the names or tags differ. |
@@ -75,6 +76,8 @@ go run ./tools/resources
 ```
 
 ## Code
+
+[How it works](docs/how-it-works.md) explains what the program reads and writes, and how.
 
 | Folder | Content |
 | --- | --- |
