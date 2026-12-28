@@ -9,12 +9,15 @@ import (
 	"strings"
 )
 
-// OwnsConsole is for Windows, where a double click opens a console.
-func OwnsConsole() bool { return false }
+// OwnsConsole tells whether the program was started from the Finder, as
+// RiddimCrate.app: nobody reads what it prints. Its parent is then the first
+// program of macOS.
+func OwnsConsole() bool {
+	exe, err := os.Executable()
+	return err == nil && os.Getppid() == 1 && strings.Contains(exe, ".app/Contents/MacOS/")
+}
 
 func CloseConsole() {}
-
-func ShowError(msg string) { fmt.Fprintln(os.Stderr, msg) }
 
 // OpenWindow shows url in a private Chrome window without tabs or address bar,
 // so that it stays out of the history, or in the default browser if Chrome is

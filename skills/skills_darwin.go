@@ -11,7 +11,7 @@ const (
 	between    = " "
 )
 
-const findProgram = "find " + firstPlace + ` "$HOME/Documents" "$HOME/Downloads" "$HOME/Desktop" /Applications -maxdepth 1 -type f -name 'RiddimCrate*' -perm +111 -exec ls -t {} + 2>/dev/null | while IFS= read -r f; do "$f" -h 2>/dev/null | grep -q -e -save-set && echo "$f" && break; done`
+const findProgram = "find " + firstPlace + ` "$HOME/Documents" "$HOME/Downloads" "$HOME/Desktop" /Applications /Applications/RiddimCrate.app/Contents/MacOS "$HOME/Applications/RiddimCrate.app/Contents/MacOS" "$HOME/Downloads/RiddimCrate.app/Contents/MacOS" -maxdepth 1 -type f -name 'RiddimCrate*' -perm +111 -exec ls -t {} + 2>/dev/null | while IFS= read -r f; do "$f" -h 2>/dev/null | grep -q -e -save-set && echo "$f" && break; done`
 
 var findOnWindows = regexp.MustCompile(`(?m)^"\$env:USERPROFILE.*$`)
 
@@ -27,5 +27,11 @@ func ownSkill(text string) string {
 	).Replace(text)
 }
 
-// quoted writes a folder for the shell.
-func quoted(folder string) string { return "'" + strings.ReplaceAll(folder, "'", `'\''`) + "'" }
+// quoted writes a folder for the shell. Until the user moves the application,
+// macOS runs it from a folder that will not exist any more the next time.
+func quoted(folder string) string {
+	if strings.Contains(folder, "/AppTranslocation/") {
+		folder = "/Applications/RiddimCrate.app/Contents/MacOS"
+	}
+	return "'" + strings.ReplaceAll(folder, "'", `'\''`) + "'"
+}

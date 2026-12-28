@@ -1,4 +1,5 @@
-# Tests on Windows and on both kinds of Macs. It publishes nothing.
+# Tests on Windows and on a Mac with an Intel chip. It publishes no release: the
+# programs that it builds can be downloaded from the page of the run for a week.
 name: Test
 
 on:
@@ -14,8 +15,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-15 is an Apple chip
-        os: [windows-latest, macos-15-intel, macos-15]
+        # The program for Apple chips is compiled on the Intel Mac, but not run.
+        # To test it too, add macos-15 here: no such Mac was free.
+        os: [windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -29,9 +31,31 @@ jobs:
       - run: go vet ./...
       # -v also shows the tests that are skipped, and why
       - run: go test -v ./...
-      - run: go build -trimpath .
       # the Mac program without its own window: the page opens in a browser
       - if: runner.os == 'macOS'
         run: go vet ./...
         env:
           CGO_ENABLED: 0
+      # after the tests: nothing is kept when one fails
+      - if: runner.os == 'Windows'
+        run: go build -trimpath -o RiddimCrate.exe .
+      - if: runner.os == 'macOS'
+        run: |
+          go run ./tools/macapp
+          ditto -x -k RiddimCrate-mac.zip unpacked
+          codesign --verify --deep --strict unpacked/RiddimCrate.app
+          unpacked/RiddimCrate.app/Contents/MacOS/RiddimCrate -version
+      - if: matrix.os == 'windows-latest'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: RiddimCrate.exe
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
+      - if: matrix.os == 'macos-15-intel'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: RiddimCrate-mac.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 7

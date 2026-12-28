@@ -62,7 +62,14 @@ The settings and the log are in `%APPDATA%\RiddimCrate`.
 
 ### On a Mac
 
-A Mac version is being prepared. There is no download yet: [build it](#build) from the code. It does the same as on Windows.
+A Mac version is being prepared. There is no download yet: [build it](#build) from the code. It does the same as on Windows, and needs macOS 13 or later, with an Intel or an Apple chip.
+
+1. Open `RiddimCrate-mac.zip`, and move `RiddimCrate.app` to the Applications folder.
+2. Double-click it. It is not signed with an account of Apple, so macOS refuses the first time.
+3. Open *System Settings*, then *Privacy & Security*. At the bottom, next to the message about RiddimCrate, click *Open Anyway*, and confirm. [Apple explains it](https://support.apple.com/guide/mac-help/mh40616/mac).
+4. macOS may ask to let RiddimCrate read a disk or a folder: allow it for those that hold your music. It can ask again after an update.
+
+You can also drag a music folder onto its icon.
 
 - Files that you remove go to the Trash. A disk without a Trash is refused.
 - The program has its own window. Built without cgo, it opens Google Chrome instead, or else the default browser, without the small window, and a track cannot be dragged from there.
@@ -71,10 +78,10 @@ A Mac version is being prepared. There is no download yet: [build it](#build) fr
 - The settings and the log are in `~/Library/Application Support/RiddimCrate`.
 
 ```sh
-./RiddimCrate -dry-run "/Volumes/NAME/Music/REGGAE"
+/Applications/RiddimCrate.app/Contents/MacOS/RiddimCrate -dry-run "/Volumes/NAME/Music/REGGAE"
 ```
 
-It was tested on an Intel Mac with macOS 13: an import, a restore, Live now and dropping a track on a deck with a real Serato library on an exFAT disk, and the rest with made-up music. Not tested yet: opening Serato, the folder dialog, the Finder and the log from the program, the small window above Serato in full screen, and the window on Macs with an Apple chip.
+It was tested on an Intel Mac with macOS 13: an import, a restore, Live now and dropping a track on a deck with a real Serato library on an exFAT disk, and the rest with made-up music. Not tested yet: opening Serato, the folder dialog, the Finder and the log from the program, the small window above Serato in full screen, the first opening of the application after a download, and what macOS asks then. The program for Macs with an Apple chip is compiled, but was never run: the automatic tests run on Windows and on an Intel Mac.
 
 ### With an AI
 
@@ -112,7 +119,11 @@ On a Mac:
 go build -trimpath -o RiddimCrate .
 ```
 
-This needs the command line tools of Xcode, for the window: `xcode-select --install`.
+This needs the command line tools of Xcode, for the window: `xcode-select --install`. To make `RiddimCrate.app` and its zip, for both kinds of Macs:
+
+```sh
+go run ./tools/macapp
+```
 
 `rsrc_windows_amd64.syso` holds the icon, made from `icon.ico`, and what Windows shows in the properties of the program. After a change of the icon, or of the version in `internal/about`, make it again:
 

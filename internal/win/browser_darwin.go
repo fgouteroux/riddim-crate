@@ -2,7 +2,12 @@
 
 package win
 
-import "fmt"
+import (
+	"fmt"
+	"os"
+)
+
+func ShowError(msg string) { fmt.Fprintln(os.Stderr, msg) }
 
 // CanDrag is false here: a page of a browser cannot give a file of the disk.
 func CanDrag() bool { return false }

@@ -21,6 +21,14 @@ import (
 // macOS only draws windows from the first thread of the program.
 func init() { runtime.LockOSThread() }
 
+// ShowError shows a message until the user closes it. It must be called from the
+// main function.
+func ShowError(msg string) {
+	text := C.CString(msg)
+	defer C.free(unsafe.Pointer(text))
+	C.rcError(text)
+}
+
 // CanDrag tells whether a track can be dragged to another program.
 func CanDrag() bool { return native.Load() }
 

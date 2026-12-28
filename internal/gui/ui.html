@@ -2436,6 +2436,13 @@ $('follow').onchange = changed;
 $('import').onclick = runImport;
 $('all').onclick = () => { nodes.forEach(n => setSelected(n, true)); render(); };
 $('none').onclick = () => { selected.clear(); render(); };
+// openFolder is called by the Mac window, for a folder dropped on the icon
+async function openFolder(path) {
+  await started;
+  if (busy) return;
+  if (mini) await setMini(false);
+  $('source').value = path; show('import');
+}
 $('pick').onclick = async () => {
   busy = tr('Choose a folder in the Windows dialog.'); render();
   try {
@@ -2472,7 +2479,7 @@ function paintTest() {
   $('test').textContent = tr('Test mode: crates are written to {0}, not to Serato.', testOutput);
 }
 
-call('start').then(s => {
+const started = call('start').then(s => {
   prefs = s.settings; settingsPath = s.settingsFile; $('logPath').textContent = $('logFile').textContent = s.logFile; about = s.about; $('version').textContent = about.version; setFrench(s.french);
   mac = s.mac; canDrag = s.drag; $('miniOn').hidden = !canDrag; // both need a window of the program
   $('source').value = s.source || prefs.source || '';

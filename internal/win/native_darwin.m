@@ -33,6 +33,7 @@ enum { DROPPED = 1, NOT_DROPPED = 0, NO_WINDOW = -1, NO_BUTTON = -2, NO_FILE = -
 @property RCPanel *mini; // holds the page instead of window while it is not nil
 @property RCWebView *web;
 @property NSURL *home;
+@property NSString *folder; // dropped on the icon, not given to the page yet
 @property NSEvent *last; // of the mouse, in this window
 @property (copy) void (^ended)(int);
 @end
@@ -110,6 +111,23 @@ static RCWindow *shown; // main thread only
 }
 
 - (BOOL)applicationSupportsSecureRestorableState:(NSApplication *)app { return YES; }
+
+// A folder dropped on the icon, before or after the page is there.
+- (void)application:(NSApplication *)app openURLs:(NSArray<NSURL *> *)urls {
+	if (!urls.firstObject.isFileURL) return;
+	self.folder = urls.firstObject.path;
+	[self giveFolder];
+}
+
+- (void)webView:(WKWebView *)web didFinishNavigation:(WKNavigation *)n { [self giveFolder]; }
+
+- (void)giveFolder {
+	NSString *folder = self.folder;
+	if (!folder) return;
+	[self.web callAsyncJavaScript:@"if (!window.openFolder) return false; openFolder(folder); return true" arguments:@{ @"folder" : folder } inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:^(id taken, NSError *e) {
+		if ([taken isEqual:@YES] && self.folder == folder) self.folder = nil;
+	}];
+}
 
 // Only the page of the program is shown here.
 - (void)webView:(WKWebView *)web decidePolicyForNavigationAction:(WKNavigationAction *)action decisionHandler:(void (^)(WKNavigationActionPolicy))decide {
@@ -217,6 +235,19 @@ int rcShow(const char *url, const char **words) {
 		[r.window orderOut:nil];
 	}
 	return 1;
+}
+
+void rcError(const char *text) {
+	@autoreleasepool {
+		[NSApplication sharedApplication];
+		[NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+		[NSApp activateIgnoringOtherApps:YES];
+		NSAlert *a = [NSAlert new];
+		a.alertStyle = NSAlertStyleCritical;
+		a.messageText = @"RiddimCrate";
+		a.informativeText = @(text) ?: @"";
+		[a runModal];
+	}
 }
 
 void rcClose(void) {

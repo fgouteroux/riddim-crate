@@ -2,6 +2,8 @@
 *.exe
 *.exe~
 /RiddimCrate
+/RiddimCrate.app/
+/RiddimCrate-mac.zip
 
 # files of the user, written in test mode or by an export
 riddimcrate-settings.json
