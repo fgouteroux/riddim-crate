@@ -27,6 +27,7 @@ type SetOptions struct {
 	Without   []string // versions to leave out; "" is the original
 	Quality   int      // see goodQuality
 	Seed      uint64   // another seed gives another set
+	Prefer    []*Track // chosen before the others when they fit
 }
 
 // Shorter files are jingles, longer ones are whole mixes.
@@ -232,6 +233,9 @@ func (b *SetBuilder) choose(before, after, later []*Track, aim float64, skip map
 				}
 				if artists[b.artist(t)] {
 					s -= 6
+				}
+				if slices.Contains(b.O.Prefer, t) {
+					s += 6
 				}
 				if t.CueCount > 0 {
 					s += 0.5

@@ -23,6 +23,10 @@ USAGE
 
   Imports from the command line. Options can go before or after the folder.
 
+  .\RiddimCrate.exe -find "WORDS" | -set IDS | -save-set "NAME" [options]
+
+  Finds tracks and builds a set, for scripts and assistants: see SETS below.
+
 OPTIONS
   -update        add new tracks to crates that already exist
                  (without it, existing crates are left untouched)
@@ -46,6 +50,31 @@ EXAMPLES
 
   Import under another name, then open Serato:
     .\RiddimCrate.exe -update -open -name "Warm up" "E:\Music\REGGAE"
+
+SETS
+  These commands answer in JSON. Each track has an id, to use in the next one.
+  The music folder is the last one used in the window, unless you give another.
+
+  -find "WORDS"      tracks with all these words in the artist, the title, the
+                     file name or the riddim; can be repeated
+  -set ID,ID,...     build a set and show it, without writing anything. It opens
+                     with the first track; the others (8 at most) are in it too
+  -save-set "NAME"   save the tracks of -tracks as a crate, in this order. Serato
+                     must be closed. Works with -dry-run and -out
+  -tracks ID,ID,...  the tracks to save
+
+  With -set:
+  -minutes 60        length of the set
+  -each 3            minutes that each track plays
+  -tempo same        same, up or down
+  -riddim 3          most tracks in a row on the same riddim
+  -prefer ID,ID,...  tracks to use before the others when they fit
+  -in "FOLDER"       look for the other tracks in this folder only; can be repeated
+  -lyrics clean      clean, notraw (all but Raw / Dirty) or raw
+  -quality 320       smallest bitrate, in kbit/s
+  -without LIST      versions to leave out: original, remix, mashup, cover, live,
+                     acapella, instrumental, dubplate, intro, edit
+  -another 1         another number gives another set
 
 GOOD TO KNOW
   - Close Serato before importing.
@@ -84,18 +113,9 @@ func parseArgs(args []string) (job.Options, error) {
 	fs.BoolVar(&o.Recreate, "recreate", false, "")
 	version := fs.Bool("version", false, "")
 
-	// flag stops at the first argument that is not an option: resume after it
-	// to accept options placed after the folder.
-	var folders []string
-	for rest := args; len(rest) > 0; {
-		if err := fs.Parse(rest); err != nil {
-			return o, friendlyError(err)
-		}
-		rest = fs.Args()
-		if len(rest) > 0 {
-			folders = append(folders, rest[0])
-			rest = rest[1:]
-		}
+	folders, err := parseAll(fs, args)
+	if err != nil {
+		return o, err
 	}
 
 	if *version {
@@ -119,6 +139,24 @@ func parseArgs(args []string) (job.Options, error) {
 		return o, errors.New(`remove the \ at the end of the folder: "E:\Music", not "E:\Music\"`)
 	}
 	return o, nil
+}
+
+// parseAll reads the options, and returns the other arguments. flag stops at the
+// first one that is not an option: resume after it to accept options placed
+// after the folder.
+func parseAll(fs *flag.FlagSet, args []string) ([]string, error) {
+	var folders []string
+	for rest := args; len(rest) > 0; {
+		if err := fs.Parse(rest); err != nil {
+			return nil, friendlyError(err)
+		}
+		rest = fs.Args()
+		if len(rest) > 0 {
+			folders = append(folders, rest[0])
+			rest = rest[1:]
+		}
+	}
+	return folders, nil
 }
 
 func friendlyError(err error) error {

@@ -70,7 +70,8 @@ func TestParseArgsErrors(t *testing.T) {
 
 // The help must mention every accepted option.
 func TestHelpListsEveryOption(t *testing.T) {
-	for _, name := range []string{"-name", "-out", "-update", "-dry-run", "-open", "-gui", "-recreate", "-version", "-help"} {
+	for _, name := range []string{"-name", "-out", "-update", "-dry-run", "-open", "-gui", "-recreate", "-version", "-help",
+		"-find", "-set", "-save-set", "-tracks", "-minutes", "-each", "-tempo", "-riddim", "-prefer", "-in", "-lyrics", "-quality", "-without", "-another"} {
 		if !strings.Contains(helpText, "  "+name) && !strings.Contains(helpText, ", "+name) {
 			t.Errorf("%s missing from the help", name)
 		}

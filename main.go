@@ -17,6 +17,13 @@ import (
 )
 
 func main() {
+	if isSetCommand(os.Args[1:]) {
+		if err := setCommand(os.Args[1:], os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, "Error:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	fromExplorer := win.OwnsConsole()
 	o, err := parseArgs(os.Args[1:])
 

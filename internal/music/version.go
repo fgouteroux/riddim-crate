@@ -20,6 +20,9 @@ const (
 	edit         = "edit"  // the original song, made longer or shorter
 )
 
+// Versions are all those that a track can have, besides the original.
+var Versions = []string{Remix, mashup, cover, Live, acapella, Instrumental, dubplate, intro, edit}
+
 // versionRule finds a version by a word that is clear anywhere, or by one that
 // only counts in brackets or at the end: "Cover Girl" is not a cover.
 type versionRule struct {

@@ -19,7 +19,7 @@ Presentation: [English](https://fgouteroux.github.io/riddim-crate/en.html), [fra
 | **Live now** | Follows the history of Serato and suggests tracks for the one that is playing. Drag a track by its handle to a deck, or click it to copy the title and show Serato. Can shrink to a small window that stays on top. |
 | **Most played** | The tracks you play the most, from the history of Serato, to listen to and save as a crate. |
 | **Find matches** | Tracks that go well after another: same riddim, close tempo, compatible key, and the quality you want. The tracks have a handle here too. |
-| **Build a set** | A whole set from one first track, to adjust and save as a crate. |
+| **Build a set** | A whole set from one first track, with the other tracks that you want in it, to adjust and save as a crate. |
 | **Duplicates** | The same recording in several folders, even when the names or tags differ. |
 | **Problems** | Files that are unreadable, cut short, badly named, or without tags. An MP3 inside a WAV file can be repaired without loss. |
 | **Clean copy** | Copies the music to another drive without the duplicates, with the crates. |
@@ -55,6 +55,12 @@ It also works from the command line:
 
 The settings and the log are in `%APPDATA%\RiddimCrate`.
 
+### With Claude
+
+[`skills/riddimcrate-set`](skills/riddimcrate-set/SKILL.md) is a skill for [Claude Code](https://claude.com/claude-code): ask for a set in plain words, such as "one hour around Murder She Wrote and Bam Bam". Claude suggests songs of the same style, looks for them in your library with the commands `-find` and `-set`, and saves the set with `-save-set` once you agree. To use it, copy the folder to `%USERPROFILE%\.claude\skills`.
+
+This part is optional, and it is not offline: what you ask, and the titles, artists and folder names that are found, are sent to Claude. RiddimCrate itself still sends nothing.
+
 ## Limits
 
 - It never loads or starts a track by itself: you drop the track on the deck.
@@ -81,7 +87,8 @@ go run ./tools/resources
 
 | Folder | Content |
 | --- | --- |
-| `main.go`, `args.go` | Start of the program, and command line |
+| `main.go`, `args.go`, `sets.go` | Start of the program, and command line |
+| `skills` | How Claude builds a set with the command line |
 | `internal/gui` | The window: the page `ui.html`, its French texts `fr.json`, and the local web server behind it |
 | `internal/job` | What changes something: import, settings folder, log |
 | `internal/music` | Reading of the tracks, matches, sets, duplicates, problems, clean copy, rekordbox |

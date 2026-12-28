@@ -1,0 +1,146 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"riddim-crate/internal/fixture"
+	"riddim-crate/internal/music"
+	"riddim-crate/internal/serato"
+)
+
+func TestSetCommands(t *testing.T) {
+	root, out := t.TempDir(), t.TempDir()
+	song := func(dir, artist, title string, bpm int) {
+		f := [][]byte{fixture.Frame(3, "TIT2", fixture.Text(title)), fixture.Frame(3, "TPE1", fixture.Text(artist)), fixture.Frame(3, "TKEY", fixture.Text("Am"))}
+		if bpm > 0 {
+			f = append(f, fixture.Frame(3, "TBPM", fixture.Text(fmt.Sprint(bpm))))
+		}
+		fixture.Put(t, filepath.Join(root, dir, title+".mp3"), string(append(fixture.ID3(3, f...), fixture.MP3(3000)...)))
+	}
+	for i := range 12 {
+		song("Reggae", fmt.Sprintf("Artist %d", i), fmt.Sprintf("Song %d", i), 85+i%4)
+	}
+	fixture.Put(t, filepath.Join(root, "Reggae", "\u00c9t\u00e9", "D\u00e9j\u00e0 $vu's.mp3"), string(append(fixture.ID3(3, fixture.Frame(3, "TBPM", fixture.Text("88"))), fixture.MP3(3000)...)))
+	song("Pop", "Someone", "Far away", 140)
+	song("Pop", "Someone", "Unknown", 0)
+
+	run := func(answer any, args ...string) error {
+		var b bytes.Buffer
+		err := setCommand(append(args, root), &b)
+		if err == nil {
+			for _, c := range b.Bytes() {
+				if c >= 0x80 {
+					t.Fatalf("%q: a special character was written", args)
+				}
+			}
+			if err := json.Unmarshal(b.Bytes(), answer); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return err
+	}
+	var f struct{ Found []found }
+	if err := run(&f, "-find", "song", "-find", "d\u00e9j\u00e0", "-find", "far", "-find", "unknown", "-find", "nothing"); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Found) != 5 || f.Found[0].Total != 12 || len(f.Found[1].Tracks) != 1 || f.Found[1].Tracks[0].Title != "D\u00e9j\u00e0 $vu's" || f.Found[1].Tracks[0].Folder != "Reggae/\u00c9t\u00e9" ||
+		f.Found[2].Tracks[0].Folder != "Pop" || f.Found[4].Total != 0 {
+		t.Fatalf("%+v", f)
+	}
+	songs, far, unknown := f.Found[0].Tracks, f.Found[2].Tracks[0], f.Found[3].Tracks[0]
+	accent := f.Found[1].Tracks[0]
+
+	type answer struct {
+		Asked, Count   int
+		Missed, Tracks []foundTrack
+	}
+	var s answer
+	ids := strings.Join([]string{songs[0].ID, accent.ID, far.ID}, ",")
+	if err := run(&s, "-set", ids, "-minutes", "18", "-prefer", songs[5].ID, "-in", "reggae"); err != nil {
+		t.Fatal(err)
+	}
+	if s.Asked != 6 || s.Count != 6 || len(s.Missed) != 1 || s.Missed[0].ID != far.ID || s.Tracks[0].ID != songs[0].ID || s.Tracks[0].Why != "first" {
+		t.Fatalf("%+v", s)
+	}
+	why := map[string]string{}
+	var order []string
+	for _, r := range s.Tracks {
+		why[r.ID] = r.Why
+		order = append(order, r.ID)
+	}
+	if why[accent.ID] != "wanted" || why[songs[5].ID] != "preferred" {
+		t.Errorf("%v", why)
+	}
+	if files, _ := os.ReadDir(out); len(files) > 0 {
+		t.Error("a set was written before it was saved")
+	}
+
+	// the tracks are saved in the order that is given, in test mode
+	slices.Reverse(order)
+	var r struct {
+		Saved bool
+		Crate string
+		Count int
+	}
+	file := filepath.Join(out, music.SetCrate+"%%Friday.crate")
+	save := []string{"-save-set", "Friday", "-tracks", strings.Join(order, ","), "-out", out}
+	if err := run(&r, append(save, "-dry-run")...); err != nil || r.Saved || r.Count != 6 {
+		t.Errorf("%+v, %v", r, err)
+	}
+	if _, err := os.Stat(file); err == nil {
+		t.Error("the dry run wrote a crate")
+	}
+	if err := run(&r, save...); err != nil || !r.Saved || r.Crate != music.SetCrate+" > Friday" {
+		t.Fatalf("%+v, %v", r, err)
+	}
+	data, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paths, _ := serato.CratePaths(data)
+	var saved []string
+	for _, p := range paths {
+		saved = append(saved, trackID(&music.Track{Path: p}))
+	}
+	if !slices.Equal(saved, order) {
+		t.Errorf("saved %v, want %v", saved, order)
+	}
+
+	one := songs[0].ID
+	for args, want := range map[string]string{
+		"-set|" + unknown.ID:                                      "no BPM",
+		"-set|0123456789":                                         "no track has the id",
+		"-set|":                                                   "at least one",
+		"-set|" + strings.Repeat(one+",", 10):                     "at most",
+		"-set|" + one + "|-in|Nowhere":                            "no music in this folder",
+		"-set|" + one + "|-in|Reg":                                "no music in this folder",
+		"-set|" + one + "|-tempo|fast":                            "-tempo is",
+		"-set|" + one + "|-each|NaN":                              "-each from",
+		"-set|" + one + "|-without|zouk":                          "unknown version",
+		"-set|" + one + "|-update":                                "unknown option",
+		"-set|" + one + "|-find|a":                                "only one of",
+		"-save-set|A":                                             "-tracks",
+		"-save-set| |-tracks|" + one:                              "a name",
+		"-save-set|A|-dry-run|-tracks|1," + one:                   "no track has the id",
+		"-save-set|A|-out|" + out + "|-tracks|" + one + "," + one: "twice",
+	} {
+		if err := run(&s, strings.Split(args, "|")...); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, want %q", args, err, want)
+		}
+	}
+}
+
+func TestIsSetCommand(t *testing.T) {
+	for args, want := range map[string]bool{"-find|x": true, "--set=1": true, `E:\M|-save-set|A`: true, `E:\set`: false, "set": false, "-update|E:\\M": false, "": false} {
+		if got := isSetCommand(strings.Split(args, "|")); got != want {
+			t.Errorf("%s: %v", args, got)
+		}
+	}
+}
