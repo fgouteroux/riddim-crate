@@ -140,7 +140,7 @@ When you move a crate in Serato, its file is renamed. The program finds it again
 
 1. Serato must be closed: the program looks for `Serato DJ Pro.exe` in the list of processes.
 2. The start of the operation is written in the log. If that fails, nothing is done.
-3. For crates, `Subcrates`, `SmartCrates`, `database V2`, `neworder.pref` and the database are copied to a folder named `serato-backup-<date>`, in the Music folder or in the one chosen in the Serato backups tab. If that folder is not there, for example because its drive is not connected, nothing is changed.
+3. For crates, `Subcrates`, `SmartCrates`, `database V2`, `neworder.pref` and the database are copied to a folder named `serato-backup-<date>`, in the Music folder or in the one chosen in the Serato backups tab. Serato keeps the crates of a track on the drive of that track, so the `_Serato_` folders of the other connected drives are copied too, each in a folder such as `Drive D`. A restore puts all of them back, and needs the same drives. If the backup folder is not there, for example because its drive is not connected, nothing is changed.
 4. Then the crates are written, with a line in the log for each.
 
 The Serato backups tab compares the `.crate` files of a backup with the present ones, by the paths of their tracks. This only reads, so Serato can stay open. If the drive of the backup is not connected, or if another drive has its letter, nothing is compared.

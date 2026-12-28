@@ -38,19 +38,18 @@ type SavedTrack struct {
 	State string `json:"state"` // Same, Gone or Added; "" as above
 }
 
-// present returns the folder of the crates in use, or "" if the drive of the
-// backup is not connected.
-func (b Saved) present() string {
-	dir := filepath.Join(b.Serato, "Subcrates")
-	if info, err := os.Stat(b.Serato); err != nil || !info.IsDir() {
-		return ""
-	}
-	if b.serial != 0 {
-		if serial, err := volumeSerial(b.Serato); err != nil || serial != b.serial {
-			return ""
+// present reports whether the drives of the backup are connected.
+func (b Saved) present() bool {
+	return !slices.ContainsFunc(b.parts(), func(p part) bool {
+		if info, err := os.Stat(p.Serato); err != nil || !info.IsDir() {
+			return true
 		}
-	}
-	return dir
+		if p.serial == 0 {
+			return false
+		}
+		serial, err := volumeSerial(p.Serato)
+		return err != nil || serial != p.serial
+	})
 }
 
 // crateFiles returns the files of the crates of a folder, by comparison key.
@@ -74,24 +73,27 @@ func crateName(file string) string { return strings.TrimSuffix(filepath.Base(fil
 // also reports whether they could be compared with the present library. Nothing
 // is written.
 func (b Saved) Contents() ([]SavedCrate, bool, error) {
-	then, err := crateFiles(filepath.Join(b.Dir, "Subcrates"))
-	if err != nil {
-		return nil, false, err
-	}
-	now, dir := map[string]string{}, b.present()
-	if dir != "" {
-		if now, err = crateFiles(dir); err != nil {
-			return nil, false, err
-		}
-	}
+	compared := b.present()
 	type pair struct{ then, now string } // files; one of them can be missing
 	var pairs []pair
-	for key, file := range then {
-		pairs = append(pairs, pair{file, now[key]})
-	}
-	for key, file := range now {
-		if _, ok := then[key]; !ok {
-			pairs = append(pairs, pair{"", file})
+	for _, p := range b.parts() {
+		then, err := crateFiles(filepath.Join(p.dir, "Subcrates"))
+		if err != nil {
+			return nil, false, err
+		}
+		now := map[string]string{}
+		if compared {
+			if now, err = crateFiles(filepath.Join(p.Serato, "Subcrates")); err != nil {
+				return nil, false, err
+			}
+		}
+		for key, file := range then {
+			pairs = append(pairs, pair{file, now[key]})
+		}
+		for key, file := range now {
+			if _, ok := then[key]; !ok {
+				pairs = append(pairs, pair{"", file})
+			}
 		}
 	}
 	// there can be thousands of files, and opening them is slow
@@ -101,7 +103,7 @@ func (b Saved) Contents() ([]SavedCrate, bool, error) {
 	for range min(8, runtime.NumCPU()) {
 		wg.Go(func() {
 			for i := range jobs {
-				out[i], errs[i] = compareCrate(pairs[i].then, pairs[i].now, dir != "")
+				out[i], errs[i] = compareCrate(pairs[i].then, pairs[i].now, compared)
 			}
 		})
 	}
@@ -113,8 +115,43 @@ func (b Saved) Contents() ([]SavedCrate, bool, error) {
 	if err := errors.Join(errs...); err != nil {
 		return nil, false, err
 	}
-	sort.Slice(out, func(i, j int) bool { return PathKey(out[i].Name) < PathKey(out[j].Name) })
-	return out, dir != "", nil
+	sort.SliceStable(out, func(i, j int) bool { return PathKey(out[i].Name) < PathKey(out[j].Name) })
+	merged := out[:0]
+	for _, c := range out {
+		if n := len(merged); n > 0 && PathKey(merged[n-1].Name) == PathKey(c.Name) {
+			merged[n-1] = merged[n-1].with(c)
+		} else {
+			merged = append(merged, c)
+		}
+	}
+	return merged, compared, nil
+}
+
+// with adds the part of the same crate that is on another drive.
+func (c SavedCrate) with(o SavedCrate) SavedCrate {
+	if c.State == Unknown || o.State == Unknown {
+		return SavedCrate{Name: c.Name, State: Unknown}
+	}
+	if c.State == o.State {
+		c.Total, c.Gone, c.Added = c.Total+o.Total, c.Gone+o.Gone, c.Added+o.Added
+		return c
+	}
+	out := SavedCrate{Name: c.Name, State: Same}
+	for _, p := range []SavedCrate{c, o} {
+		switch p.State {
+		case Gone:
+			p.Gone = p.Total
+		case Added:
+			p.Total, p.Added = 0, p.Total
+		case Reordered:
+			out.State = Reordered
+		}
+		out.Total, out.Gone, out.Added = out.Total+p.Total, out.Gone+p.Gone, out.Added+p.Added
+	}
+	if out.Gone+out.Added > 0 {
+		out.State = Changed
+	}
+	return out
 }
 
 // compareCrate tells what became of a crate, from its file in the backup and
@@ -168,9 +205,9 @@ func compareCrate(then, now string, compared bool) (SavedCrate, error) {
 
 // Tracks lists the tracks of a crate in the backup, then those added since.
 func (b Saved) Tracks(crate string) ([]SavedTrack, error) {
-	key, dir := PathKey(crate), b.present()
+	key, compared := PathKey(crate), b.present()
 	read := func(dir string) ([]string, bool, error) {
-		files, err := crateFiles(dir)
+		files, err := crateFiles(filepath.Join(dir, "Subcrates"))
 		if err != nil {
 			return nil, false, err
 		}
@@ -185,36 +222,40 @@ func (b Saved) Tracks(crate string) ([]SavedTrack, error) {
 		paths, err := CratePaths(data)
 		return paths, true, err
 	}
-	then, saved, err := read(filepath.Join(b.Dir, "Subcrates"))
-	if err != nil {
-		return nil, err
-	}
-	var now []string
-	there := false
-	if dir != "" {
-		if now, there, err = read(dir); err != nil {
+	found := false
+	out, since := []SavedTrack{}, []SavedTrack{}
+	for _, p := range b.parts() {
+		then, saved, err := read(p.dir)
+		if err != nil {
 			return nil, err
 		}
+		var now []string
+		there := false
+		if compared {
+			if now, there, err = read(p.Serato); err != nil {
+				return nil, err
+			}
+		}
+		found = found || saved || there
+		gone := map[string]bool{}
+		for _, p := range missing(then, now) {
+			gone[p] = true
+		}
+		for _, p := range then {
+			t := SavedTrack{Path: p}
+			if gone[p] && compared {
+				t.State = Gone
+			} else if compared {
+				t.State = Same
+			}
+			out = append(out, t)
+		}
+		for _, p := range missing(now, then) {
+			since = append(since, SavedTrack{p, Added})
+		}
 	}
-	if !saved && !there {
+	if !found {
 		return nil, errors.New("crate not found")
 	}
-	gone := map[string]bool{}
-	for _, p := range missing(then, now) {
-		gone[p] = true
-	}
-	out := []SavedTrack{}
-	for _, p := range then {
-		t := SavedTrack{Path: p}
-		if gone[p] && dir != "" {
-			t.State = Gone
-		} else if dir != "" {
-			t.State = Same
-		}
-		out = append(out, t)
-	}
-	for _, p := range missing(now, then) {
-		out = append(out, SavedTrack{p, Added})
-	}
-	return out, nil
+	return append(out, since...), nil
 }

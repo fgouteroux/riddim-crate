@@ -34,7 +34,7 @@ A *riddim* is the instrumental of a reggae or dancehall song. Many artists recor
 
 - The sound is never modified. A repaired file is a new file, and the original goes to the Recycle Bin.
 - A file is only removed if you ask for it and confirm, and it goes to the Recycle Bin.
-- The Serato library is backed up before crates are written there, and whenever you ask. Backups go to the Music folder, or to another one that you choose, for example on an external drive.
+- The Serato library is backed up before crates are written there, and whenever you ask. The crates of the external drives that are connected are included. Backups go to the Music folder, or to another one that you choose, for example on an external drive.
 - Serato must be closed for anything that changes its library.
 - Every change is written to a log, with its date and time. The Log tab shows it.
 

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -16,16 +17,38 @@ import (
 type manifest struct {
 	Serato string `json:"serato"` // _Serato_ folder
 	Volume uint32 `json:"volume"` // serial number of its drive
+
+	Others []savedDrive `json:"others,omitempty"` // the other drives
+}
+
+type savedDrive struct {
+	Serato string `json:"serato"`
+	Volume uint32 `json:"volume"`
+	Folder string `json:"folder"` // in the backup
+}
+
+// part is what a backup holds for one drive.
+type part struct {
+	Serato string // _Serato_ folder
+	serial uint32 // of its drive; 0 if unknown
+	dir    string // folder of the backup that holds it
 }
 
 const manifestName = "serato-backup.json"
 
-func (l Library) writeManifest(dir string) error {
+func (l Library) writeManifest(dir string, others []part) error {
 	serial, err := volumeSerial(l.Serato)
 	if err != nil {
 		return err
 	}
-	data, err := json.MarshalIndent(manifest{l.Serato, serial}, "", "  ")
+	m := manifest{Serato: l.Serato, Volume: serial}
+	for _, o := range others {
+		if serial, err = volumeSerial(o.Serato); err != nil {
+			return err
+		}
+		m.Others = append(m.Others, savedDrive{o.Serato, serial, o.dir})
+	}
+	data, err := json.MarshalIndent(m, "", "  ")
 	if err != nil {
 		return err
 	}
@@ -40,7 +63,16 @@ type Saved struct {
 	Serato string    `json:"serato"` // where it would be restored
 	Dir    string    `json:"dir"`
 	serial uint32    // 0 if unknown
+	others []part    // the other drives
 }
+
+// parts returns what the backup holds, drive by drive.
+func (b Saved) parts() []part {
+	return append([]part{{b.Serato, b.serial, b.Dir}}, b.others...)
+}
+
+// isSerato tells whether a path of a manifest can be written to.
+func isSerato(dir string) bool { return filepath.IsAbs(dir) && filepath.Base(dir) == "_Serato_" }
 
 // names of the backups, including those of the first version of the program
 var backupNames = []string{"serato-backup-2006-01-02-150405", "Sauvegarde Serato 2006-01-02 150405"}
@@ -87,25 +119,35 @@ func (l Library) backupsIn(folder string) ([]Saved, error) {
 		if info, err := os.Stat(filepath.Join(b.Dir, filepath.Base(l.Database), "master.sqlite")); err != nil || !info.Mode().IsRegular() {
 			continue
 		}
-		crates, err := os.ReadDir(filepath.Join(b.Dir, "Subcrates"))
-		if err != nil {
+		if _, err := os.Stat(filepath.Join(b.Dir, "Subcrates")); err != nil {
 			continue
-		}
-		for _, c := range crates {
-			if strings.EqualFold(filepath.Ext(c.Name()), ".crate") {
-				b.Crates++
-			}
 		}
 		data, err := os.ReadFile(filepath.Join(b.Dir, manifestName))
 		if err == nil {
 			var m manifest
-			if json.Unmarshal(data, &m) != nil || !filepath.IsAbs(m.Serato) || filepath.Base(m.Serato) != "_Serato_" {
+			if json.Unmarshal(data, &m) != nil || !isSerato(m.Serato) || slices.ContainsFunc(m.Others, func(o savedDrive) bool {
+				return !isSerato(o.Serato) || !filepath.IsLocal(o.Folder) || filepath.Base(o.Folder) != o.Folder
+			}) {
 				continue
 			}
 			b.Serato, b.serial = m.Serato, m.Volume
+			for _, o := range m.Others {
+				b.others = append(b.others, part{o.Serato, o.Volume, filepath.Join(b.Dir, o.Folder)})
+			}
 		} else if !errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
+		names := map[string]bool{} // a crate can have tracks on several drives
+		for _, p := range b.parts() {
+			files, err := crateFiles(filepath.Join(p.dir, "Subcrates"))
+			if err != nil {
+				return nil, err
+			}
+			for name := range files {
+				names[name] = true
+			}
+		}
+		b.Crates = len(names)
 		out = append(out, b)
 	}
 	return out, nil
@@ -123,19 +165,27 @@ const (
 // the returned folder is that backup. Serato must be closed.
 func (l Library) Restore(b Saved) (string, error) {
 	l.Serato = b.Serato
-	if info, err := os.Stat(l.Serato); err != nil || !info.IsDir() {
-		return "", fmt.Errorf("%s not found: connect the drive of this backup", l.Serato)
-	}
-	if b.serial != 0 {
-		serial, err := volumeSerial(l.Serato)
-		if err != nil {
-			return "", err
+	var folders []string // whatever is replaced is backed up first
+	for _, p := range b.parts() {
+		if info, err := os.Stat(p.Serato); err != nil || !info.IsDir() {
+			return "", fmt.Errorf("%s not found: connect the drive of this backup", p.Serato)
 		}
-		if serial != b.serial {
-			return "", fmt.Errorf("the drive %s is not the one of this backup", filepath.VolumeName(l.Serato))
+		if p.serial != 0 {
+			serial, err := volumeSerial(p.Serato)
+			if err != nil {
+				return "", err
+			}
+			if serial != p.serial {
+				return "", fmt.Errorf("the drive %s is not the one of this backup", filepath.VolumeName(p.Serato))
+			}
 		}
+		folders = append(folders, p.Serato)
 	}
-	swaps, err := l.swaps(b.Dir)
+	if l.Folders != nil {
+		folders = append(folders, l.Folders()...)
+	}
+	l.Folders = func() []string { return folders }
+	swaps, err := l.swaps(b)
 	if err != nil {
 		return "", err
 	}
@@ -150,37 +200,57 @@ func (l Library) Restore(b Saved) (string, error) {
 }
 
 // swaps lists what to replace. Items missing from the backup are left alone,
-// except next to the database: a leftover journal would damage it.
-func (l Library) swaps(dir string) ([]swap, error) {
+// except next to a database: a leftover journal would damage it.
+func (l Library) swaps(b Saved) ([]swap, error) {
 	var out []swap
-	for _, name := range seratoItems {
-		src := filepath.Join(dir, name)
+	for _, p := range b.parts() {
+		for _, name := range seratoItems {
+			src := filepath.Join(p.dir, name)
+			if _, err := os.Stat(src); err == nil {
+				out = append(out, swap{src, filepath.Join(p.Serato, name)})
+			} else if !errors.Is(err, fs.ErrNotExist) {
+				return nil, err
+			}
+		}
+		src := filepath.Join(p.dir, savedDriveDatabase)
 		if _, err := os.Stat(src); err == nil {
-			out = append(out, swap{src, filepath.Join(l.Serato, name)})
+			files, err := databaseSwaps(src, filepath.Join(p.Serato, driveDatabase))
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, files...)
 		} else if !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
 		}
 	}
-	// only the files: the subfolder holds the backups made by Serato itself
-	from := filepath.Join(dir, filepath.Base(l.Database))
-	names := map[string]bool{}
-	files, err := os.ReadDir(from)
+	files, err := databaseSwaps(filepath.Join(b.Dir, filepath.Base(l.Database)), l.Database)
+	return append(out, files...), err
+}
+
+// databaseSwaps replaces only the files: the subfolder holds the backups made by
+// Serato itself.
+func databaseSwaps(from, to string) ([]swap, error) {
+	present, err := os.ReadDir(to)
+	if errors.Is(err, fs.ErrNotExist) {
+		return []swap{{from, to}}, nil
+	} else if err != nil {
+		return nil, err
+	}
+	saved, err := os.ReadDir(from)
 	if err != nil {
 		return nil, err
 	}
-	for _, f := range files {
+	var out []swap
+	names := map[string]bool{}
+	for _, f := range saved {
 		if f.Type().IsRegular() {
 			names[strings.ToLower(f.Name())] = true
-			out = append(out, swap{filepath.Join(from, f.Name()), filepath.Join(l.Database, f.Name())})
+			out = append(out, swap{filepath.Join(from, f.Name()), filepath.Join(to, f.Name())})
 		}
 	}
-	files, err = os.ReadDir(l.Database)
-	if err != nil {
-		return nil, err
-	}
-	for _, f := range files {
+	for _, f := range present {
 		if f.Type().IsRegular() && !names[strings.ToLower(f.Name())] && !strings.Contains(f.Name(), ".restore-") {
-			out = append(out, swap{"", filepath.Join(l.Database, f.Name())})
+			out = append(out, swap{"", filepath.Join(to, f.Name())})
 		}
 	}
 	return out, nil

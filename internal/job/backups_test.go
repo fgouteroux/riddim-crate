@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"riddim-crate/internal/fixture"
@@ -16,7 +17,7 @@ func TestBackupFolder(t *testing.T) {
 	chosen, settings := filepath.Join(root, "Drive"), filepath.Join(root, "settings.json")
 	for _, bad := range []string{"", "{", `{"backups": 3}`, `{"backups": "relative"}`, `{"lang": "fr"}`} {
 		fixture.Put(t, settings, bad)
-		if got := WithBackups(l, settings); got != l {
+		if got := WithBackups(l, settings); !reflect.DeepEqual(got, l) {
 			t.Errorf("%s: %+v", bad, got)
 		}
 	}

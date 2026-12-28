@@ -12,7 +12,7 @@
     "Serato backups": "Sauvegardes Serato",
     "Application": "Application",
     "Go back to an earlier state of your Serato library": "Revenir à un état précédent de votre bibliothèque Serato",
-    "Before it changes your crates, or when you click Back up now, RiddimCrate makes a copy of your Serato library: crates, smart crates and play history. The copies are listed below, and you can see what each one holds.": "Avant de modifier vos crates, ou quand vous cliquez sur Sauvegarder maintenant, RiddimCrate fait une copie de votre bibliothèque Serato : crates, smart crates et historique. Les copies sont listées ci-dessous, et vous pouvez voir ce que chacune contient.",
+    "Before it changes your crates, or when you click Back up now, RiddimCrate makes a copy of your Serato library: crates, smart crates and play history. The crates of the external drives that are connected are part of it. The copies are listed below, and you can see what each one holds.": "Avant de modifier vos crates, ou quand vous cliquez sur Sauvegarder maintenant, RiddimCrate fait une copie de votre bibliothèque Serato : crates, smart crates et historique. Les crates des disques externes branchés en font partie. Les copies sont listées ci-dessous, et vous pouvez voir ce que chacune contient.",
     "See the content": "Voir le contenu",
     "Hide": "Masquer",
     "unchanged": "identique",
