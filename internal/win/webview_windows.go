@@ -1,8 +1,6 @@
 package win
 
 import (
-	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -57,6 +55,58 @@ var (
 	controller2   = windows.GUID{Data1: 0xC979903E, Data2: 0xD4CA, Data3: 0x4228, Data4: [8]byte{0x92, 0xEB, 0x47, 0xEE, 0x3F, 0xA9, 0x6E, 0xAB}}
 )
 
+// webViewError tells which step failed. The user only sees it in a terminal: the
+// page then opens in a browser.
+type webViewError struct {
+	step string
+	err  error
+}
+
+func (e webViewError) Error() string { return "WebView2, " + e.step + ": " + e.err.Error() }
+func (e webViewError) Unwrap() error { return e.err }
+
+const (
+	errNoWebView = webViewMissing("WebView2 is not on this computer")
+	errNoAnswer  = webViewMissing("WebView2 does not answer")
+)
+
+type webViewMissing string
+
+func (e webViewMissing) Error() string { return string(e) }
+
+// webViewOptions is an ICoreWebView2EnvironmentOptions, a COM object that
+// WebView2 reads at its start: nothing is asked, but the oldest version that has
+// private pages. The methods that write are never called.
+var webViewOptions = func() *struct{ methods *[11]uintptr } {
+	options := windows.GUID{Data1: 0x2FDE08A8, Data2: 0x1E9A, Data3: 0x4766, Data4: [8]byte{0x8C, 0x05, 0x95, 0xA9, 0xCE, 0xB9, 0xD1, 0xC5}}
+	const oldest = "104.0.1293.44"
+	text := func(s string) uintptr {
+		return syscall.NewCallback(func(_ uintptr, out *uintptr) uintptr {
+			const outOfMemory = 0x8007000E
+			from, _ := windows.UTF16FromString(s)
+			p, _, _ := ole32.NewProc("CoTaskMemAlloc").Call(uintptr(2 * len(from))) // WebView2 frees it
+			if p == 0 {
+				return outOfMemory
+			}
+			copy(unsafe.Slice(*(**uint16)(unsafe.Pointer(&p)), len(from)), from)
+			*out = p
+			return 0
+		})
+	}
+	no := syscall.NewCallback(func(_ uintptr, out *int32) uintptr {
+		*out = 0
+		return 0
+	})
+	write := syscall.NewCallback(func(_, _ uintptr) uintptr { return 0 })
+	empty := text("")
+	return &struct{ methods *[11]uintptr }{&[11]uintptr{queryInterface(options), handlerMethods[comAddRef], handlerMethods[comRelease],
+		empty, write, // arguments of the browser
+		empty, write, // language
+		text(oldest), write,
+		no, write, // sign in with the account of Windows
+	}}
+}()
+
 // webView is the page in our window. It is only used by the thread of the window.
 type webView struct {
 	controller, view *comObject
@@ -85,7 +135,7 @@ func webViewCreator() (*windows.Proc, error) {
 			return create, nil
 		}
 	}
-	return nil, errors.New("WebView2 is not on this computer")
+	return nil, errNoWebView
 }
 
 // webViewFolder is where WebView2 keeps its own files. The page is private, so
@@ -110,7 +160,7 @@ func startWebView(create *windows.Proc, window windows.HWND, url string, done fu
 	if err != nil {
 		return err
 	}
-	fail := func(what string, err error) { done(nil, fmt.Errorf("WebView2, %s: %w", what, err)) }
+	fail := func(what string, err error) { done(nil, webViewError{what, err}) }
 
 	withController := newHandler(func(hr, object uintptr) {
 		if int32(hr) < 0 || object == 0 {
@@ -150,8 +200,8 @@ func startWebView(create *windows.Proc, window windows.HWND, url string, done fu
 		}
 	})
 	const newest, installed = 1, 0 // join a WebView2 that already runs; use the one of the computer
-	if hr, _, _ := create.Call(newest, installed, uintptr(unsafe.Pointer(dir)), 0, withEnvironment); int32(hr) < 0 {
-		return fmt.Errorf("WebView2, start: %w", syscall.Errno(uint32(hr)))
+	if hr, _, _ := create.Call(newest, installed, uintptr(unsafe.Pointer(dir)), uintptr(unsafe.Pointer(webViewOptions)), withEnvironment); int32(hr) < 0 {
+		return webViewError{"start", syscall.Errno(uint32(hr))}
 	}
 	return nil
 }

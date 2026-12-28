@@ -44,21 +44,8 @@ func newHandler(invoke func(a, b uintptr)) uintptr {
 
 var (
 	handlers       []*comHandler // only used by the thread of the window
-	handlerMethods [4]uintptr
-)
-
-func init() {
-	iUnknown := windows.GUID{Data4: [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
-	const noInterface = 0x80004002
 	handlerMethods = [4]uintptr{
-		syscall.NewCallback(func(h *comHandler, id *windows.GUID, out *uintptr) uintptr {
-			if *id != iUnknown {
-				*out = 0
-				return noInterface
-			}
-			*out = uintptr(unsafe.Pointer(h))
-			return 0
-		}),
+		queryInterface(windows.GUID{}),
 		syscall.NewCallback(func(*comHandler) uintptr { return 1 }),
 		syscall.NewCallback(func(*comHandler) uintptr { return 1 }),
 		syscall.NewCallback(func(h *comHandler, a, b uintptr) uintptr {
@@ -66,4 +53,19 @@ func init() {
 			return 0
 		}),
 	}
+)
+
+// queryInterface makes the first method of an object of ours: it says that the
+// object is of this kind, besides IUnknown, which they all are.
+func queryInterface(kind windows.GUID) uintptr {
+	iUnknown := windows.GUID{Data4: [8]byte{0xC0, 0, 0, 0, 0, 0, 0, 0x46}}
+	const noInterface = 0x80004002
+	return syscall.NewCallback(func(object uintptr, id *windows.GUID, out *uintptr) uintptr {
+		if *id != iUnknown && *id != kind {
+			*out = 0
+			return noInterface
+		}
+		*out = object
+		return 0
+	})
 }

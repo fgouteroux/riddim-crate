@@ -1,8 +1,9 @@
 package win
 
 import (
-	"errors"
+	"encoding/json"
 	"fmt"
+	"os"
 	"runtime"
 	"sync"
 	"sync/atomic"
@@ -132,7 +133,7 @@ func windowMessage(window windows.HWND, msg uint32, w, l uintptr) uintptr {
 	case msgTimer:
 		User32.NewProc("KillTimer").Call(uintptr(window), w)
 		if s.web == nil {
-			s.fail(errors.New("WebView2 does not answer"))
+			s.fail(errNoAnswer)
 		}
 		return 0
 	case msgTellPlace:
@@ -167,7 +168,9 @@ func (s *nativeWindow) tellPlace() {
 	usualSizes(func() {
 		User32.NewProc("GetWindowRect").Call(uintptr(s.handle), uintptr(unsafe.Pointer(&r)))
 	})
-	s.web.run(fmt.Sprintf("window.miniPlace = { x: %d, y: %d, w: %d, h: %d }", r.Left, r.Top, r.Right-r.Left, r.Bottom-r.Top))
+	if place, err := json.Marshal(Place{r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top}); err == nil {
+		s.web.run("window.miniPlace = " + string(place))
+	}
 }
 
 // usualSizes runs fn with the sizes of a screen at 100 %, whatever its scale:
@@ -262,6 +265,7 @@ func Show(url string, _ func(french bool) []string, serve func(closed <-chan str
 
 	s, err := openNative(url)
 	if err != nil {
+		fmt.Fprintln(os.Stderr, "The page opens in a browser:", err)
 		return showInBrowser(url, serve)
 	}
 	native.Store(uintptr(s.handle))
@@ -292,6 +296,7 @@ func Show(url string, _ func(french bool) []string, serve func(closed <-chan str
 	small.Store(false)
 	shown = nil
 	if s.err != nil { // the page was never shown
+		fmt.Fprintln(os.Stderr, "The page opens in a browser:", s.err)
 		if err := OpenWindow(url); err != nil {
 			return fmt.Errorf("cannot open the window: %w", err)
 		}
