@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"time"
 
 	"riddim-crate/internal/win"
@@ -16,6 +17,19 @@ import (
 //
 //go:embed fr.json
 var french []byte
+
+// macWords are the words of these texts to replace on a Mac, in both languages.
+//
+//go:embed mac.json
+var macWords []byte
+
+// ownWords returns them on a Mac, and nothing on Windows.
+func ownWords() json.RawMessage {
+	if runtime.GOOS == "darwin" {
+		return macWords
+	}
+	return json.RawMessage("null")
+}
 
 // loadSettings returns the preferences as the page saved them, or an empty
 // object if there are none or if they cannot be read.

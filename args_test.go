@@ -18,7 +18,6 @@ func TestParseArgs(t *testing.T) {
 		{`-update|-dry-run|-name|Warm up|E:\My Music`, all},
 		{`E:\My Music|-update|-dry-run|-name|Warm up`, all},
 		{`-update|E:\My Music|--dry-run|--name=Warm up`, all},
-		{`E:\My Music"`, job.Options{Source: `E:\My Music`}},
 		{`-gui`, job.Options{GUI: true}},
 		{`-gui|E:\M`, job.Options{Source: `E:\M`, GUI: true}},
 		{`-open|-out|D:\test|E:\M`, job.Options{Source: `E:\M`, Out: `D:\test`, Open: true}},
@@ -58,7 +57,6 @@ func TestParseArgsErrors(t *testing.T) {
 		`E:\M|-updat`:        "unknown option: -updat",
 		`E:\M|-name`:         "missing value",
 		`E:\My|Music`:        "quotes",
-		`E:\My Music" -open`: "remove the",
 		`-update=maybe|E:\M`: "invalid option",
 	} {
 		_, err := parseArgs(strings.Split(args, "|"))

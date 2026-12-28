@@ -1,0 +1,20 @@
+{
+  "en": [
+    ["Windows Recycle Bin", "Trash"],
+    ["Recycle Bin", "Trash"],
+    ["empty the bin", "empty the Trash"],
+    ["in Notepad", "in a text editor"],
+    ["in the Windows dialog", "in the window that opens"],
+    ["such as E:\\", "such as /Volumes/NAME"],
+    ["Ctrl + V", "Cmd + V"],
+    ["Windows gives no folder", "macOS gives no folder"]
+  ],
+  "fr": [
+    ["la Corbeille de Windows", "la corbeille"],
+    ["dans le Bloc-notes", "dans un éditeur de texte"],
+    ["dans la fenêtre Windows", "dans la fenêtre qui s'ouvre"],
+    ["par exemple E:\\", "par exemple /Volumes/NOM"],
+    ["Ctrl + V", "Cmd + V"],
+    ["Windows ne donne pas", "macOS ne donne pas"]
+  ]
+}

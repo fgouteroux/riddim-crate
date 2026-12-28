@@ -34,6 +34,7 @@
     "{0:track} removed since": "{0:track} en moins depuis",
     "{0:track} added since": "{0:track} en plus depuis",
     "Restoring one puts the library back as it was on that date. What was changed in Serato since then is lost, but the present state is saved first, so you can come back to it.": "En restaurer une remet la bibliothèque comme elle était à cette date. Ce qui a changé dans Serato depuis est perdu, mais l'état actuel est sauvegardé d'abord, pour pouvoir y revenir.",
+    "Some backups of this folder were made on another system, Windows or Mac. They are not in the list: restore them there.": "Certaines sauvegardes de ce dossier ont été faites sur un autre système, Windows ou Mac. Elles ne sont pas dans la liste : restaurez-les là-bas.",
     "Your music files are not part of it. A song that you removed is in the Windows Recycle Bin: restore it from there.": "Vos fichiers de musique n'en font pas partie. Une chanson que vous avez supprimée est dans la Corbeille de Windows : c'est là qu'il faut la restaurer.",
     "Settings": "Réglages",
     "About": "À propos",

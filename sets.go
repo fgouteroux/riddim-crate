@@ -130,7 +130,7 @@ func parseSet(args []string) (setOptions, error) {
 		return o, fmt.Errorf("one music folder at a time, got %d: %s", len(folders), strings.Join(folders, " | "))
 	}
 	if len(folders) == 1 {
-		o.source = strings.TrimSuffix(folders[0], `"`)
+		o.source, _ = cleanFolder(folders[0]) // a quote elsewhere: the folder will not be found
 	}
 	asked := 0
 	for _, on := range []bool{o.finding, o.browsing, o.listing, o.building, o.saving} {

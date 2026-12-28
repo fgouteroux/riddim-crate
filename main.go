@@ -48,11 +48,11 @@ func main() {
 	code := 0
 	switch {
 	case errors.Is(err, errHelp):
-		fmt.Print(helpText)
+		fmt.Print(ownHelp(helpText))
 	case errors.Is(err, errVersion):
 		fmt.Printf("RiddimCrate %s, by %s, %s\nWebsite: %s\nCode:    %s\n", about.Version, about.Author, about.License, about.Site, about.Code)
 	case err != nil:
-		fmt.Fprintf(os.Stderr, "Error: %v\nFor help: .\\RiddimCrate.exe -h\n", err)
+		fmt.Fprintf(os.Stderr, "Error: %v\nFor help: %s -h\n", err, ownHelp(`.\RiddimCrate.exe`))
 		code = 2
 	default:
 		if err := run(o); err != nil {

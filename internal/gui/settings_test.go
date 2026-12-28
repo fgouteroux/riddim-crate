@@ -184,6 +184,43 @@ func TestFrenchMessages(t *testing.T) {
 	}
 }
 
+// On a Mac, no text may name what only Windows has.
+func TestMacWords(t *testing.T) {
+	var words map[string][][2]string
+	if err := json.Unmarshal(macWords, &words); err != nil || len(words) != 2 {
+		t.Fatal(words, err)
+	}
+	f := readFrench(t)
+	texts := map[string][]string{}
+	for _, m := range []map[string]string{f.UI, f.Messages} {
+		for en, fr := range m {
+			texts["en"], texts["fr"] = append(texts["en"], en), append(texts["fr"], fr)
+		}
+	}
+	foreign := regexp.MustCompile(`(?i)windows|recycle|notepad|bloc-notes|\w:\\|ctrl|powershell|\.exe|appdata`)
+	// about both systems, or sent by the Windows part of the program
+	fine := regexp.MustCompile(`Windows (or|ou) Mac|^Windows (did not let|n'a pas laissé)|^Windows (could not|n'a pas pu)|path is too long for|chemin est trop long pour|has no Recycle Bin`)
+	for lang, list := range texts {
+		used := map[string]bool{}
+		for _, text := range list {
+			for _, w := range words[lang] {
+				if strings.Contains(text, w[0]) {
+					used[w[0]] = true
+					text = strings.ReplaceAll(text, w[0], w[1])
+				}
+			}
+			if foreign.MatchString(text) && !fine.MatchString(text) {
+				t.Errorf("%s: %q", lang, text)
+			}
+		}
+		for _, w := range words[lang] {
+			if !used[w[0]] {
+				t.Errorf("%s: not used: %q", lang, w[0])
+			}
+		}
+	}
+}
+
 // The preferences and the log of CrateMate, the former name, are taken over.
 func TestFormerName(t *testing.T) {
 	dir := t.TempDir()

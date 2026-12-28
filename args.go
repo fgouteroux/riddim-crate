@@ -142,12 +142,8 @@ func parseArgs(args []string) (job.Options, error) {
 		return o, fmt.Errorf("one folder at a time, got %d: %s\n"+
 			"If the path contains spaces, put it in quotes", len(folders), strings.Join(folders, " | "))
 	}
-	// "E:\Music\": Windows reads \" as a quote and adds it to the path
-	o.Source = strings.TrimSuffix(o.Source, `"`)
-	if strings.Contains(o.Source, `"`) {
-		return o, errors.New(`remove the \ at the end of the folder: "E:\Music", not "E:\Music\"`)
-	}
-	return o, nil
+	o.Source, err = cleanFolder(o.Source)
+	return o, err
 }
 
 // parseAll reads the options, and returns the other arguments. flag stops at the

@@ -19,7 +19,7 @@ func (g *gui) backups(request) (any, error) {
 		return nil, err
 	}
 	list, err := l.SavedBackups()
-	return map[string]any{"backups": list, "folder": l.Backups, "there": job.Exists(l.Backups), "usual": serato.PathKey(l.Backups) == serato.PathKey(l.Music)}, err
+	return map[string]any{"backups": list, "folder": l.Backups, "there": job.Exists(l.Backups), "elsewhere": l.Elsewhere(), "usual": serato.PathKey(l.Backups) == serato.PathKey(l.Music)}, err
 }
 
 // revealBackups shows the latest backup in the Windows Explorer, among the

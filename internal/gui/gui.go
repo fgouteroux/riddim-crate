@@ -186,7 +186,7 @@ func (g *gui) handler() http.Handler {
 			logFile = g.log.File
 		}
 		return map[string]any{"logFile": logFile, "source": g.initial.Source, "name": g.initial.Name, "testOutput": g.initial.Out,
-			"settings": loadSettings(g.settings), "settingsFile": g.settings, "french": json.RawMessage(french),
+			"settings": loadSettings(g.settings), "settingsFile": g.settings, "french": json.RawMessage(french), "mac": ownWords(),
 			"about": map[string]string{"version": about.Version, "site": about.Site, "site-fr": about.SiteFR, "code": about.Code, "goLicense": about.GoLicense}}, nil
 	}))
 	mux.HandleFunc("POST /api/log", api(g.readLog))
