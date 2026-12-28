@@ -74,7 +74,7 @@ A Mac version is being prepared. There is no download yet: [build it](#build) fr
 ./RiddimCrate -dry-run "/Volumes/NAME/Music/REGGAE"
 ```
 
-It was tested with made-up music and a made-up library, on an Intel Mac with macOS 13. Not tested yet: a real Serato library, Live now with Serato open, opening Serato, the folder dialog, opening Chrome, the Finder and the log from the program, and Macs with an Apple chip.
+It was tested on an Intel Mac with macOS 13: an import, a restore and Live now with a real Serato library on an exFAT disk, and the rest with made-up music. Not tested yet: opening Serato, the folder dialog, the Finder and the log from the program, another browser than Chrome, and the window on Macs with an Apple chip.
 
 ### With an AI
 
