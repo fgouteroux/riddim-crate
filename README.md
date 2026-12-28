@@ -102,6 +102,10 @@ $env:RIDDIMCRATE_DEMO = 'C:\demo'
 go test ./internal/gui -run TestServeDemo -v -timeout 60m
 ```
 
+## License
+
+[Apache License 2.0](LICENSE). The program also contains code from Go and two of its libraries, under [their own license](THIRD_PARTY_LICENSES.txt).
+
 ---
 
 RiddimCrate is a personal project. It is not affiliated with Serato or AlphaTheta (rekordbox).
