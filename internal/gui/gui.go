@@ -37,7 +37,8 @@ type gui struct {
 	progress music.Progress
 	exported string // last file written for rekordbox, protected by work
 
-	library     func() (serato.Library, error) // library of this computer
+	library     func() (serato.Library, error)      // library of this computer
+	target      func(volume string) (string, error) // folder of the crates, for the demo
 	checkClosed func() error
 	recycle     func(file string) error // nil in test mode
 	binRoom     func(volume string) (int64, error)

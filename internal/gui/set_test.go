@@ -161,6 +161,14 @@ func TestGUISet(t *testing.T) {
 			t.Errorf("%s: %v", file, got)
 		}
 	}
+	// both copies are told
+	var like struct{ Alike []music.Alike }
+	if code := post(t, srv, "/api/set-alike?token=secret", req, &like); code != 200 || len(like.Alike) != 2 || like.Alike[0].Same != 5 || like.Alike[0].Name != "Friday warm up" {
+		t.Errorf("%d %+v", code, like)
+	}
+	if code := post(t, srv, "/api/set-alike?token=secret", request{Source: root, Tracks: []string{"nowhere.mp3"}}, nil); code != 400 {
+		t.Errorf("%d for an unknown track", code)
+	}
 	req.Name = " "
 	if code := post(t, srv, "/api/save-set?token=secret", req, nil); code == 200 {
 		t.Error("a set without a name was saved")

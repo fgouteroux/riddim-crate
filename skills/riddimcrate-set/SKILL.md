@@ -122,6 +122,11 @@ Read the result before you show it:
   or the set too short. Say which ones. Another version of the song, or a longer
   set, can solve it.
 - `count` smaller than `asked`: not enough tracks fit. Say it.
+- `alike` are the saved sets that already have half of these tracks or more: `same`
+  is how many of them. Tell the user, for example "14 of the 20 tracks are already
+  in Soiree 90-2000", and offer to look for others. It is only a warning: the user
+  decides. If you change the list by hand, check it again with `-save-set NAME
+  -tracks IDS -dry-run`, which writes nothing and gives `alike` too.
 - 75 and 150 BPM are the same tempo for mixing.
 
 Nothing is written at this step.

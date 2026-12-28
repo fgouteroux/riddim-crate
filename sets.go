@@ -448,7 +448,17 @@ func proposeSet(x *music.Index, o setOptions) (any, error) {
 	for _, t := range missed {
 		out = append(out, shown(x, t))
 	}
-	return map[string]any{"asked": b.O.Count, "count": len(rows), "missed": out, "tracks": rows}, nil
+	return map[string]any{"asked": b.O.Count, "count": len(rows), "missed": out, "tracks": rows, "alike": alikeSets(x, set, o)}, nil
+}
+
+// alikeSets looks for saved sets that have most of these tracks. Without a
+// library, there is nothing to compare.
+func alikeSets(x *music.Index, set []*music.Track, o setOptions) []music.Alike {
+	j, err := job.Destination(filepath.VolumeName(x.Source), o.out)
+	if err != nil {
+		return []music.Alike{}
+	}
+	return x.AlikeSets(set, j.Target)
 }
 
 func saveSet(x *music.Index, o setOptions, volume string) (any, error) {
@@ -470,6 +480,7 @@ func saveSet(x *music.Index, o setOptions, volume string) (any, error) {
 	if j.Steps, err = music.SetSteps(o.name, paths, j.Target); err != nil {
 		return nil, err
 	}
+	alike := x.AlikeSets(tracks, j.Target) // before this one is written
 	backup := ""
 	if !o.dryRun {
 		if backup, err = job.NewJournal(o.out).Run("save a set", j, "music", x.Source); err != nil {
@@ -480,5 +491,5 @@ func saveSet(x *music.Index, o setOptions, volume string) (any, error) {
 		}
 	}
 	crate := strings.ReplaceAll(j.Steps[len(j.Steps)-1].Crate, "%%", " > ")
-	return map[string]any{"saved": !o.dryRun, "crate": crate, "count": len(paths), "backup": backup}, nil
+	return map[string]any{"saved": !o.dryRun, "crate": crate, "count": len(paths), "backup": backup, "alike": alike}, nil
 }

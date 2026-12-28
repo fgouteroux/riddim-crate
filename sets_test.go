@@ -33,7 +33,7 @@ func TestSetCommands(t *testing.T) {
 
 	run := func(answer any, args ...string) error {
 		var b bytes.Buffer
-		err := setCommand(append(args, root), &b)
+		err := setCommand(append(args, "-out", out, root), &b) // never the real library
 		if err == nil {
 			for _, c := range b.Bytes() {
 				if c >= 0x80 {
@@ -111,6 +111,13 @@ func TestSetCommands(t *testing.T) {
 	}
 	if !slices.Equal(saved, order) {
 		t.Errorf("saved %v, want %v", saved, order)
+	}
+	var like struct{ Alike []music.Alike }
+	if err := run(&like, "-set", ids, "-minutes", "18", "-prefer", songs[5].ID, "-in", "reggae"); err != nil || len(like.Alike) != 1 || like.Alike[0] != (music.Alike{Name: "Friday", Same: 6, Total: 6}) {
+		t.Errorf("%+v, %v", like, err)
+	}
+	if err := run(&like, append(save, "-dry-run")...); err != nil || len(like.Alike) != 1 {
+		t.Errorf("%+v, %v", like, err)
 	}
 
 	// the lists

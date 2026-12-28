@@ -64,7 +64,8 @@ SETS
   -list-riddim "NAME"  the same for a riddim; can be repeated
   -from 201          with -list: the rest of a long list, 200 songs at a time
   -set ID,ID,...     build a set and show it, without writing anything. It opens
-                     with the first track; the others (8 at most) are in it too
+                     with the first track; the others (8 at most) are in it too.
+                     "alike" tells the saved sets that have half its tracks or more
   -save-set "NAME"   save the tracks of -tracks as a crate, in this order. Serato
                      must be closed. Works with -dry-run and -out
   -tracks ID,ID,...  the tracks to save

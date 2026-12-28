@@ -372,6 +372,7 @@ progress { width: 260px; accent-color: var(--accent); }
     <button id="openLog" class="right" type="button">Open in Notepad</button>
   </div>
   <div class="row" data-view="set" hidden>
+    <span id="setAlike" role="status" style="flex:1 0 100%" hidden></span>
     <span id="setHint" class="muted"></span>
     <label class="field right">Name <input id="setName" type="text" style="width:260px" spellcheck="false"></label>
     <button id="saveSet" class="primary" type="button" disabled>Save as a crate</button>
@@ -1383,9 +1384,27 @@ function drawSet() {
     return li;
   }));
   if (setRows.length) $('setList').prepend(songHead(26));
-  refresh();
+  refresh(); alikeSets();
 }
 
+// alikeSets tells that this set is nearly the same as a saved one.
+let alikeAsk = 0, alikeFor = '';
+async function alikeSets(again) {
+  const tracks = setRows.map(s => s.path), now = JSON.stringify(tracks);
+  if (now === alikeFor && !again) return;
+  const mine = ++alikeAsk;
+  alikeFor = now; $('setAlike').hidden = true;
+  if (!tracks.length) return;
+  try {
+    const { alike } = await call('set-alike', { source: folderNow(), tracks });
+    if (mine !== alikeAsk || !alike.length) return;
+    const [a, ...more] = alike;
+    $('setAlike').textContent = (a.same === tracks.length ? tr('All the tracks of this set are already in the set "{0}".', a.name)
+      : tr('{0} of the {1} tracks are already in the set "{2}".', a.same, tracks.length, a.name)) +
+      (more.length ? ' ' + tr('Also close: {0}.', more.map(m => m.name).join(', ')) : '');
+    $('setAlike').hidden = false;
+  } catch { if (mine === alikeAsk) alikeFor = ''; } // only a hint: the set can be saved without it
+}
 const setBody = () => ({ source: folderNow(), track: setFirst.path, count: Math.max(2, Math.round($('setLength').value / $('setEach').value)), gap: 3,
   direction: +$('setDirection').value, juggle: +$('setJuggle').value, words: $('setWords').value, quality: +$('setQuality').value, without: setVersions.get(), folders: ticks, seed: setSeed, wanted: setWanted.map(s => s.path) });
 
@@ -1425,8 +1444,11 @@ async function replaceTrack(i) {
 $('setAgain').onclick = () => { setSeed++; makeSet(); };
 const setVersions = versionFilter('setVersions', 'set', ['acapella', 'instrumental', 'dubplate'], () => makeSet());
 for (const id of ['setLength', 'setEach', 'setDirection', 'setJuggle', 'setWords', 'setQuality']) $(id).onchange = makeSet;
-$('saveSet').onclick = () => save('save-set', { name: $('setName').value, tracks: setRows.map(s => s.path) },
+$('saveSet').onclick = async () => {
+  await save('save-set', { name: $('setName').value, tracks: setRows.map(s => s.path) },
   tr('In Serato, click the # column to see the tracks in the order of the set.'), r => tr('Saved: {0}', r.last.replace('%%', ' > ')));
+  alikeSets(true);
+};
 
 // ---- Listen ----
 

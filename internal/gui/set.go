@@ -3,9 +3,11 @@ package gui
 import (
 	"errors"
 	"path"
+	"path/filepath"
 	"sort"
 	"strings"
 
+	"riddim-crate/internal/job"
 	"riddim-crate/internal/music"
 	"riddim-crate/internal/serato"
 )
@@ -147,6 +149,40 @@ func (g *gui) replaceInSet(req request) (any, error) {
 		return nil, errors.New("no other track fits here")
 	}
 	return newRow(t), nil
+}
+
+// crates is the folder where the crates are saved.
+func (g *gui) crates(volume string) (string, error) {
+	if g.target != nil {
+		return g.target(volume)
+	}
+	j, err := job.Destination(volume, g.initial.Out)
+	return j.Target, err
+}
+
+// alikeSets looks for saved sets that have most of these tracks. It is only a
+// hint: without a library, there is nothing to compare.
+func (g *gui) alikeSets(req request) (any, error) {
+	g.work.Lock()
+	defer g.work.Unlock()
+	req.Track = ""
+	x, _, err := g.ready(req)
+	if err != nil {
+		return nil, err
+	}
+	var set []*music.Track
+	for _, p := range req.Tracks {
+		t := x.ByPath[p]
+		if t == nil {
+			return nil, errors.New("track not found")
+		}
+		set = append(set, t)
+	}
+	alike := []music.Alike{}
+	if target, err := g.crates(filepath.VolumeName(x.Source)); err == nil {
+		alike = x.AlikeSets(set, target)
+	}
+	return map[string]any{"alike": alike}, nil
 }
 
 func (g *gui) saveSet(req request) (any, error) {

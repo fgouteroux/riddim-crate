@@ -91,6 +91,8 @@ A set is built one track at a time. Each candidate gets a score from the same ru
 
 When you ask for other tracks in the set, 8 at most, the program first puts them in the order with the easiest tempos and keys, then fills the space between them. One that cannot be linked is reported.
 
+The set is then compared with those saved in `Auto - Sets` (`alike.go`). Those that already have half of its tracks or more are shown, the closest first. Another file of the same song, by artist and title, counts as the same track. It is only a warning. A set that you moved out of `Auto - Sets` in Serato is not compared.
+
 ## The commands for an AI
 
 `args.go`, `sets.go`, `skills/riddimcrate-set`

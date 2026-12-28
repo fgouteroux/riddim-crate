@@ -68,6 +68,7 @@ func (g *gui) matchRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/folders", api(g.folders))
 	mux.HandleFunc("POST /api/folder-tracks", api(g.folderTracks))
 	mux.HandleFunc("POST /api/set-replace", api(g.replaceInSet))
+	mux.HandleFunc("POST /api/set-alike", api(g.alikeSets))
 	mux.HandleFunc("POST /api/save-set", api(g.saveSet))
 }
 
