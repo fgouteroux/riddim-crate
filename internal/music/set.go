@@ -101,6 +101,17 @@ func usable(t *Track) bool {
 		!introWord.MatchString(inBrackets.ReplaceAllString(t.Title, ""))
 }
 
+// Usable returns the tracks that can be proposed in a set with these options.
+func (x *Index) Usable(o SetOptions) []*Track {
+	var out []*Track
+	for _, t := range x.Tracks {
+		if usable(t) && o.Folders.allow(t) && !slices.Contains(o.Without, t.Version) && t.goodWords(o.Words) && t.goodQuality(o.Quality) {
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
 // SetBuilder holds what the choice of each track needs to know.
 type SetBuilder struct {
 	X     *Index
@@ -124,11 +135,7 @@ func (x *Index) NewSet(first *Track, o SetOptions) (*SetBuilder, error) {
 		}
 		return t.Sound.Kind == ""
 	}
-	for _, t := range x.Tracks {
-		if usable(t) && o.Folders.allow(t) && !slices.Contains(o.Without, t.Version) && t.goodWords(o.Words) && t.goodQuality(o.Quality) {
-			b.pool = append(b.pool, t)
-		}
-	}
+	b.pool = x.Usable(o)
 	if len(b.pool) == 0 {
 		return nil, errors.New("there is no track to propose with these folders, versions, lyrics and quality")
 	}

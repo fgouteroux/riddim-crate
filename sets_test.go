@@ -113,6 +113,37 @@ func TestSetCommands(t *testing.T) {
 		t.Errorf("saved %v, want %v", saved, order)
 	}
 
+	// the lists
+	song("Reggae/Old Copies", "Artist 3", "Song 3 (Clean)", 88)
+	song("Stalag Riddim", "Artist 20", "On stalag", 90)
+	var l listed
+	list := func(want int, contains string, args ...string) {
+		t.Helper()
+		l = listed{}
+		if err := run(&l, args...); err != nil || l.Total != want || contains != "" && !strings.Contains(strings.Join(l.Lines, "\n"), contains) {
+			t.Errorf("%q: %+v, %v", args, l, err)
+		}
+	}
+	list(3, "14 | Reggae", "-folders", ".")
+	list(1, "1 | Reggae/Old Copies", "-folders", "copies reggae")
+	list(0, "", "-folders", "zouk")
+	list(12, " | Artist 3 | Song 3 (Clean) | 88 | 8A | original", "-list", "reggae") // no artist: not for a set
+	list(13, "On stalag", "-list", "Reggae", "-list", "Stalag Riddim")
+	list(1, "Song 3 (Clean)", "-list", "Reggae", "-lyrics", "clean")
+	list(1, "On stalag", "-list-riddim", "stalag")
+	list(0, "", "-list-riddim", "stalag", "-in", "Pop")
+	list(12, "", "-list", "Reggae", "-from", "11")
+	if len(l.Lines) != 2 || l.Next != 0 {
+		t.Errorf("%+v", l)
+	}
+	list(14, "Far away", "-list", ".")
+	for i := range mostListed {
+		song("Many", fmt.Sprintf("Singer %d", i), fmt.Sprintf("Tune %d", i), 90)
+	}
+	if list(mostListed+14, "", "-list", "."); len(l.Lines) != mostListed || l.Next != mostListed+1 {
+		t.Errorf("%d lines, next %d", len(l.Lines), l.Next)
+	}
+
 	one := songs[0].ID
 	for args, want := range map[string]string{
 		"-set|" + unknown.ID:                                      "no BPM",
@@ -126,6 +157,8 @@ func TestSetCommands(t *testing.T) {
 		"-set|" + one + "|-without|zouk":                          "unknown version",
 		"-set|" + one + "|-update":                                "unknown option",
 		"-set|" + one + "|-find|a":                                "only one of",
+		"-list|Nowhere":                                           "no music in this folder",
+		"-list|Reggae|-from|0":                                    "-from starts",
 		"-save-set|A":                                             "-tracks",
 		"-save-set| |-tracks|" + one:                              "a name",
 		"-save-set|A|-dry-run|-tracks|1," + one:                   "no track has the id",

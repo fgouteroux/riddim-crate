@@ -9,6 +9,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"os"
 	"path"
@@ -33,21 +34,23 @@ func isSetCommand(args []string) bool {
 			return false
 		}
 		name, _, _ := strings.Cut(strings.TrimLeft(a, "-"), "=")
-		return name == "find" || name == "set" || name == "save-set"
+		return name == "find" || name == "folders" || name == "list" || name == "list-riddim" || name == "set" || name == "save-set"
 	})
 }
 
 type setOptions struct {
-	source, out               string
-	find, in                  []string
-	set, tracks, prefer       []string // ids
-	name, tempo, lyrics       string
-	without                   []string
-	minutes, each             float64
-	riddim, quality           int
-	another                   uint64
-	dryRun                    bool
-	finding, building, saving bool
+	source, out                                  string
+	find, in, folders                            []string
+	list, listRiddim                             []string
+	from                                         int      // first track to list
+	set, tracks, prefer                          []string // ids
+	name, tempo, lyrics                          string
+	without                                      []string
+	minutes, each                                float64
+	riddim, quality                              int
+	another                                      uint64
+	dryRun                                       bool
+	finding, building, saving, listing, browsing bool
 }
 
 // foundTrack is a track in the answers.
@@ -92,6 +95,10 @@ func parseSet(args []string) (setOptions, error) {
 		}
 	}
 	fs.Func("find", "", add(&o.find))
+	fs.Func("folders", "", add(&o.folders))
+	fs.Func("list", "", add(&o.list))
+	fs.Func("list-riddim", "", add(&o.listRiddim))
+	fs.IntVar(&o.from, "from", 1, "")
 	fs.Func("in", "", add(&o.in))
 	fs.Func("set", "", list(&o.set))
 	fs.Func("tracks", "", list(&o.tracks))
@@ -113,6 +120,8 @@ func parseSet(args []string) (setOptions, error) {
 	}
 	fs.Visit(func(f *flag.Flag) {
 		o.finding = o.finding || f.Name == "find"
+		o.browsing = o.browsing || f.Name == "folders"
+		o.listing = o.listing || f.Name == "list" || f.Name == "list-riddim"
 		o.building = o.building || f.Name == "set"
 		o.saving = o.saving || f.Name == "save-set"
 	})
@@ -123,14 +132,16 @@ func parseSet(args []string) (setOptions, error) {
 		o.source = strings.TrimSuffix(folders[0], `"`)
 	}
 	asked := 0
-	for _, on := range []bool{o.finding, o.building, o.saving} {
+	for _, on := range []bool{o.finding, o.browsing, o.listing, o.building, o.saving} {
 		if on {
 			asked++
 		}
 	}
 	switch {
 	case asked > 1:
-		return o, errors.New("use only one of -find, -set and -save-set")
+		return o, errors.New("use only one of -find, -folders, -list, -set and -save-set")
+	case o.from < 1:
+		return o, errors.New("-from starts at 1")
 	case o.building && len(o.set) == 0:
 		return o, errors.New("-set needs the id of at least one track")
 	case o.building && len(o.set) > music.MaxWanted+1:
@@ -196,6 +207,10 @@ func setCommand(args []string, w io.Writer) error {
 	switch {
 	case o.finding:
 		answer = findTracks(x, o)
+	case o.browsing:
+		answer = findFolders(x, o)
+	case o.listing:
+		answer, err = listTracks(x, o)
 	case o.building:
 		answer, err = proposeSet(x, o)
 	default:
@@ -209,12 +224,15 @@ func setCommand(args []string, w io.Writer) error {
 
 // writeJSON only writes plain characters, so that no console spoils the accents.
 func writeJSON(w io.Writer, answer any) error {
-	data, err := json.MarshalIndent(answer, "", " ")
-	if err != nil {
+	var data strings.Builder
+	e := json.NewEncoder(&data)
+	e.SetIndent("", " ")
+	e.SetEscapeHTML(false) // & is common in the names of folders
+	if err := e.Encode(answer); err != nil {
 		return err
 	}
 	var b strings.Builder
-	for _, r := range string(data) {
+	for _, r := range data.String() {
 		if r < 0x80 {
 			b.WriteRune(r)
 			continue
@@ -223,7 +241,7 @@ func writeJSON(w io.Writer, answer any) error {
 			fmt.Fprintf(&b, `\u%04x`, u)
 		}
 	}
-	_, err = fmt.Fprintln(w, b.String())
+	_, err := io.WriteString(w, b.String())
 	return err
 }
 
@@ -236,23 +254,102 @@ type found struct {
 	Tracks []foundTrack `json:"tracks"` // the best ones first
 }
 
+// bestFirst puts first the files that are the most useful for a set: it needs the
+// BPM, and the original is the most likely wish.
+func bestFirst(a, b *music.Track) int {
+	rank := func(t *music.Track) int {
+		n := 0
+		if t.BPM == 0 {
+			n += 4
+		}
+		if t.Version != "" && t.Version != "intro" && t.Version != "edit" {
+			n += 2
+		} else if t.Version != "" {
+			n++
+		}
+		return n
+	}
+	return cmp.Or(rank(a)-rank(b), b.Kbps-a.Kbps)
+}
+
+// The lists are made of short lines, so that a long one can still be read.
+const mostListed, mostFolders = 200, 100
+
+type listed struct {
+	Total int      `json:"total"`
+	From  int      `json:"from,omitempty"`
+	Next  int      `json:"next,omitempty"` // value of -from for the rest
+	Line  string   `json:"line"`           // what the lines are made of
+	Lines []string `json:"lines"`
+}
+
+// findFolders lists the folders that have these words in their path, or the
+// first level of the music folder for "." (PowerShell drops an empty text).
+func findFolders(x *music.Index, o setOptions) any {
+	total, root := map[string]int{}, x.Root()
+	for _, t := range x.Tracks {
+		for dir := path.Dir(t.Path); dir != root && dir != "."; dir = path.Dir(dir) {
+			total[dir]++
+		}
+	}
+	words := strings.Fields(serato.PathKey(strings.Join(o.folders, " ")))
+	words = slices.DeleteFunc(words, func(w string) bool { return w == "." })
+	l := listed{Line: "tracks | folder", Lines: []string{}}
+	for _, dir := range slices.Sorted(maps.Keys(total)) {
+		name := strings.TrimPrefix(strings.TrimPrefix(dir, root), "/")
+		key := serato.PathKey(name)
+		if len(words) == 0 && strings.Contains(name, "/") || slices.ContainsFunc(words, func(w string) bool { return !strings.Contains(key, w) }) {
+			continue
+		}
+		if l.Total++; len(l.Lines) < mostFolders {
+			l.Lines = append(l.Lines, fmt.Sprintf("%d | %s", total[dir], name))
+		}
+	}
+	return l
+}
+
+// listTracks lists the songs of some folders, or of some riddims, that can be
+// used in a set. A song that is there several times is listed once.
+func listTracks(x *music.Index, o setOptions) (any, error) {
+	in, err := folderTicks(x, append(slices.Clone(o.in), o.list...))
+	if err != nil {
+		return nil, err
+	}
+	all := x.Usable(music.SetOptions{Folders: in, Words: o.lyrics, Without: o.without, Quality: o.quality})
+	slices.SortStableFunc(all, bestFirst)
+	songs, tracks := map[string]bool{}, []*music.Track{}
+	for _, t := range all {
+		if len(o.listRiddim) > 0 && !slices.ContainsFunc(o.listRiddim, func(name string) bool {
+			words := strings.Fields(serato.PathKey(name))
+			return len(words) > 0 && !slices.ContainsFunc(words, func(w string) bool { return !strings.Contains(serato.PathKey(t.Riddim), w) })
+		}) {
+			continue
+		}
+		if key := music.SameSong(t); !songs[key] {
+			songs[key] = true
+			tracks = append(tracks, t)
+		}
+	}
+	slices.SortStableFunc(tracks, func(a, b *music.Track) int {
+		return cmp.Or(strings.Compare(serato.PathKey(a.Artist), serato.PathKey(b.Artist)), strings.Compare(serato.PathKey(a.Title), serato.PathKey(b.Title)))
+	})
+	l := listed{Total: len(tracks), From: o.from, Line: "id | artist | title | BPM | key | version", Lines: []string{}}
+	for i := o.from - 1; i < len(tracks); i++ {
+		if len(l.Lines) == mostListed {
+			l.Next = i + 1
+			break
+		}
+		t := tracks[i]
+		l.Lines = append(l.Lines, fmt.Sprintf("%s | %s | %s | %v | %s | %s", trackID(t), t.Artist, t.Title, math.Round(t.BPM*10)/10, t.Key, cmp.Or(t.Version, "original")))
+	}
+	return l, nil
+}
+
 func findTracks(x *music.Index, o setOptions) any {
 	out := []found{}
 	for _, words := range o.find {
 		all := x.Find(words, -1, nil)
-		rank := func(t *music.Track) int { // a set needs the BPM; the original is the most likely wish
-			n := 0
-			if t.BPM == 0 {
-				n += 4
-			}
-			if t.Version != "" && t.Version != "intro" && t.Version != "edit" {
-				n += 2
-			} else if t.Version != "" {
-				n++
-			}
-			return n
-		}
-		slices.SortStableFunc(all, func(a, b *music.Track) int { return cmp.Or(rank(a)-rank(b), b.Kbps-a.Kbps) })
+		slices.SortStableFunc(all, bestFirst)
 		f := found{Words: words, Total: len(all), Tracks: []foundTrack{}}
 		for _, t := range all[:min(len(all), mostFound)] {
 			f.Tracks = append(f.Tracks, shown(x, t))

@@ -57,7 +57,7 @@ The settings and the log are in `%APPDATA%\RiddimCrate`.
 
 ### With Claude
 
-[`skills/riddimcrate-set`](skills/riddimcrate-set/SKILL.md) is a skill for [Claude Code](https://claude.com/claude-code): ask for a set in plain words, such as "one hour around Murder She Wrote and Bam Bam". Claude suggests songs of the same style, looks for them in your library with the commands `-find` and `-set`, and saves the set with `-save-set` once you agree. To use it, copy the folder to `%USERPROFILE%\.claude\skills`.
+[`skills/riddimcrate-set`](skills/riddimcrate-set/SKILL.md) is a skill for [Claude Code](https://claude.com/claude-code): ask for a set in plain words, such as "one hour around Murder She Wrote and Bam Bam". Claude suggests songs of the same style, looks for them in your library with the commands `-find`, `-list` and `-set`, and saves the set with `-save-set` once you agree. To use it, copy the folder to `%USERPROFILE%\.claude\skills`.
 
 This part is optional, and it is not offline: what you ask, and the titles, artists and folder names that are found, are sent to Claude. RiddimCrate itself still sends nothing.
 

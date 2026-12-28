@@ -23,7 +23,7 @@ USAGE
 
   Imports from the command line. Options can go before or after the folder.
 
-  .\RiddimCrate.exe -find "WORDS" | -set IDS | -save-set "NAME" [options]
+  .\RiddimCrate.exe -find "WORDS" | -list "FOLDER" | -set IDS | -save-set "NAME" [options]
 
   Finds tracks and builds a set, for scripts and assistants: see SETS below.
 
@@ -57,11 +57,24 @@ SETS
 
   -find "WORDS"      tracks with all these words in the artist, the title, the
                      file name or the riddim; can be repeated
+  -folders "WORDS"   folders with these words in their path, and how many tracks
+                     they have; "." shows the first level
+  -list "FOLDER"     songs of this folder and those below it that can be used in
+                     a set, each one once; can be repeated
+  -list-riddim "NAME"  the same for a riddim; can be repeated
+  -from 201          with -list: the rest of a long list, 200 songs at a time
   -set ID,ID,...     build a set and show it, without writing anything. It opens
                      with the first track; the others (8 at most) are in it too
   -save-set "NAME"   save the tracks of -tracks as a crate, in this order. Serato
                      must be closed. Works with -dry-run and -out
   -tracks ID,ID,...  the tracks to save
+
+  With -set or -list:
+  -in "FOLDER"       look for tracks in this folder only; can be repeated
+  -lyrics clean      clean, notraw (all but Raw / Dirty) or raw
+  -quality 320       smallest bitrate, in kbit/s
+  -without LIST      versions to leave out: original, remix, mashup, cover, live,
+                     acapella, instrumental, dubplate, intro, edit
 
   With -set:
   -minutes 60        length of the set
@@ -69,11 +82,6 @@ SETS
   -tempo same        same, up or down
   -riddim 3          most tracks in a row on the same riddim
   -prefer ID,ID,...  tracks to use before the others when they fit
-  -in "FOLDER"       look for the other tracks in this folder only; can be repeated
-  -lyrics clean      clean, notraw (all but Raw / Dirty) or raw
-  -quality 320       smallest bitrate, in kbit/s
-  -without LIST      versions to leave out: original, remix, mashup, cover, live,
-                     acapella, instrumental, dubplate, intro, edit
   -another 1         another number gives another set
 
 GOOD TO KNOW

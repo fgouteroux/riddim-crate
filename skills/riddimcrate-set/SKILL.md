@@ -51,6 +51,27 @@ Put many searches in one command, it is much faster:
   riddim mix very well. The search looks at it too: `-find "stalag"`.
 - At most 12 tracks are shown for each search; `total` tells how many there are.
 
+Then look at what the user has and that you did not think of. List a folder or a
+riddim that fits the theme:
+
+```powershell
+& "<exe>" -folders "lover rock"
+& "<exe>" -list "REGGAE SINGLES/90s" -without acapella,instrumental,dubplate
+& "<exe>" -list-riddim "real rock"
+```
+
+- `-folders` gives the folders with these words in their path; `-folders .` gives the
+  first level. Names are often misspelled or have an apostrophe: try short words,
+  and other spellings. The folders of the tracks that you found are a good start.
+- `-list` takes one of these folders, as it is written, and gives each song once,
+  only those that can be in a set. It can be repeated. At most 200 songs are
+  shown: `next` is the value to give to `-from` for the rest. Prefer small
+  folders, and read three lists at most.
+- Pick there the songs that fit the theme, and only those that you know, or whose
+  artist or riddim leaves no doubt.
+- `-list-riddim` only knows the riddims that are named in a folder such as
+  "Real Rock Riddim". If it gives nothing, try `-folders`.
+
 Check the artist of each track before you keep it: many songs have the same
 title. For a song that is there several times, take the `original` version (or
 `intro` / `edit`) with a BPM, a key and the best `kbps`, unless the user asked for a
