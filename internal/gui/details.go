@@ -27,7 +27,7 @@ func (g *gui) copyDetails(req request) (any, error) {
 	}
 	rows := []detailRow{}
 	for _, p := range req.Tracks {
-		t := x.ByPath[p]
+		t := x.Track(p)
 		if t == nil {
 			return nil, errors.New("track not found")
 		}
@@ -59,7 +59,7 @@ func (g *gui) compareCopies(req request) (any, error) {
 	}
 	var group []*music.Track
 	for _, p := range req.Tracks {
-		t := x.ByPath[p]
+		t := x.Track(p)
 		if t == nil {
 			return nil, errors.New("track not found")
 		}

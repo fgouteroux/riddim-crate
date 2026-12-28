@@ -136,7 +136,7 @@ func (g *gui) ready(req request) (*music.Index, *music.Track, error) {
 	if req.Track == "" {
 		return g.music, nil, nil
 	}
-	t := g.music.ByPath[req.Track]
+	t := g.music.Track(req.Track)
 	if t == nil {
 		return nil, nil, errors.New("track not found")
 	}
@@ -191,12 +191,23 @@ func (g *gui) saveMatches(req request) (any, error) {
 	if t == nil || len(req.Tracks) == 0 {
 		return nil, errors.New("no track selected")
 	}
-	for _, p := range req.Tracks {
-		if x.ByPath[p] == nil {
-			return nil, errors.New("track not found")
-		}
+	if err := asRead(x, req.Tracks); err != nil {
+		return nil, err
 	}
 	return g.save("save matches", req, func(target string) ([]serato.Step, error) { return music.MatchSteps(t, req.Tracks, target) })
+}
+
+// asRead checks that the tracks are in the music, and writes their paths as they
+// were read there.
+func asRead(x *music.Index, tracks []string) error {
+	for i, p := range tracks {
+		t := x.Track(p)
+		if t == nil {
+			return errors.New("track not found")
+		}
+		tracks[i] = t.Path
+	}
+	return nil
 }
 
 // autoTracks lists the tracks of one automatic crate, without saving it.
@@ -220,7 +231,7 @@ func (g *gui) autoTracks(req request) (any, error) {
 		}
 		rows := []trackRow{}
 		for _, p := range f.Tracks {
-			rows = append(rows, newRow(x.ByPath[p]))
+			rows = append(rows, newRow(x.Track(p)))
 		}
 		if req.Kind == "bpm" {
 			sort.SliceStable(rows, func(i, j int) bool { return rows[i].BPM < rows[j].BPM })

@@ -51,7 +51,7 @@ func (x *Index) AlikeSets(set []*Track, target string) []Alike {
 		same := map[int]bool{}
 		for _, p := range paths {
 			i, ok := files[serato.PathKey(p)]
-			if t := x.ByPath[p]; !ok && t != nil && t.Artist != "" {
+			if t := x.Track(p); !ok && t != nil && t.Artist != "" {
 				i, ok = songs[SameSong(t)]
 			}
 			if ok {

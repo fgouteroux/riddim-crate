@@ -101,7 +101,7 @@ func (g *gui) buildSet(req request) (any, error) {
 	}
 	var wanted []*music.Track
 	for _, p := range req.Wanted {
-		t := b.X.ByPath[p]
+		t := b.X.Track(p)
 		if t == nil {
 			return nil, errors.New("track not found")
 		}
@@ -131,7 +131,7 @@ func (g *gui) replaceInSet(req request) (any, error) {
 	}
 	var set []*music.Track
 	for _, p := range req.Tracks {
-		t := b.X.ByPath[p]
+		t := b.X.Track(p)
 		if t == nil {
 			return nil, errors.New("track not found")
 		}
@@ -142,7 +142,7 @@ func (g *gui) replaceInSet(req request) (any, error) {
 	}
 	skip := map[string]bool{}
 	for _, p := range req.Skip {
-		skip[p] = true
+		skip[disk.Composed(p)] = true
 	}
 	t := b.Choose(set, req.Index, set[req.Index].BPM, skip)
 	if t == nil {
@@ -172,7 +172,7 @@ func (g *gui) alikeSets(req request) (any, error) {
 	}
 	var set []*music.Track
 	for _, p := range req.Tracks {
-		t := x.ByPath[p]
+		t := x.Track(p)
 		if t == nil {
 			return nil, errors.New("track not found")
 		}
@@ -199,10 +199,8 @@ func (g *gui) saveSet(req request) (any, error) {
 	if strings.TrimSpace(req.Name) == "" {
 		return nil, errors.New("give the set a name")
 	}
-	for _, p := range req.Tracks {
-		if x.ByPath[p] == nil {
-			return nil, errors.New("track not found")
-		}
+	if err := asRead(x, req.Tracks); err != nil {
+		return nil, err
 	}
 	return g.save("save a set", req, func(target string) ([]serato.Step, error) { return music.SetSteps(req.Name, req.Tracks, target) })
 }

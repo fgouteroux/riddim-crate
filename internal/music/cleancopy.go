@@ -125,11 +125,11 @@ func (c *cleanCopy) from(t *Track) string {
 }
 
 func (c *cleanCopy) to(t *Track) string {
-	rel, err := filepath.Rel(c.source, c.from(t))
-	if err != nil { // cannot happen: tracks are inside source
-		panic(err)
+	rel := t.Path
+	if root := c.music.Root(); root != "." { // tracks are inside source
+		rel = strings.TrimPrefix(rel, root+"/")
 	}
-	return filepath.Join(c.dest, rel)
+	return filepath.Join(c.dest, filepath.FromSlash(rel))
 }
 
 // Todo returns the size of what is not there yet, and the number of files.
@@ -368,7 +368,7 @@ func (c *cleanCopy) Crates(ready map[*Track]bool) ([]serato.Folder, error) {
 		seen := map[*Track]bool{}
 		var paths []string
 		for _, p := range f.Tracks {
-			t := c.music.ByPath[p]
+			t := c.music.Track(p)
 			if t == nil { // added since the copy started
 				continue
 			}

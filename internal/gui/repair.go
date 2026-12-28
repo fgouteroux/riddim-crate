@@ -26,10 +26,10 @@ func (g *gui) repairProblems(req request) (any, error) {
 	}
 	size := int64(0)
 	for _, p := range req.Tracks {
-		if !x.ByPath[p].Repairable() {
+		if !x.Track(p).Repairable() {
 			return nil, fmt.Errorf("%s cannot be repaired", path.Base(p))
 		}
-		size += x.ByPath[p].Size
+		size += x.Track(p).Size
 	}
 	room, err := g.binRoom(disk.Of(x.Source))
 	if err != nil {
@@ -58,7 +58,7 @@ func (g *gui) repairProblems(req request) (any, error) {
 		}
 		removed, err := g.repairFile(file(p))
 		if removed {
-			e.Add("REMOVED to the Recycle Bin", "file", file(p), "bytes", x.ByPath[p].Size, "problem", x.ByPath[p].Sound.Kind)
+			e.Add("REMOVED to the Recycle Bin", "file", file(p), "bytes", x.Track(p).Size, "problem", x.Track(p).Sound.Kind)
 		}
 		if err != nil {
 			e.Add("NOT REPAIRED", "file", file(p), "reason", music.ErrText(err))

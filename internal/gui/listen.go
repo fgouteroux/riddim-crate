@@ -23,7 +23,7 @@ func (g *gui) listen(w http.ResponseWriter, r *http.Request) {
 	g.work.Unlock()
 	var t *music.Track
 	if x != nil {
-		t = x.ByPath[r.URL.Query().Get("track")]
+		t = x.Track(r.URL.Query().Get("track"))
 	}
 	if t == nil {
 		http.NotFound(w, r)

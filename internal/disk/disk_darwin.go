@@ -3,11 +3,18 @@ package disk
 import (
 	"os"
 	"syscall"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 // Of returns the disk of a full path: "/Volumes/NAME", or "/" for the disk of
 // the system. Links are not followed.
 func Of(file string) string { return macDisk(file, isMounted) }
+
+// Composed returns a name with each accented letter in one piece, as Serato
+// writes it. A Mac can give it in two pieces, a letter and its accent, but opens
+// the same file with both.
+func Composed(name string) string { return norm.NFC.String(name) }
 
 // isMounted tells a disk from a plain folder of /Volumes, and from the link to
 // the disk of the system that is also there.

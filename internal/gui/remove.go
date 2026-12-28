@@ -47,7 +47,7 @@ func (g *gui) removeProblems(req request) (any, error) {
 			failed = append(failed, failure{path.Base(p), "the log can no longer be written"})
 			continue
 		}
-		t := x.ByPath[p]
+		t := x.Track(p)
 		if err := g.recycle(file(p)); err != nil {
 			e.Add("NOT REMOVED", "file", file(p), "reason", music.ErrText(err))
 			failed = append(failed, failure{path.Base(p), music.ErrText(err)})
@@ -91,7 +91,7 @@ func (g *gui) badFiles(req request) (*music.Index, func(string) string, error) {
 		return nil, nil, err
 	}
 	for _, p := range req.Tracks {
-		t := x.ByPath[p]
+		t := x.Track(p)
 		if t == nil {
 			return nil, nil, errors.New("track not found")
 		}

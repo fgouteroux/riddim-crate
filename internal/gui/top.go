@@ -105,7 +105,7 @@ func mostPlayed(x *music.Index, plays [][]string, since time.Time, least int) to
 		if time.Unix(start, 0).Before(since) {
 			continue
 		}
-		t := x.ByPath[p[0]]
+		t := x.Track(p[0])
 		if t == nil && p[1] != "" {
 			t = bySong[song(p[1], p[2])]
 		}

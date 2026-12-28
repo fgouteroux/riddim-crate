@@ -13,14 +13,15 @@ func Track(disk, file string) string {
 	if file == disk { // "/Volumes/NAME" is a folder, "E:" is not
 		return ""
 	}
-	return filepath.ToSlash(strings.TrimPrefix(file, root(disk)))
+	return Composed(filepath.ToSlash(strings.TrimPrefix(file, root(disk))))
 }
 
-// File is the opposite of Track.
+// File is the opposite of Track. On a Mac, the accents of the result may not be
+// written as in the name on the disk: both open the same file.
 func File(disk, track string) string { return root(disk) + filepath.FromSlash(track) }
 
 // Same reports whether two full paths are on the same disk.
-func Same(a, b string) bool { return strings.EqualFold(Of(a), Of(b)) }
+func Same(a, b string) bool { return strings.EqualFold(Composed(Of(a)), Composed(Of(b))) }
 
 func root(disk string) string {
 	const separator = string(filepath.Separator)

@@ -36,7 +36,7 @@ func (g *gui) removeCopies(req request) (any, error) {
 	}
 	asked := map[*music.Track]bool{}
 	for _, p := range req.Tracks {
-		t := x.ByPath[p]
+		t := x.Track(p)
 		if t == nil {
 			return nil, errors.New("track not found")
 		}

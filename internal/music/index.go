@@ -43,7 +43,7 @@ type Track struct {
 type Index struct {
 	Source string
 	Tracks []*Track
-	ByPath map[string]*Track
+	ByPath map[string]*Track // for a path from elsewhere, use Track
 }
 
 type Progress struct{ Done, Total atomic.Int64 }
@@ -76,11 +76,11 @@ func BuildIndex(source string, old *Index, p *Progress) (*Index, error) {
 			return err
 		}
 		t := &Track{Path: disk.Track(drive, file), Size: info.Size(), Mod: info.ModTime(), Audio: audio{size: info.Size()}}
-		dir := path.Dir(filepath.ToSlash(rel))
+		dir := path.Dir(disk.Composed(filepath.ToSlash(rel)))
 		if dir != "." {
 			t.top, _, _ = strings.Cut(dir, "/")
 		}
-		t.Riddim = riddimOf(path.Join(filepath.Base(source), dir))
+		t.Riddim = riddimOf(path.Join(disk.Composed(filepath.Base(source)), dir))
 		if old != nil {
 			if o := old.ByPath[t.Path]; o != nil && o.Size == t.Size && o.Mod.Equal(t.Mod) {
 				t.tags, t.Audio, t.Read, t.Kbps = o.tags, o.Audio, o.Read, o.Kbps
@@ -191,6 +191,10 @@ next:
 	return out
 }
 
+// Track finds a track by its path, which can come from a crate, the history or
+// the window; nil if it is not there.
+func (x *Index) Track(p string) *Track { return x.ByPath[disk.Composed(p)] }
+
 // File returns the full path of a track.
 func (x *Index) File(track string) string { return disk.File(disk.Of(x.Source), track) }
 
@@ -206,7 +210,7 @@ func (x *Index) Root() string {
 // Known completes a track of the history with what was read in the music
 // folder. The track can also come from elsewhere.
 func (x *Index) Known(t *Track) *Track {
-	if o := x.ByPath[t.Path]; o != nil {
+	if o := x.Track(t.Path); o != nil {
 		if (o.BPM > 0 || t.BPM == 0) && (o.Key != "" || t.Key == "") {
 			return o
 		}

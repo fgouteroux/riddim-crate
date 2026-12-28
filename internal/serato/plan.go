@@ -42,13 +42,13 @@ func Scan(root, name string) ([]Folder, error) {
 			if d.Name() == "_Serato_" {
 				return fs.SkipDir
 			}
-			crate := name
+			crate := disk.Composed(name)
 			if path != root {
 				rel, err := filepath.Rel(root, path)
 				if err != nil {
 					return err
 				}
-				crate += "%%" + strings.ReplaceAll(rel, string(filepath.Separator), "%%")
+				crate += "%%" + strings.ReplaceAll(disk.Composed(rel), string(filepath.Separator), "%%")
 			}
 			byDir[path] = &Folder{Crate: crate}
 			dirs = append(dirs, path)

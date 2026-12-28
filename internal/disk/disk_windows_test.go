@@ -16,3 +16,12 @@ func TestWindows(t *testing.T) {
 		t.Error("the case of the letter does not matter, the letter does")
 	}
 }
+
+// Windows makes two files of the same accent encoded in two ways.
+func TestAccentsStay(t *testing.T) {
+	for _, name := range []string{"\u00e9.mp3", "e\u0301.mp3"} {
+		if got := Track("E:", `E:\`+name); got != name {
+			t.Errorf("%q, want %q", got, name)
+		}
+	}
+}
