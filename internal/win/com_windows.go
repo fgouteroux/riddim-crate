@@ -48,7 +48,7 @@ func newHandler(kind string, invoke func(a, b uintptr)) uintptr {
 }
 
 var (
-	handlers       []*comHandler // only used by the thread of the window
+	handlers       []*comHandler      // only used by the thread of the window
 	refused        func(windows.GUID) // for the tests: another kind was asked
 	handlerMethods = [4]uintptr{
 		queryInterface(func(object uintptr) windows.GUID { return (*(**comHandler)(unsafe.Pointer(&object))).kind }),
