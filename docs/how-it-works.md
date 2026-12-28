@@ -89,6 +89,16 @@ Two tracks are compared by:
 
 A set is built one track at a time. Each candidate gets a score from the same rules, the wanted tempo, and penalties for an artist who was just there or a riddim that was already left. The best one is added if its sound is not damaged.
 
+When you ask for other tracks in the set, 8 at most, the program first puts them in the order with the easiest tempos and keys, then fills the space between them. One that cannot be linked is reported.
+
+## The commands for an AI
+
+`args.go`, `sets.go`, `skills/riddimcrate-set`
+
+`-find`, `-folders`, `-list`, `-list-riddim` and `-set` print JSON and write nothing. Each track has a short id, the start of the SHA-256 of its path, that `-set` and `-save-set` accept. `-save-set` follows the same steps as the window: Serato closed, a backup, then the crate and the log.
+
+The skill is a text file that explains these commands to an AI. There is no AI in RiddimCrate, and no key or account to give it. See [Build a set with an AI](with-an-ai.md).
+
 ## Finding duplicates
 
 `internal/music/duplicates.go`, `sound.go`
@@ -137,3 +147,5 @@ A restore first backs up the present state, copies everything next to the curren
 ## What leaves the computer
 
 Nothing. The program makes no connection to the internet. The buttons of the About tab open your usual browser.
+
+If you use the commands through an AI, that AI sends what they print, such as titles and folder names, to its own service.

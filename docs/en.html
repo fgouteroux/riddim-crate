@@ -17,7 +17,7 @@
 
 <div class="hero">
   <div class="in">
-    <header><strong>RiddimCrate</strong><a href="#why">Why</a><a href="#mix">Mix</a><a href="#tidy">Tidy up</a><a href="#safety">Safety</a><a class="lang" href="index.html" lang="fr" hreflang="fr">Français</a></header>
+    <header><strong>RiddimCrate</strong><a href="#why">Why</a><a href="#mix">Mix</a><a href="#ai">With an AI</a><a href="#tidy">Tidy up</a><a href="#safety">Safety</a><a class="lang" href="index.html" lang="fr" hreflang="fr">Français</a></header>
     <div class="words">
       <h1>Your music sorted. Your next track found.</h1>
       <p>RiddimCrate works alongside Serato DJ Pro on Windows. It turns your folders into crates, suggests what to play next and cleans up a large library.</p>
@@ -86,6 +86,7 @@
       <div class="text">
         <h2>Build a whole set</h2>
         <p>Give the first track and the length. The program suggests a sequence that takes care of tempo, key and artists, with a few tracks in a row on the same riddim.</p>
+        <p>Want certain songs in it? Add them, and the set is built around them.</p>
         <p>Nothing is final: replace a track, change the order, remove, listen. The trickier transitions are in orange.</p>
       </div>
       <img class="shot" src="img/en-set.png" width="1770" height="1140" alt="The Build a set tab, with a numbered list of tracks">
@@ -116,6 +117,28 @@
         <li><strong>Lumidee</strong> Never Leave You</li>
       </ul>
       <div class="base">The same instrumental underneath: the Diwali Riddim</div>
+    </div>
+  </div>
+</section>
+
+<section class="band cream" id="ai">
+  <div class="in">
+    <div class="part">
+      <div class="text">
+        <h2>Ask an AI for your set</h2>
+        <p>Describe the night in your own words. The AI thinks of the songs, RiddimCrate looks for them in your library and puts them in an order that mixes.</p>
+        <p>The set is saved in Serato only if you say yes.</p>
+        <p><a href="https://github.com/fgouteroux/riddim-crate/blob/main/docs/with-an-ai.md">Install and use the skill</a></p>
+      </div>
+      <ul class="asks">
+        <li>“A one-hour lovers rock set that goes up slowly”</li>
+        <li>“A 90s and 2000s party, a bit of rap, pop and theme tunes”</li>
+        <li>“45 minutes around Murder She Wrote and Bam Bam”</li>
+      </ul>
+    </div>
+    <div class="two">
+      <div><h3>Which AI?</h3><p>Those that can run commands on your computer. Tested with Claude Code. The format is open: the ChatGPT desktop app with Codex, Copilot CLI and Gemini CLI read it too, but were not tested here. A chat in a web page is not enough.</p></div>
+      <div><h3>Optional, and online</h3><p>What you ask, and the titles, artists and folders that are found, are sent to the AI you choose. Your music files are not. Without an AI, RiddimCrate stays offline.</p></div>
     </div>
   </div>
 </section>
@@ -180,7 +203,7 @@
       <div><h3>The sound is never modified</h3><p>Your files are only read. If you ask to repair one, the original goes to the Recycle Bin. A file is removed only if you ask for it and confirm, and it goes to the Recycle Bin.</p></div>
       <div><h3>Always a way back</h3><p>Before a backup is restored, RiddimCrate also copies the present state. A deleted backup goes to the Recycle Bin.</p></div>
       <div><h3>A log of everything</h3><p>Every file removed and every crate changed is recorded with its date and time. In the Log tab, you can search it for a song, a folder or a crate.</p></div>
-      <div><h3>Nothing leaves your computer</h3><p>The window opens in Microsoft Edge, but it only talks to your own computer. RiddimCrate collects no data: your settings and the log stay with you.</p></div>
+      <div><h3>Nothing leaves your computer</h3><p>The window opens in Microsoft Edge, but it only talks to your own computer. RiddimCrate collects no data: your settings and the log stay with you. The only exception, if you want it: <a href="#ai">an AI</a>.</p></div>
     </div>
   </div>
 </section>

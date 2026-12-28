@@ -18,12 +18,18 @@ artists, not ids or JSON.
 Run this once, and use the path that it prints as `<exe>` below:
 
 ```powershell
-Get-ChildItem "$env:USERPROFILE\Documents\riddim-crate\RiddimCrate*.exe" | Sort-Object LastWriteTime -Descending | Where-Object { (& $_.FullName -h | Out-String) -match '-save-set' } | Select-Object -First 1 -ExpandProperty FullName
+"$env:USERPROFILE\Documents\riddim-crate", "$env:USERPROFILE\Documents", "$env:USERPROFILE\Downloads", [Environment]::GetFolderPath("Desktop") | ForEach-Object { Get-ChildItem "$_\RiddimCrate*.exe" -ErrorAction SilentlyContinue } | Sort-Object LastWriteTime -Descending | Where-Object { (& $_.FullName -h | Out-String) -match '-save-set' } | Select-Object -First 1 -ExpandProperty FullName
 ```
 
 If it prints nothing, ask the user where `RiddimCrate.exe` is. A version without
 `-save-set` in its help is too old. Call it with `& "<exe>" ...`. The answers are
 in JSON on the output, errors are plain text. `-h` explains every option.
+
+The commands must run on the Windows computer of the user, where the music is. If
+you cannot run them there, say so and stop: do not invent a set. If your sandbox
+blocks the program, ask the user for the permission, and do not look for a way
+around it. Searching and building write nothing. Only `-save-set` does: the
+backup, the crate and the log.
 
 The music folder is the last one used in the window. To use another one, add its
 path at the end of each command. The first command of the day can take a minute.

@@ -2,7 +2,7 @@
 
 A Windows companion for Serato DJ Pro. It turns music folders into crates, suggests what to play next, and cleans up a large library.
 
-It is a single `.exe`: nothing to install and no account. It works offline, collects no data, and nothing leaves the computer.
+It is a single `.exe`: nothing to install and no account. It works offline, collects no data, and nothing leaves the computer, unless you choose to [use it with an AI](#with-an-ai).
 
 Presentation: [English](https://fgouteroux.github.io/riddim-crate/en.html), [français](https://fgouteroux.github.io/riddim-crate/)
 
@@ -55,11 +55,13 @@ It also works from the command line:
 
 The settings and the log are in `%APPDATA%\RiddimCrate`.
 
-### With Claude
+### With an AI
 
-[`skills/riddimcrate-set`](skills/riddimcrate-set/SKILL.md) is a skill for [Claude Code](https://claude.com/claude-code): ask for a set in plain words, such as "one hour around Murder She Wrote and Bam Bam". Claude suggests songs of the same style, looks for them in your library with the commands `-find`, `-list` and `-set`, and saves the set with `-save-set` once you agree. To use it, copy the folder to `%USERPROFILE%\.claude\skills`.
+Ask for a set in plain words, such as "one hour around Murder She Wrote and Bam Bam". The AI suggests songs of the same style, looks for them in your library with the commands `-find`, `-list` and `-set`, and saves the set with `-save-set` once you agree.
 
-This part is optional, and it is not offline: what you ask, and the titles, artists and folder names that are found, are sent to Claude. RiddimCrate itself still sends nothing.
+It needs [`skills/riddimcrate-set`](skills/riddimcrate-set/SKILL.md), in the open [Agent Skills](https://agentskills.io) format, and an AI that can run commands on your computer: Claude Code (tested), or others such as the ChatGPT desktop app with Codex (not tested). A chat in a web page is not enough. [How to install and use it](docs/with-an-ai.md) ([en français](docs/avec-une-ia.md)).
+
+This part is optional, and it is not offline: what you ask, and the titles, artists and folder names that are found, are sent to the AI. RiddimCrate itself still sends nothing.
 
 ## Limits
 
@@ -88,7 +90,7 @@ go run ./tools/resources
 | Folder | Content |
 | --- | --- |
 | `main.go`, `args.go`, `sets.go` | Start of the program, and command line |
-| `skills` | How Claude builds a set with the command line |
+| `skills` | How an AI builds a set with the command line |
 | `internal/gui` | The window: the page `ui.html`, its French texts `fr.json`, and the local web server behind it |
 | `internal/job` | What changes something: import, settings folder, log |
 | `internal/music` | Reading of the tracks, matches, sets, duplicates, problems, clean copy, rekordbox |
