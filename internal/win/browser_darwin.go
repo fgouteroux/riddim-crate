@@ -15,5 +15,16 @@ func Show(url string, _ func(bool) []string, serve func(closed <-chan struct{}) 
 	return serve(nil)
 }
 
+// MiniWindow needs the window of the program too.
+type MiniWindow struct{}
+
+// Set does nothing when the window is to be put back as it was.
+func (m *MiniWindow) Set(on bool, _ Place) error {
+	if on {
+		return errNotOnMac
+	}
+	return nil
+}
+
 // DragFile needs the window of the program.
 func DragFile(string) (bool, error) { return false, errNotOnMac }

@@ -8,3 +8,13 @@ func TestDragWithoutWindow(t *testing.T) {
 		t.Error("a drag is offered without the window")
 	}
 }
+
+func TestSmallWindowWithoutWindow(t *testing.T) {
+	var m MiniWindow
+	if m.Set(true, Place{}) == nil {
+		t.Error("made small without a window")
+	}
+	if err := m.Set(false, Place{}); err != nil { // the page asks it when it opens
+		t.Error(err)
+	}
+}

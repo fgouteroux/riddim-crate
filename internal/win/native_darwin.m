@@ -4,11 +4,34 @@
 #import <WebKit/WebKit.h>
 #include "native_darwin.h"
 
+// AppKit counts from the bottom of the first screen, and the page from its top.
+static NSRect turned(NSRect r) {
+	r.origin.y = NSMaxY(NSScreen.screens.firstObject.frame) - NSMaxY(r);
+	return r;
+}
+
+// The small window never takes the keyboard from Serato, nor brings our program
+// to the front.
+@interface RCPanel : NSPanel
+@end
+@implementation RCPanel
+- (BOOL)canBecomeKeyWindow { return NO; }
+- (BOOL)canBecomeMainWindow { return NO; }
+@end
+
+@interface RCWebView : WKWebView
+@end
+@implementation RCWebView
+// a click or a drag works at once, even when Serato is in front
+- (BOOL)acceptsFirstMouse:(NSEvent *)e { return YES; }
+@end
+
 enum { DROPPED = 1, NOT_DROPPED = 0, NO_WINDOW = -1, NO_BUTTON = -2, NO_FILE = -3, BUSY = -4 };
 
 @interface RCWindow : NSObject <NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, NSDraggingSource>
 @property NSWindow *window;
-@property WKWebView *web;
+@property RCPanel *mini; // holds the page instead of window while it is not nil
+@property RCWebView *web;
 @property NSURL *home;
 @property NSEvent *last; // of the mouse, in this window
 @property (copy) void (^ended)(int);
@@ -23,18 +46,66 @@ static RCWindow *shown; // main thread only
 	[NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0] atStart:NO];
 }
 
-- (void)windowWillClose:(NSNotification *)n {
-	[self stop];
+- (void)windowWillClose:(NSNotification *)n { [self stop]; }
+- (void)windowDidMove:(NSNotification *)n { [self tellPlace]; }
+- (void)windowDidResize:(NSNotification *)n { [self tellPlace]; }
+
+// WebKit does not tell the page where its window is: the page keeps the place
+// of the small window for the next time.
+- (void)tellPlace {
+	if (!self.mini) return;
+	NSRect r = turned(self.mini.frame);
+	[self.web evaluateJavaScript:[NSString stringWithFormat:@"window.miniPlace = { x: %d, y: %d, w: %d, h: %d }", (int)r.origin.x, (int)r.origin.y, (int)r.size.width, (int)r.size.height] completionHandler:nil];
+}
+
+// The page goes from one window to the other: the large one keeps its place.
+- (void)makeMini:(NSRect)frame {
+	if (self.mini) return;
+	RCPanel *p = [[RCPanel alloc] initWithContentRect:frame styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable | NSWindowStyleMaskUtilityWindow | NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];
+	p.releasedWhenClosed = NO;
+	p.title = self.window.title;
+	p.appearance = self.window.appearance;
+	p.backgroundColor = self.window.backgroundColor;
+	p.minSize = NSMakeSize(200, 120);
+	p.hidesOnDeactivate = NO;
+	p.level = NSFloatingWindowLevel;
+	// also in the space of a program in full screen; macOS only allows it to a
+	// program without an icon in the Dock
+	p.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces | NSWindowCollectionBehaviorFullScreenAuxiliary;
+	p.delegate = self;
+	self.last = nil;
+	self.mini = p;
+	self.window.contentView = [NSView new];
+	p.contentView = self.web;
+	[p setFrame:frame display:YES];
+	[self.window orderOut:nil];
+	[NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+	[p orderFrontRegardless];
+	[self tellPlace];
+}
+
+- (void)makeLarge {
+	RCPanel *p = self.mini;
+	if (!p) return;
+	self.last = nil;
+	self.mini = nil;
+	p.delegate = nil;
+	p.contentView = [NSView new];
+	self.window.contentView = self.web;
+	[p orderOut:nil];
+	[NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
+	[self.window makeKeyAndOrderFront:nil];
+	[NSApp activateIgnoringOtherApps:YES];
 }
 
 // Command-Q: the program must be able to finish what it is writing.
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)app {
-	[self.window close];
+	[self.web.window close];
 	return NSTerminateCancel;
 }
 
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)visible {
-	[self.window makeKeyAndOrderFront:nil];
+	if (!self.mini) [self.window makeKeyAndOrderFront:nil];
 	return NO;
 }
 
@@ -58,7 +129,7 @@ static RCWindow *shown; // main thread only
 
 - (void)draggingSession:(NSDraggingSession *)s endedAtPoint:(NSPoint)p operation:(NSDragOperation)op {
 	// the page did not see the button go up
-	NSEvent *up = [NSEvent mouseEventWithType:NSEventTypeLeftMouseUp location:NSMakePoint(-10, -10) modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:self.window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:0];
+	NSEvent *up = [NSEvent mouseEventWithType:NSEventTypeLeftMouseUp location:NSMakePoint(-10, -10) modifierFlags:0 timestamp:NSProcessInfo.processInfo.systemUptime windowNumber:self.web.window.windowNumber context:nil eventNumber:0 clickCount:1 pressure:0];
 	[self.web mouseUp:up];
 	void (^ended)(int) = self.ended;
 	self.ended = nil;
@@ -113,7 +184,7 @@ int rcShow(const char *url, const char **words) {
 		c.websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore; // nothing is left on the disk
 		c.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeNone;
 		NSRect size = NSMakeRect(0, 0, 1180, 820);
-		r.web = [[WKWebView alloc] initWithFrame:size configuration:c];
+		r.web = [[RCWebView alloc] initWithFrame:size configuration:c];
 		r.window = [[NSWindow alloc] initWithContentRect:size styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskMiniaturizable | NSWindowStyleMaskResizable backing:NSBackingStoreBuffered defer:NO];
 		if (!r.web || !r.window) return 0;
 		r.window.releasedWhenClosed = NO;
@@ -122,12 +193,13 @@ int rcShow(const char *url, const char **words) {
 		r.window.backgroundColor = [NSColor colorWithWhite:0.08 alpha:1];
 		r.window.minSize = NSMakeSize(360, 300);
 		r.window.contentView = r.web;
+		r.window.collectionBehavior = NSWindowCollectionBehaviorFullScreenNone; // the green button enlarges it
 		r.window.delegate = r;
 		r.web.navigationDelegate = r;
 		NSApp.delegate = r;
 		addMenus(words);
 		id watch = [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskLeftMouseDown | NSEventMaskLeftMouseDragged handler:^NSEvent *(NSEvent *e) {
-			if (e.window == shown.window) shown.last = e;
+			if (e.window == shown.web.window) shown.last = e;
 			return e;
 		}];
 		shown = r;
@@ -141,13 +213,42 @@ int rcShow(const char *url, const char **words) {
 		if (r.ended) r.ended(NOT_DROPPED);
 		r.ended = nil;
 		shown = nil;
+		[r.mini orderOut:nil];
 		[r.window orderOut:nil];
 	}
 	return 1;
 }
 
 void rcClose(void) {
-	dispatch_async(dispatch_get_main_queue(), ^{ [shown.window close]; });
+	dispatch_async(dispatch_get_main_queue(), ^{ [shown.web.window close]; });
+}
+
+RCPlace rcScreen(RCPlace want) {
+	__block NSRect best;
+	dispatch_sync(dispatch_get_main_queue(), ^{
+		NSRect w = turned(NSMakeRect(want.x, want.y, want.w, want.h));
+		double most = 0;
+		best = (NSScreen.mainScreen ?: NSScreen.screens.firstObject).visibleFrame;
+		for (NSScreen *s in NSScreen.screens) {
+			NSRect common = NSIntersectionRect(w, s.frame);
+			if (common.size.width * common.size.height > most) {
+				most = common.size.width * common.size.height;
+				best = s.visibleFrame;
+			}
+		}
+		best = turned(best);
+	});
+	return (RCPlace){best.origin.x, best.origin.y, best.size.width, best.size.height};
+}
+
+int rcMini(int on, RCPlace p) {
+	__block int done = 0;
+	dispatch_sync(dispatch_get_main_queue(), ^{
+		if (!shown) return;
+		if (on) [shown makeMini:turned(NSMakeRect(p.x, p.y, p.w, p.h))]; else [shown makeLarge];
+		done = 1;
+	});
+	return done;
 }
 
 int rcDrag(const char *file) {

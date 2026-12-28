@@ -81,14 +81,3 @@ func pickedFolder(answer string) string {
 }
 
 var errNotOnMac = errors.New("this is not available on Mac")
-
-// MiniWindow is only for Windows.
-type MiniWindow struct{}
-
-// Set does nothing when the window is to be put back as it was.
-func (m *MiniWindow) Set(on bool, _ Place) error {
-	if on {
-		return errNotOnMac
-	}
-	return nil
-}

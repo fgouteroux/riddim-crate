@@ -35,7 +35,8 @@ The Mac version is not released yet. The rest of this page is written for Window
 - **Open files.** An open file can be replaced on a Mac, so nothing would stop a restore while Serato runs. The program checks again that Serato is closed after each backup, and just before the files are exchanged.
 - **Files that macOS adds.** On exFAT, macOS keeps a `._name` file next to some files. These, the Trash of a disk and the index of Spotlight are never taken for crates or tracks, and are not backed up. The program removes those that macOS puts next to the files that it writes, if they hold only the mark of macOS (`com.apple.provenance`): one with a tag or a comment stays. On Windows, `._name.crate` is not taken for a crate either.
 - **Other system.** The backups made on Windows are not listed on a Mac, nor the reverse: their folders do not exist there. The Serato backups tab says when there are some.
-- **Not available.** The small window.
+- **The small window.** A second window of the program takes the page. It stays above the others, and is also set to show above a program in full screen, without any permission. It never takes the keyboard, and a click or a drag works in it while Serato stays in front. macOS only allows it above a full screen for a program without an icon in the Dock: the icon goes away while the window is small.
+- **Without cgo.** Dragging a track and the small window are not available, and their buttons are hidden.
 
 ## The window
 

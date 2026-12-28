@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"runtime"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"unsafe"
 )
@@ -73,6 +74,34 @@ func DragFile(file string) (bool, error) {
 	}
 	return false, errNotOnMac
 }
+
+// MiniWindow makes our window small and keeps it above the others, also above a
+// program in full screen, then puts it back as it was.
+type MiniWindow struct{ mu sync.Mutex }
+
+func (m *MiniWindow) Set(on bool, want Place) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if !native.Load() {
+		if on {
+			return errNotOnMac
+		}
+		return nil
+	}
+	var p Place
+	number := C.int(0)
+	if on {
+		number = 1
+		s := C.rcScreen(place(want))
+		p = miniPlace(want, Place{int32(s.x), int32(s.y), int32(s.w), int32(s.h)})
+	}
+	if C.rcMini(number, place(p)) == 0 {
+		return errors.New("the window of RiddimCrate was not found")
+	}
+	return nil
+}
+
+func place(p Place) C.RCPlace { return C.RCPlace{C.int(p.X), C.int(p.Y), C.int(p.W), C.int(p.H)} }
 
 // french tells whether the user reads macOS in French.
 func french() bool {

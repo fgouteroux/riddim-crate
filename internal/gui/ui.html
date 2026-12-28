@@ -1313,7 +1313,8 @@ $('miniOn').onclick = () => setMini(true);
 $('miniOff').onclick = () => setMini(false);
 setInterval(() => {
   if (!mini || outerWidth >= 1000) return;
-  const now = { x: Math.round(screenX), y: Math.round(screenY), w: Math.round(outerWidth), h: Math.round(outerHeight) }, was = prefs.mini;
+  // miniPlace: from the Mac window, where the page cannot read it
+  const now = window.miniPlace || { x: Math.round(screenX), y: Math.round(screenY), w: Math.round(outerWidth), h: Math.round(outerHeight) }, was = prefs.mini;
   // rounded sizes differ by a pixel: it would grow each time
   if (!was || Object.keys(now).some(k => Math.abs(now[k] - was[k]) > 2)) keep('mini', now);
 }, 2000);
@@ -2473,7 +2474,7 @@ function paintTest() {
 
 call('start').then(s => {
   prefs = s.settings; settingsPath = s.settingsFile; $('logPath').textContent = $('logFile').textContent = s.logFile; about = s.about; $('version').textContent = about.version; setFrench(s.french);
-  mac = s.mac; canDrag = s.drag; $('miniOn').hidden = !!mac;
+  mac = s.mac; canDrag = s.drag; $('miniOn').hidden = !canDrag; // both need a window of the program
   $('source').value = s.source || prefs.source || '';
   $('name').value = s.name;
   testOutput = s.testOutput; testMode = !!testOutput;
