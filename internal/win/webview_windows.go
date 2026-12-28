@@ -99,7 +99,7 @@ var webViewOptions = func() *struct{ methods *[11]uintptr } {
 	})
 	write := syscall.NewCallback(func(_, _ uintptr) uintptr { return 0 })
 	empty := text("")
-	return &struct{ methods *[11]uintptr }{&[11]uintptr{queryInterface(options), handlerMethods[comAddRef], handlerMethods[comRelease],
+	return &struct{ methods *[11]uintptr }{&[11]uintptr{queryInterface(func(uintptr) windows.GUID { return options }), handlerMethods[comAddRef], handlerMethods[comRelease],
 		empty, write, // arguments of the browser
 		empty, write, // language
 		text(oldest), write,
@@ -162,7 +162,7 @@ func startWebView(create *windows.Proc, window windows.HWND, url string, done fu
 	}
 	fail := func(what string, err error) { done(nil, webViewError{what, err}) }
 
-	withController := newHandler(func(hr, object uintptr) {
+	withController := newHandler("{6C4819F3-C9B7-4260-8127-C9F5BDE7F68C}", func(hr, object uintptr) {
 		if int32(hr) < 0 || object == 0 {
 			fail("window", syscall.Errno(uint32(hr)))
 			return
@@ -175,7 +175,7 @@ func startWebView(create *windows.Proc, window windows.HWND, url string, done fu
 		}
 		done(v, nil)
 	})
-	withEnvironment := newHandler(func(hr, object uintptr) {
+	withEnvironment := newHandler("{4E8A3389-C9D8-4BD2-B6B5-124FEE6CC14D}", func(hr, object uintptr) {
 		if int32(hr) < 0 || object == 0 {
 			fail("start", syscall.Errno(uint32(hr)))
 			return
@@ -227,7 +227,7 @@ func (v *webView) open(window windows.HWND, url string, lost func()) error {
 	home := url[:strings.LastIndex(url, "/")+1]
 	var token int64
 	at := uintptr(unsafe.Pointer(&token))
-	if err := v.view.call(viewOnNavigationStarting, newHandler(func(_, args uintptr) {
+	if err := v.view.call(viewOnNavigationStarting, newHandler("{9ADBE429-F36D-432B-9DDC-F8881FBD76E3}", func(_, args uintptr) {
 		var uri *uint16
 		if pointer(args).call(navigationURI, uintptr(unsafe.Pointer(&uri))) != nil {
 			return
@@ -239,12 +239,12 @@ func (v *webView) open(window windows.HWND, url string, lost func()) error {
 	}), at); err != nil {
 		return err
 	}
-	if err := v.view.call(viewOnNewWindow, newHandler(func(_, args uintptr) {
+	if err := v.view.call(viewOnNewWindow, newHandler("{D4C185FE-C81C-4989-97AF-2D3FA7AB5651}", func(_, args uintptr) {
 		pointer(args).call(newWindowHandled, 1)
 	}), at); err != nil {
 		return err
 	}
-	if err := v.view.call(viewOnProcessFailed, newHandler(func(_, args uintptr) {
+	if err := v.view.call(viewOnProcessFailed, newHandler("{79E0AEA4-990B-42D9-AA1D-0FCC2E5BC7F1}", func(_, args uintptr) {
 		const browser, page = 0, 1
 		kind := int32(-1)
 		pointer(args).call(failedKind, uintptr(unsafe.Pointer(&kind)))

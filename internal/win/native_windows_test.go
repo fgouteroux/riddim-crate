@@ -64,6 +64,8 @@ func TestNativeWindow(t *testing.T) {
 	if err := os.WriteFile(file, []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	refused = func(id windows.GUID) { t.Log("refused:", id) }
+	defer func() { refused = nil }()
 	err := Show(srv.URL+"/", nil, func(closed <-chan struct{}) error {
 		width, err := wait("ready") // it also tried to leave the page
 		if err != nil {
