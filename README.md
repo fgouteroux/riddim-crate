@@ -26,6 +26,7 @@ Presentation: [English](https://fgouteroux.github.io/riddim-crate/en.html), [fra
 | **Rekordbox** | Playlists, BPM, keys, cue points and loops, in a file that rekordbox can import. |
 | **Serato backups** | Puts the crates and the history of Serato back as they were before a change. You can see what a backup holds and what changed since, make one at any time, or delete one. Music files are not part of it. |
 | **Log** | Everything that was removed or changed, with a search and filters. |
+| **Settings** | Language, first tab to open, choices to remember, and the skill for an AI. |
 
 A *riddim* is the instrumental of a reggae or dancehall song. Many artists record on the same one, so those songs mix easily. RiddimCrate finds it in the name of the folder, such as `Harbour Light Riddim`.
 
@@ -43,6 +44,8 @@ A *riddim* is the instrumental of a reggae or dancehall song. Many artists recor
 
 Double-click it, or drag a music folder onto it. The window is in English or French; see the Settings tab.
 
+To update, close RiddimCrate and replace the old file with the new one: your settings are kept. The [releases](https://github.com/fgouteroux/riddim-crate/releases) tell what is new. The About tab shows your version.
+
 It needs Windows. The window opens in Microsoft Edge, or else in the default browser. It was tested with Serato DJ Pro 4.0.9.
 
 It also works from the command line:
@@ -50,6 +53,8 @@ It also works from the command line:
 ```powershell
 .\RiddimCrate.exe -dry-run "E:\Music\REGGAE"   # show what would be done
 .\RiddimCrate.exe -update "E:\Music\REGGAE"    # import, and add new tracks to existing crates
+.\RiddimCrate.exe -find "murder she wrote"     # find tracks; the answer is in JSON, with their ids
+.\RiddimCrate.exe -set ID1,ID2 -minutes 60     # build a set around these tracks, without saving it
 .\RiddimCrate.exe -h                           # every option
 ```
 
@@ -59,7 +64,15 @@ The settings and the log are in `%APPDATA%\RiddimCrate`.
 
 Ask for a set in plain words, such as "one hour around Murder She Wrote and Bam Bam". The AI suggests songs of the same style, looks for them in your library with the commands `-find`, `-list` and `-set`, and saves the set with `-save-set` once you agree.
 
-It needs [`skills/riddimcrate-set`](skills/riddimcrate-set/SKILL.md), in the open [Agent Skills](https://agentskills.io) format, and an AI that can run commands on your computer: Claude Code (tested), or others such as the ChatGPT desktop app with Codex (not tested). A chat in a web page is not enough. The Settings tab installs the skill with one click. [How to use it](https://fgouteroux.github.io/riddim-crate/with-an-ai.html) ([en français](https://fgouteroux.github.io/riddim-crate/avec-une-ia.html)).
+To set it up:
+
+1. Open the Settings tab of RiddimCrate.
+2. Under *Ask an AI for a set*, click *Install* next to your tool.
+3. Restart the tool if it was open, then ask it for a set.
+
+The AI must be able to run commands on your computer; a chat in a web page is not enough. Claude Code was tested. The ChatGPT desktop app with Codex, Copilot CLI and Gemini CLI read the same kind of file, but were not tested. [The guide](https://fgouteroux.github.io/riddim-crate/with-an-ai.html) ([en français](https://fgouteroux.github.io/riddim-crate/avec-une-ia.html)) says more.
+
+What is installed is a text file, [`skills/riddimcrate-set/SKILL.md`](skills/riddimcrate-set/SKILL.md), in the open [Agent Skills](https://agentskills.io) format. It explains to the AI how to use RiddimCrate. The button shows *Update* when the file is not the one of your version.
 
 This part is optional, and it is not offline: what you ask, and the titles, artists and folder names that are found, are sent to the AI. RiddimCrate itself still sends nothing.
 
