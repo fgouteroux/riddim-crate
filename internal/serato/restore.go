@@ -306,6 +306,9 @@ func applySwaps(swaps []swap, ready func() error) (err error) {
 	defer func() {
 		for _, s := range swaps {
 			os.RemoveAll(s.dst + newSuffix)
+			if err == nil && s.src != "" {
+				disk.DropMarks(s.dst)
+			}
 		}
 	}()
 	for _, s := range swaps {

@@ -129,7 +129,11 @@ func (l Library) Backup() (saved string, err error) {
 			return "", err
 		}
 	}
-	return dir, l.writeManifest(dir, others)
+	if err := l.writeManifest(dir, others); err != nil {
+		return "", err
+	}
+	disk.DropMarks(dir)
+	return dir, nil
 }
 
 // copyTo copies a file or a folder; a missing source is ignored.
@@ -158,9 +162,10 @@ func (o ownFiles) ReadDir(name string) ([]fs.DirEntry, error) {
 	return slices.DeleteFunc(list, func(d fs.DirEntry) bool { return disk.Extra(d.Name()) }), err
 }
 
-// crateOf returns the name of the crate that a file holds, if it is one.
+// crateOf returns the name of the crate that a file holds, if it is one. The
+// "._" files that a Mac left on a disk are not, on Windows either.
 func crateOf(file string) (string, bool) {
-	if disk.Extra(file) {
+	if disk.Extra(file) || strings.HasPrefix(file, "._") {
 		return "", false
 	}
 	return strings.CutSuffix(file, ".crate")

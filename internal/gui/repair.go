@@ -89,5 +89,6 @@ func (g *gui) repairFile(file string) (removed bool, err error) {
 	if err := os.Rename(repaired, file); err != nil {
 		return true, fmt.Errorf("the original is in the Recycle Bin, and the repaired file could not take its name. It is here: %s", repaired)
 	}
+	disk.DropMark(file)
 	return true, nil
 }

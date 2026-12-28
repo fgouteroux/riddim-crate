@@ -205,3 +205,12 @@ func TestOtherBackupFolder(t *testing.T) {
 		t.Errorf("both folders: %+v, %v", list, err)
 	}
 }
+
+// A drive can come from a Mac: its "._" files are not crates, on Windows either.
+func TestMacFilesAreNotCrates(t *testing.T) {
+	for name, want := range map[string]bool{"A.crate": true, "._A.crate": false, "A.txt": false, "_A.crate": true} {
+		if _, ok := crateOf(name); ok != want {
+			t.Errorf("%s: %v", name, ok)
+		}
+	}
+}

@@ -2,7 +2,9 @@ package disk
 
 import (
 	"errors"
+	"io/fs"
 	"os"
+	"path/filepath"
 	"strings"
 	"syscall"
 
@@ -21,6 +23,52 @@ func Extra(name string) bool {
 		return true
 	}
 	return strings.HasPrefix(name, "._")
+}
+
+// DropMark removes the "._" file that macOS put next to a file or a folder that
+// the program has just written. On exFAT and FAT, macOS keeps there what these
+// disks cannot hold, here only its own mark: Windows would show the file, and
+// take that of a crate for a crate. It stays if it holds anything else.
+// macOS makes it again at each write, so this comes last. A failure is ignored:
+// the file itself is good.
+func DropMark(file string) {
+	mark := filepath.Join(filepath.Dir(file), "._"+filepath.Base(file))
+	info, err := os.Lstat(mark)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > 64<<10 {
+		return
+	}
+	if b, err := os.ReadFile(mark); err == nil && onlyMark(b) {
+		os.Remove(mark)
+	}
+}
+
+// DropMarks does the same for a folder and all that it holds. The program must
+// have written all of it.
+func DropMarks(dir string) {
+	filepath.WalkDir(dir, func(file string, d fs.DirEntry, err error) error {
+		if err == nil && !strings.HasPrefix(d.Name(), "._") {
+			DropMark(file)
+		}
+		return nil
+	})
+}
+
+// MakeFolder makes a folder, with those that it is in, without their marks.
+func MakeFolder(dir string) error {
+	var made []string
+	for d := dir; ; d = filepath.Dir(d) {
+		if _, err := os.Lstat(d); err == nil || d == filepath.Dir(d) {
+			break
+		}
+		made = append(made, d)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	for _, d := range made {
+		DropMark(d)
+	}
+	return nil
 }
 
 // CannotOpen tells, from the error of a file that is in the list of its folder,

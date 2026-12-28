@@ -306,7 +306,7 @@ func copyChecked(ctx context.Context, from, to string, p *Progress) (err error) 
 	if err != nil {
 		return &sourceError{from, err}
 	}
-	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+	if err := disk.MakeFolder(filepath.Dir(to)); err != nil {
 		return err
 	}
 	tmp := to + ".part"
@@ -354,7 +354,11 @@ func copyChecked(ctx context.Context, from, to string, p *Progress) (err error) 
 	if err := os.Chtimes(tmp, time.Time{}, info.ModTime()); err != nil {
 		return err
 	}
-	return os.Rename(tmp, to)
+	if err := os.Rename(tmp, to); err != nil {
+		return err
+	}
+	disk.DropMark(to)
+	return nil
 }
 
 // Crates returns the crates of the music folder, with the paths of the copy.

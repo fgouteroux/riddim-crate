@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/serato"
 	"riddim-crate/internal/win"
 )
@@ -99,7 +100,7 @@ func (j Job) Execute(e *entry) (string, error) {
 		}
 		e.Add("library backed up", "to", backup)
 	}
-	if err := os.MkdirAll(j.Target, 0o755); err != nil {
+	if err := disk.MakeFolder(j.Target); err != nil {
 		return backup, err
 	}
 	for _, s := range j.Steps {

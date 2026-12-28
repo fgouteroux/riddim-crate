@@ -171,6 +171,7 @@ func (s Step) Write() error {
 		os.Remove(tmp)
 		return err
 	}
+	disk.DropMark(s.File)
 	return nil
 }
 

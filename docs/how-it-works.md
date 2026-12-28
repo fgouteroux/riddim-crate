@@ -32,7 +32,7 @@ The Mac version is not released yet. The rest of this page is written for Window
 
 - **Disks in a backup.** A disk is known by its UUID, not by its name. If another disk has its name, or if it is now mounted under another one, such as `NAME 1`, the restore is refused and nothing is changed. Two exFAT disks formatted in the same second have the same UUID, and cannot be told apart.
 - **Open files.** An open file can be replaced on a Mac, so nothing would stop a restore while Serato runs. The program checks again that Serato is closed after each backup, and just before the files are exchanged.
-- **Files that macOS adds.** On exFAT, macOS keeps a `._name` file next to some files. These, the Trash of a disk and the index of Spotlight are never taken for crates or tracks, and are not backed up.
+- **Files that macOS adds.** On exFAT, macOS keeps a `._name` file next to some files. These, the Trash of a disk and the index of Spotlight are never taken for crates or tracks, and are not backed up. The program removes those that macOS puts next to the files that it writes, if they hold only the mark of macOS (`com.apple.provenance`): one with a tag or a comment stays. On Windows, `._name.crate` is not taken for a crate either.
 - **Other system.** The backups made on Windows are not listed on a Mac, nor the reverse: their folders do not exist there. The Serato backups tab says when there are some.
 - **Not available.** Dragging a track to Serato, and the small window.
 

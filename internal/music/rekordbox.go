@@ -296,6 +296,8 @@ func (f RekordboxFile) Save(file string) error {
 	}
 	if err != nil {
 		os.Remove(tmp.Name())
+		return err
 	}
-	return err
+	disk.DropMark(file)
+	return nil
 }
