@@ -37,7 +37,9 @@ A *riddim* is the instrumental of a reggae or dancehall song. Many artists recor
 
 ## Use
 
-Double-click `RiddimCrate.exe`, or drag a music folder onto it. The window is in English or French; see the Settings tab.
+[Download RiddimCrate.exe](https://github.com/fgouteroux/riddim-crate/releases/latest/download/RiddimCrate.exe) (64-bit Windows 10 or 11). It is not signed, so Windows may show a warning: click *More info*, then *Run anyway*.
+
+Double-click it, or drag a music folder onto it. The window is in English or French; see the Settings tab.
 
 It needs Windows. The window opens in Microsoft Edge, or else in the default browser. It was tested with Serato DJ Pro 4.0.9.
 

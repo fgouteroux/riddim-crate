@@ -24,6 +24,9 @@ a { color: inherit; text-underline-offset: 4px; }
 .hero header .lang:hover { background: var(--ink); color: var(--cream); }
 .words { align-self: center; padding-bottom: 60px; }
 .words p { font-size: clamp(18px, 1.6vw, 21px); }
+.get { display: inline-block; margin-top: 26px; padding: 14px 24px; background: var(--ink); color: var(--cream); border-radius: 6px; font-weight: 800; font-size: 19px; text-decoration: none; }
+.get:hover { background: #8f2d1b; }
+.words .note { font-size: 15px; max-width: 54ch; }
 .scene { position: relative; align-self: end; }
 .scene .crate { width: 100%; }
 .scene .mini { position: absolute; right: 3%; bottom: 7%; width: min(46%, 300px); border-radius: 10px; border: 3px solid var(--ink); }
