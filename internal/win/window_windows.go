@@ -1,5 +1,3 @@
-// Package win does what Windows is needed for: disks, the Recycle Bin, windows,
-// dialogs, and reading an SQLite file.
 package win
 
 import (
@@ -61,6 +59,19 @@ func OpenWindow(url string) error {
 		}
 	}
 	return OpenPage(url)
+}
+
+// OpenText shows a text file in Notepad.
+func OpenText(file string) error {
+	dir, err := windows.GetSystemDirectory()
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command(filepath.Join(dir, "notepad.exe"), file)
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	return cmd.Process.Release()
 }
 
 // OpenPage shows url in the default browser.

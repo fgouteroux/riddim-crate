@@ -108,7 +108,7 @@ go run ./tools/resources
 | `internal/job` | What changes something: import, settings folder, log |
 | `internal/music` | Reading of the tracks, matches, sets, duplicates, problems, clean copy, rekordbox |
 | `internal/serato` | Crates, backup and restore of the Serato library |
-| `internal/win` | What needs Windows: disks, Recycle Bin, windows, SQLite |
+| `internal/win` | What needs Windows or macOS: disks, Recycle Bin or Trash, windows, SQLite |
 | `internal/disk` | The disk of a file, and its path as Serato writes it |
 | `internal/about` | Version, and addresses of the project |
 | `internal/fixture` | False music for the tests |

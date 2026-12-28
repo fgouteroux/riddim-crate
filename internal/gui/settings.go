@@ -5,11 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"time"
 
-	"golang.org/x/sys/windows"
+	"riddim-crate/internal/win"
 )
 
 // french holds the French texts of the window: "ui" for those of the page,
@@ -55,7 +54,7 @@ func (g *gui) saveSettings(req request) (any, error) {
 	return struct{}{}, err
 }
 
-// openLog shows the log in Notepad.
+// openLog shows the log in a text editor.
 func (g *gui) openLog(request) (any, error) {
 	if g.log == nil {
 		return nil, errors.New("nothing is in the log yet")
@@ -63,13 +62,5 @@ func (g *gui) openLog(request) (any, error) {
 	if _, err := os.Stat(g.log.File); errors.Is(err, os.ErrNotExist) {
 		return nil, errors.New("nothing is in the log yet")
 	}
-	dir, err := windows.GetSystemDirectory()
-	if err != nil {
-		return nil, err
-	}
-	cmd := exec.Command(filepath.Join(dir, "notepad.exe"), g.log.File)
-	if err := cmd.Start(); err != nil {
-		return nil, err
-	}
-	return struct{}{}, cmd.Process.Release()
+	return struct{}{}, win.OpenText(g.log.File)
 }
