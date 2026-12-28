@@ -444,7 +444,7 @@ const number = n => typeof n === 'number' ? n.toLocaleString(lang) : n;
 const plural = (n, word) => number(n) + ' ' + (lang === 'fr' ? WORDS[word][n >= 2 ? 1 : 0] : word + (n === 1 ? '' : 's'));
 
 // On a Mac, a few words are not those of Windows: { en: [[from, to]...], fr: ... }
-let mac = null;
+let mac = null, canDrag = false;
 const ours = text => mac ? mac[lang].reduce((t, [from, to]) => t.replaceAll(from, to), text) : text;
 
 // tr translates a text and fills it: {0} is a value, {0:track} a number of
@@ -1472,7 +1472,7 @@ const audio = $('audio');
 // dragHandle lets a track be dropped in another program. The page only sees the
 // start: the program does the rest, because it needs the file of the disk.
 function dragHandle(s) {
-  if (mac) return ''; // not available there
+  if (!canDrag) return ''; // the page is in a browser of a Mac
   const h = el('span', 'drag', '⠿'); h.title = tr('Drag to a deck or a crate in Serato');
   let from = null;
   h.onpointerdown = e => { if (e.button === 0) { from = [e.clientX, e.clientY]; h.setPointerCapture(e.pointerId); } };
@@ -2473,7 +2473,7 @@ function paintTest() {
 
 call('start').then(s => {
   prefs = s.settings; settingsPath = s.settingsFile; $('logPath').textContent = $('logFile').textContent = s.logFile; about = s.about; $('version').textContent = about.version; setFrench(s.french);
-  mac = s.mac; $('miniOn').hidden = !!mac;
+  mac = s.mac; canDrag = s.drag; $('miniOn').hidden = !!mac;
   $('source').value = s.source || prefs.source || '';
   $('name').value = s.name;
   testOutput = s.testOutput; testMode = !!testOutput;

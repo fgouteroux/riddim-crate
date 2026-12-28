@@ -62,10 +62,10 @@ The settings and the log are in `%APPDATA%\RiddimCrate`.
 
 ### On a Mac
 
-A Mac version is being prepared. There is no download yet: [build it](#build) from the code. It does the same as on Windows, except that a track cannot be dragged to Serato, and that there is no small window.
+A Mac version is being prepared. There is no download yet: [build it](#build) from the code. It does the same as on Windows, except that there is no small window.
 
 - Files that you remove go to the Trash. A disk without a Trash is refused.
-- The window opens in Google Chrome, or else in the default browser.
+- The program has its own window. Built without cgo, it opens Google Chrome instead, or else the default browser, and a track cannot be dragged from there.
 - Crates go to `~/Music/_Serato_` for the music of the Mac, and to `/Volumes/NAME/_Serato_` for an external disk. Network disks and read-only disks are left out.
 - A backup made on Windows cannot be restored on a Mac, nor the reverse.
 - The settings and the log are in `~/Library/Application Support/RiddimCrate`.
@@ -74,7 +74,7 @@ A Mac version is being prepared. There is no download yet: [build it](#build) fr
 ./RiddimCrate -dry-run "/Volumes/NAME/Music/REGGAE"
 ```
 
-It was tested on an Intel Mac with macOS 13: an import, a restore and Live now with a real Serato library on an exFAT disk, and the rest with made-up music. Not tested yet: opening Serato, the folder dialog, the Finder and the log from the program, another browser than Chrome, and the window on Macs with an Apple chip.
+It was tested on an Intel Mac with macOS 13: an import, a restore and Live now with a real Serato library on an exFAT disk, and the rest with made-up music. Not tested yet: opening Serato, the folder dialog, the Finder and the log from the program, dropping a track on a deck of Serato, and the window on Macs with an Apple chip.
 
 ### With an AI
 
@@ -111,6 +111,8 @@ On a Mac:
 ```sh
 go build -trimpath -o RiddimCrate .
 ```
+
+This needs the command line tools of Xcode, for the window: `xcode-select --install`.
 
 `rsrc_windows_amd64.syso` holds the icon, made from `icon.ico`, and what Windows shows in the properties of the program. After a change of the icon, or of the version in `internal/about`, make it again:
 

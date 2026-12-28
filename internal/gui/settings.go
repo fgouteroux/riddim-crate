@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"cmp"
 	_ "embed"
 	"encoding/json"
 	"errors"
@@ -29,6 +30,26 @@ func ownWords() json.RawMessage {
 		return macWords
 	}
 	return json.RawMessage("null")
+}
+
+// menuWords are the texts of the menus on a Mac, in the order of win.Show.
+var menuWords = []string{"Hide", "Quit", "Edit", "Undo", "Redo", "Cut", "Copy", "Paste", "Select all", "Window", "Minimize", "Close"}
+
+// menu returns them in the language of the page: the one chosen in the
+// settings, or else that of the system.
+func (g *gui) menu(systemFrench bool) []string {
+	var chosen struct{ Lang string }
+	json.Unmarshal(loadSettings(g.settings), &chosen)
+	if chosen.Lang == "en" || chosen.Lang != "fr" && !systemFrench {
+		return menuWords
+	}
+	var texts struct{ Menu map[string]string }
+	json.Unmarshal(french, &texts)
+	out := make([]string, len(menuWords))
+	for i, w := range menuWords {
+		out[i] = cmp.Or(texts.Menu[w], w)
+	}
+	return out
 }
 
 // loadSettings returns the preferences as the page saved them, or an empty

@@ -82,9 +82,6 @@ func pickedFolder(answer string) string {
 
 var errNotOnMac = errors.New("this is not available on Mac")
 
-// DragFile is only for Windows.
-func DragFile(string) (bool, error) { return false, errNotOnMac }
-
 // MiniWindow is only for Windows.
 type MiniWindow struct{}
 

@@ -526,7 +526,23 @@
     "Test mode: crates are written to {0}, not to Serato.": "Mode test : les crates sont écrites dans {0}, pas dans Serato.",
     "The settings could not be saved: {0}": "Les réglages n'ont pas pu être enregistrés : {0}"
   },
+  "menu": {
+    "Hide": "Masquer",
+    "Quit": "Quitter",
+    "Edit": "Édition",
+    "Undo": "Annuler",
+    "Redo": "Rétablir",
+    "Cut": "Couper",
+    "Copy": "Copier",
+    "Paste": "Coller",
+    "Select all": "Tout sélectionner",
+    "Window": "Fenêtre",
+    "Minimize": "Placer dans le Dock",
+    "Close": "Fermer"
+  },
   "messages": {
+    "the file is not there any more": "le fichier n'est plus là",
+    "another track is being dragged": "un autre morceau est déjà en train d'être glissé",
     "Unreadable": "Illisibles",
     "Cut short": "Coupés",
     "Damaged": "Abîmés",

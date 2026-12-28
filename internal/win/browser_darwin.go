@@ -1,0 +1,19 @@
+//go:build !cgo
+
+package win
+
+import "fmt"
+
+// CanDrag is false here: a page of a browser cannot give a file of the disk.
+func CanDrag() bool { return false }
+
+// Show opens url in a browser, and returns when serve does.
+func Show(url string, _ func(bool) []string, serve func(closed <-chan struct{}) error) error {
+	if err := OpenWindow(url); err != nil {
+		return fmt.Errorf("cannot open the window: %w", err)
+	}
+	return serve(nil)
+}
+
+// DragFile needs the window of the program.
+func DragFile(string) (bool, error) { return false, errNotOnMac }

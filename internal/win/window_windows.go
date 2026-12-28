@@ -41,6 +41,18 @@ func ShowError(msg string) {
 	windows.MessageBox(0, text, title, windows.MB_ICONERROR)
 }
 
+// CanDrag tells whether a track can be dragged to another program.
+func CanDrag() bool { return true }
+
+// Show opens url in a window, and returns when serve does. The texts of the
+// menus are for Macs.
+func Show(url string, _ func(french bool) []string, serve func(closed <-chan struct{}) error) error {
+	if err := OpenWindow(url); err != nil {
+		return fmt.Errorf("cannot open the window: %w", err)
+	}
+	return serve(nil)
+}
+
 // OpenWindow shows url in a private Edge window without tabs or address bar, so
 // that it stays out of the history, or in the default browser if Edge is missing.
 func OpenWindow(url string) error {

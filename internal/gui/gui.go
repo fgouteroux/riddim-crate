@@ -141,23 +141,27 @@ func Serve(o job.Options) error {
 
 	url := "http://" + g.host + "/?token=" + g.token
 	fmt.Println("Opening the window. If it does not appear, open this address:", url)
-	if err := win.OpenWindow(url); err != nil {
-		return fmt.Errorf("cannot open the window: %w", err)
-	}
+	return win.Show(url, g.menu, func(closed <-chan struct{}) error { return g.wait(srv, failed, closed) })
+}
 
+// wait returns when the window is closed, or if the server fails. closed is nil
+// for a browser: there, the end of its connection tells it.
+func (g *gui) wait(srv *http.Server, failed <-chan error, closed <-chan struct{}) error {
 	tick := time.NewTicker(250 * time.Millisecond)
 	defer tick.Stop()
 	for {
 		select {
 		case err := <-failed:
 			return err
+		case <-closed:
 		case <-tick.C:
-			if g.abandoned() {
-				g.stopCopy()
-				g.work.Lock() // let a running import finish
-				return srv.Close()
+			if !g.abandoned() {
+				continue
 			}
 		}
+		g.stopCopy()
+		g.work.Lock() // let a running import finish
+		return srv.Close()
 	}
 }
 
@@ -186,7 +190,7 @@ func (g *gui) handler() http.Handler {
 			logFile = g.log.File
 		}
 		return map[string]any{"logFile": logFile, "source": g.initial.Source, "name": g.initial.Name, "testOutput": g.initial.Out,
-			"settings": loadSettings(g.settings), "settingsFile": g.settings, "french": json.RawMessage(french), "mac": ownWords(),
+			"settings": loadSettings(g.settings), "settingsFile": g.settings, "french": json.RawMessage(french), "mac": ownWords(), "drag": win.CanDrag(),
 			"about": map[string]string{"version": about.Version, "site": about.Site, "site-fr": about.SiteFR, "code": about.Code, "goLicense": about.GoLicense}}, nil
 	}))
 	mux.HandleFunc("POST /api/log", api(g.readLog))

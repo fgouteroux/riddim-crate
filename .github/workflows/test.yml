@@ -30,3 +30,8 @@ jobs:
       # -v also shows the tests that are skipped, and why
       - run: go test -v ./...
       - run: go build -trimpath .
+      # the Mac program without its own window: the page opens in a browser
+      - if: runner.os == 'macOS'
+        run: go vet ./...
+        env:
+          CGO_ENABLED: 0

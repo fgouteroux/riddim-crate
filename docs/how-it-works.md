@@ -12,7 +12,7 @@ This page explains what the program reads, what it writes, and how. File names p
 | Settings and log | `%APPDATA%\RiddimCrate` | Read and written |
 | Skill for an AI | `.claude\skills` or `.agents\skills`, in the user folder | Written only when you click Install |
 
-It is written in Go, without cgo. The only libraries outside the standard one are `golang.org/x/sys` (Windows functions) and `golang.org/x/text` (accents).
+It is written in Go, without cgo on Windows. On a Mac, cgo is only used for the window, in `internal/win/native_darwin.m`. The only libraries outside the standard one are `golang.org/x/sys` (Windows functions) and `golang.org/x/text` (accents).
 
 ## On a Mac
 
@@ -25,7 +25,8 @@ The Mac version is not released yet. The rest of this page is written for Window
 | Settings and log | `~/Library/Application Support/RiddimCrate` |
 | Path in a crate | From the start of the disk, without the first `/`: `Users/me/Music/song.mp3`, or `Music/song.mp3` on an external disk |
 | Accents | macOS can give an accented letter in two pieces. Paths are written with one, as Serato does, and compared in both forms. On exFAT, macOS lists but cannot open a name that another system wrote in two pieces: the track is shown under Problems, to rename on Windows |
-| Window | Google Chrome, in a private window without an address bar, or the default browser |
+| Window | A window of the program that shows the page with WebKit, the engine of Safari, and keeps nothing on the disk. Built without cgo: Google Chrome, in a private window without an address bar, or the default browser |
+| Dragging a track | A drag of macOS that carries the address of the file, as from the Finder. It can only be copied, never moved |
 | Removed files | The Trash, with `trashItemAtURL`, which never deletes a file instead |
 | SQLite | The `sqlite3` command of macOS, with `-readonly` |
 | Serato closed | No process is named exactly `Serato DJ Pro`. If the list cannot be read, nothing is changed |
@@ -34,7 +35,7 @@ The Mac version is not released yet. The rest of this page is written for Window
 - **Open files.** An open file can be replaced on a Mac, so nothing would stop a restore while Serato runs. The program checks again that Serato is closed after each backup, and just before the files are exchanged.
 - **Files that macOS adds.** On exFAT, macOS keeps a `._name` file next to some files. These, the Trash of a disk and the index of Spotlight are never taken for crates or tracks, and are not backed up. The program removes those that macOS puts next to the files that it writes, if they hold only the mark of macOS (`com.apple.provenance`): one with a tag or a comment stays. On Windows, `._name.crate` is not taken for a crate either.
 - **Other system.** The backups made on Windows are not listed on a Mac, nor the reverse: their folders do not exist there. The Serato backups tab says when there are some.
-- **Not available.** Dragging a track to Serato, and the small window.
+- **Not available.** The small window.
 
 ## The window
 

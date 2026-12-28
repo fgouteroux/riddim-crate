@@ -253,3 +253,23 @@ func TestFormerName(t *testing.T) {
 		t.Error(got)
 	}
 }
+
+func TestMenu(t *testing.T) {
+	g := &gui{settings: filepath.Join(t.TempDir(), "settings.json")}
+	if got := g.menu(false); got[0] != "Hide" {
+		t.Errorf("%q", got)
+	}
+	for i, w := range g.menu(true) {
+		if w == menuWords[i] {
+			t.Errorf("not translated: %s", w)
+		}
+	}
+	os.WriteFile(g.settings, []byte(`{"lang":"en"}`), 0o644)
+	if got := g.menu(true); got[0] != "Hide" {
+		t.Errorf("English was chosen: %q", got)
+	}
+	os.WriteFile(g.settings, []byte(`{"lang":"fr"}`), 0o644)
+	if got := g.menu(false); got[0] != "Masquer" {
+		t.Errorf("French was chosen: %q", got)
+	}
+}
