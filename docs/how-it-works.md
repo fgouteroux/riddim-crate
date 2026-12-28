@@ -71,6 +71,8 @@ Windows comes with SQLite, in `winsqlite3.dll`. The program calls it directly:
 
 **Live now** reads the session that is still open, every second, only while Serato runs. The columns are the deck, the start and end times, the path, the artist, the title, the BPM and the key.
 
+**Dragging a track** starts in the page, but a web page cannot give a file of the disk to another program. When a handle is dragged, the program starts a real Windows drag of that file, as File Explorer would, and Serato receives it. Only a copy is allowed, so the file cannot be moved.
+
 **Most played** counts the lines of the whole history. A track that was not marked as played, or that ended after less than 30 seconds, does not count. While Serato is open, the database is read in place. While it is closed, the program reads a temporary copy, because opening the original could leave files next to it. A song whose file was moved or removed is found again by its artist and title, or else by its file name.
 
 The structure of this database is not documented by Serato, and could change in a later version.

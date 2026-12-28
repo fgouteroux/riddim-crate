@@ -16,9 +16,9 @@ Presentation: [English](https://fgouteroux.github.io/riddim-crate/en.html), [fra
 | --- | --- |
 | **Import folders** | One crate per folder, with subcrates. Later imports only add the new tracks. Crates that were moved or renamed in Serato are recognized. |
 | **Automatic crates** | Crates by BPM, and one with the MP3s that still have to be analyzed. |
-| **Live now** | Follows the history of Serato and suggests tracks for the one that is playing. A click copies the title and shows Serato. Can shrink to a small window that stays on top. |
+| **Live now** | Follows the history of Serato and suggests tracks for the one that is playing. Drag a track by its handle to a deck, or click it to copy the title and show Serato. Can shrink to a small window that stays on top. |
 | **Most played** | The tracks you play the most, from the history of Serato, to listen to and save as a crate. |
-| **Find matches** | Tracks that go well after another: same riddim, close tempo, compatible key, and the quality you want. Drag one by its handle to a deck in Serato; Live now has the handles too. |
+| **Find matches** | Tracks that go well after another: same riddim, close tempo, compatible key, and the quality you want. The tracks have a handle here too. |
 | **Build a set** | A whole set from one first track, to adjust and save as a crate. |
 | **Duplicates** | The same recording in several folders, even when the names or tags differ. |
 | **Problems** | Files that are unreadable, cut short, badly named, or without tags. An MP3 inside a WAV file can be repaired without loss. |
@@ -57,7 +57,7 @@ The settings and the log are in `%APPDATA%\RiddimCrate`.
 
 ## Limits
 
-- It cannot load a track on a deck: Serato has no official way to do so.
+- It never loads or starts a track by itself: you drop the track on the deck.
 - It does not compute BPMs or keys. It uses those that Serato, or another program, wrote in the files.
 - Beatgrids are not exported to rekordbox.
 
