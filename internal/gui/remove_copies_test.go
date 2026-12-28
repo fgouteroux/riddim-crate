@@ -53,7 +53,7 @@ func TestGUIRemoveCopies(t *testing.T) {
 		t.Error("accepted in test mode")
 	}
 	g.recycle = func(file string) error {
-		if strings.HasSuffix(file, `C\one.mp3`) {
+		if strings.HasSuffix(file, filepath.Join("C", "one.mp3")) {
 			return errors.New("in use")
 		}
 		// the crates no longer name the file when it goes

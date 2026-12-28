@@ -46,6 +46,7 @@ func TestBackupFolder(t *testing.T) {
 // An import must follow the choice made in the window.
 func TestImportBackupFolder(t *testing.T) {
 	t.Setenv("AppData", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
 	chosen := t.TempDir()
 	data, _ := json.Marshal(map[string]string{"backups": chosen})
 	fixture.Put(t, SettingsFile(""), string(data))

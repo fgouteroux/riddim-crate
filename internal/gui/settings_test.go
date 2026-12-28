@@ -188,6 +188,11 @@ func TestFrenchMessages(t *testing.T) {
 func TestFormerName(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("AppData", dir)
+	t.Setenv("HOME", dir)
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
 	settings, log := filepath.Join(dir, "RiddimCrate", "settings.json"), filepath.Join(dir, "RiddimCrate", "riddimcrate-log.txt")
 	if got := job.SettingsFile(""); got != settings || job.Exists(filepath.Dir(got)) {
 		t.Fatal(got)

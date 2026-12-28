@@ -87,7 +87,7 @@ func TestLogRemoveCopies(t *testing.T) {
 	g.checkClosed = func() error { return nil }
 	g.binRoom = func(string) (int64, error) { return 1 << 30, nil }
 	g.recycle = func(file string) error {
-		if strings.HasSuffix(file, `C\one.mp3`) {
+		if strings.HasSuffix(file, filepath.Join("C", "one.mp3")) {
 			return errors.New("in use")
 		}
 		return os.Rename(file, filepath.Join(bin, "1"))

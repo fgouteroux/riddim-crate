@@ -26,3 +26,11 @@ func Put(t *testing.T, file, content string) {
 		t.Fatal(err)
 	}
 }
+
+// RealTemp makes the temporary folders of the tests start with their real path.
+// The one of a Mac is behind a link, which the program follows.
+func RealTemp() {
+	if dir, err := filepath.EvalSymlinks(os.TempDir()); err == nil {
+		os.Setenv("TMPDIR", dir) // Windows does not use it
+	}
+}

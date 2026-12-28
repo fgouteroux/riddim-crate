@@ -63,7 +63,7 @@ func TestGUIRefusesOtherPages(t *testing.T) {
 
 func TestGUIImportsOnlySelection(t *testing.T) {
 	root, out := t.TempDir(), t.TempDir()
-	for _, f := range []string{"a.mp3", `One\b.mp3`, `Two\c.mp3`} {
+	for _, f := range []string{"a.mp3", "One/b.mp3", "Two/c.mp3"} {
 		fixture.Touch(t, filepath.Join(root, f))
 	}
 	_, srv := startGUI(t, out)

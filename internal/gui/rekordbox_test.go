@@ -67,7 +67,10 @@ func located(t *testing.T, tr music.RekordboxTrack) string {
 	if err != nil || u.Host != "localhost" || u.Scheme != "file" {
 		t.Fatalf("%q: %v", tr.Location, err)
 	}
-	return filepath.FromSlash(strings.TrimPrefix(u.Path, "/"))
+	if file := strings.TrimPrefix(u.Path, "/"); filepath.VolumeName(file) != "" {
+		return filepath.FromSlash(file)
+	}
+	return u.Path
 }
 
 func TestGUIRekordbox(t *testing.T) {
