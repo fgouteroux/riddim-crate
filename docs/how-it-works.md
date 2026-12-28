@@ -14,6 +14,28 @@ This page explains what the program reads, what it writes, and how. File names p
 
 It is written in Go, without cgo. The only libraries outside the standard one are `golang.org/x/sys` (Windows functions) and `golang.org/x/text` (accents).
 
+## On a Mac
+
+The Mac version is not released yet. The rest of this page is written for Windows; this is what differs. The files are those that end with `_darwin.go`.
+
+| What | On a Mac |
+| --- | --- |
+| Crates | `~/Music/_Serato_/Subcrates`, or `/Volumes/NAME/_Serato_/Subcrates` for the music of an external disk |
+| Serato 4 database | `~/Library/Application Support/Serato/Library`, with `master.sqlite` and `root.sqlite` |
+| Settings and log | `~/Library/Application Support/RiddimCrate` |
+| Path in a crate | From the start of the disk, without the first `/`: `Users/me/Music/song.mp3`, or `Music/song.mp3` on an external disk |
+| Accents | macOS can give an accented letter in two pieces. Paths are written with one, as Serato does, and compared in both forms |
+| Window | Google Chrome, in a private window without an address bar, or the default browser |
+| Removed files | The Trash, with `trashItemAtURL`, which never deletes a file instead |
+| SQLite | The `sqlite3` command of macOS, with `-readonly` |
+| Serato closed | No process is named exactly `Serato DJ Pro`. If the list cannot be read, nothing is changed |
+
+- **Disks in a backup.** A disk is known by its UUID, not by its name. If another disk has its name, or if it is now mounted under another one, such as `NAME 1`, the restore is refused and nothing is changed. Two exFAT disks formatted in the same second have the same UUID, and cannot be told apart.
+- **Open files.** An open file can be replaced on a Mac, so nothing would stop a restore while Serato runs. The program checks again that Serato is closed after each backup, and just before the files are exchanged.
+- **Files that macOS adds.** On exFAT, macOS keeps a `._name` file next to some files. These, the Trash of a disk and the index of Spotlight are never taken for crates or tracks, and are not backed up.
+- **Other system.** The backups made on Windows are not listed on a Mac, nor the reverse: their folders do not exist there. The Serato backups tab says when there are some.
+- **Not available.** Dragging a track to Serato, and the small window.
+
 ## The window
 
 `internal/gui`
@@ -136,7 +158,7 @@ When you move a crate in Serato, its file is renamed. The program finds it again
 
 ## Before anything is changed
 
-`internal/job`, `internal/serato/library_windows.go`
+`internal/job`, `internal/serato/library.go`
 
 1. Serato must be closed: the program looks for `Serato DJ Pro.exe` in the list of processes.
 2. The start of the operation is written in the log. If that fails, nothing is done.

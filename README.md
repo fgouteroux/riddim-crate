@@ -60,6 +60,22 @@ It also works from the command line:
 
 The settings and the log are in `%APPDATA%\RiddimCrate`.
 
+### On a Mac
+
+A Mac version is being prepared. There is no download yet: [build it](#build) from the code. It does the same as on Windows, except that a track cannot be dragged to Serato, and that there is no small window.
+
+- Files that you remove go to the Trash. A disk without a Trash is refused.
+- The window opens in Google Chrome, or else in the default browser.
+- Crates go to `~/Music/_Serato_` for the music of the Mac, and to `/Volumes/NAME/_Serato_` for an external disk. Network disks and read-only disks are left out.
+- A backup made on Windows cannot be restored on a Mac, nor the reverse.
+- The settings and the log are in `~/Library/Application Support/RiddimCrate`.
+
+```sh
+./RiddimCrate -dry-run "/Volumes/NAME/Music/REGGAE"
+```
+
+It was tested with made-up music and a made-up library, on an Intel Mac with macOS 13. Not tested yet: a real Serato library, Live now with Serato open, opening Serato, the folder dialog, opening Chrome, the Finder and the log from the program, and Macs with an Apple chip.
+
 ### With an AI
 
 Ask for a set in plain words, such as "one hour around Murder She Wrote and Bam Bam". The AI suggests songs of the same style, looks for them in your library with the commands `-find`, `-list` and `-set`, and saves the set with `-save-set` once you agree.
@@ -90,6 +106,12 @@ With the version of Go given in `go.mod`:
 go build -trimpath -o RiddimCrate.exe .
 ```
 
+On a Mac:
+
+```sh
+go build -trimpath -o RiddimCrate .
+```
+
 `rsrc_windows_amd64.syso` holds the icon, made from `icon.ico`, and what Windows shows in the properties of the program. After a change of the icon, or of the version in `internal/about`, make it again:
 
 ```powershell
@@ -102,7 +124,7 @@ go run ./tools/resources
 
 | Folder | Content |
 | --- | --- |
-| `main.go`, `args.go`, `sets.go` | Start of the program, and command line |
+| `main.go`, `args.go`, `sets.go`, `system_*.go` | Start of the program, and command line |
 | `skills` | How an AI builds a set with the command line. The Settings tab installs it from the `.exe` |
 | `internal/gui` | The window: the page `ui.html`, its French texts `fr.json`, and the local web server behind it |
 | `internal/job` | What changes something: import, settings folder, log |

@@ -1,6 +1,7 @@
 # built programs
 *.exe
 *.exe~
+/RiddimCrate
 
 # files of the user, written in test mode or by an export
 riddimcrate-settings.json
