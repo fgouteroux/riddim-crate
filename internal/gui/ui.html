@@ -66,7 +66,7 @@ main { flex: 1; overflow: auto; padding: 8px 12px; }
 .notice p { margin: 0 0 4px; }
 select { padding: 7px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; }
 nav { flex: 1; display: flex; flex-direction: column; gap: 1px; }
-nav span { padding: 12px 10px 3px; color: var(--muted); font-size: 12px; }
+nav span { padding: 10px 10px 2px; color: var(--muted); font-size: 12px; }
 nav button { padding: 6px 10px; border: 0; background: none; text-align: left; }
 nav .low { margin-top: auto; }
 #serato { padding: 0 10px; color: var(--muted); font-size: 13px; }
@@ -172,7 +172,9 @@ progress { width: 260px; accent-color: var(--accent); }
     <span>Export</span>
     <button type="button" data-tab="copy" aria-pressed="false">Clean copy</button>
     <button type="button" data-tab="rb" aria-pressed="false">Rekordbox</button>
-    <button type="button" data-tab="restore" aria-pressed="false" class="low">Serato backups</button>
+    <span>Safety</span>
+    <button type="button" data-tab="restore" aria-pressed="false">Serato backups</button>
+    <span class="low">Application</span>
     <button type="button" data-tab="log" aria-pressed="false">Log</button>
     <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
     <button type="button" data-tab="about" aria-pressed="false">About</button>
