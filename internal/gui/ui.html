@@ -308,7 +308,7 @@ progress { width: 260px; accent-color: var(--accent); }
     <p class="muted">Your music files are not part of it. A song that you removed is in the Windows Recycle Bin: restore it from there.</p>
     <h2>Where the backups are</h2>
     <div class="row"><button id="openBackups" type="button">Open the folder</button><span id="backupsPath" class="muted"></span></div>
-    <p class="muted">Each backup is a folder there, named serato-backup- and its date. RiddimCrate never deletes them.</p>
+    <p class="muted">Each backup is a folder there, named serato-backup- and its date. RiddimCrate only deletes one when you ask for it.</p>
   </section>
   <ul id="restoreView" class="list" data-view="restore" hidden></ul>
   <section id="settingsView" data-view="settings" hidden>
@@ -680,6 +680,7 @@ function refreshTools(blocked) {
   const noRestore = testMode ? tr('Backing up and restoring are not possible in test mode.') : blocked ? tr('Close Serato to back up or restore.') : '';
   $('backupNow').disabled = !!busy || !!noRestore;
   document.querySelectorAll('#restoreView button.go').forEach(b => { b.disabled = !!busy || !!noRestore; });
+  document.querySelectorAll('#restoreView button.remove').forEach(b => { b.disabled = !!busy || testMode; });
   document.querySelectorAll('#restoreView button.cancel').forEach(b => { b.disabled = !!busy; });
   $('restoreHint').textContent = busy || noRestore;
   document.querySelectorAll('#autoView button, #autoView input').forEach(e => { e.disabled = !!busy || (blocked && e.classList.contains('go')); });
@@ -1950,7 +1951,7 @@ $('exportRb').onclick = async () => {
 
 // ---- Restore ----
 
-let backups = [], asking = '', looking = '';
+let backups = [], asking = '', looking = '', deleting = false;
 
 async function loadBackups() {
   const mine = ++turn;
@@ -1971,13 +1972,16 @@ function drawBackups(focus) {
     if (asking !== b.name) {
       const go = el('button', 'go', tr('Restore…'));
       go.type = 'button'; go.setAttribute('aria-label', tr('Restore {0}', when));
-      go.onclick = () => { asking = b.name; notice(''); drawBackups(true); };
-      const name = el('span', 'name', when);
+      go.onclick = () => { asking = b.name; deleting = false; notice(''); drawBackups(true); };
+      const bin = el('button', 'link remove', tr('Delete…'));
+      bin.type = 'button'; bin.setAttribute('aria-label', tr('Delete {0}', when));
+      bin.onclick = () => { asking = b.name; deleting = true; notice(''); drawBackups(true); };
+      const name = el('span', 'name', new Date(b.time).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'medium' }));
       name.title = b.name + ' → ' + b.serato;
       const see = el('button', 'link', looking === b.name ? tr('Hide') : tr('See the content'));
       see.type = 'button'; see.setAttribute('aria-expanded', looking === b.name);
       see.onclick = () => { looking = looking === b.name ? '' : b.name; drawBackups(); };
-      li.append(name, el('span', 'count', plural(b.crates, 'crate')), see, go);
+      li.append(name, el('span', 'count', plural(b.crates, 'crate')), see, bin, go);
       if (looking !== b.name) return li;
       const inside = el('li', 'inside');
       showBackup(b, inside);
@@ -1985,12 +1989,16 @@ function drawBackups(focus) {
     }
     const box = el('div', 'notice'), line = el('div', 'row');
     box.style.flex = '1';
-    const yes = el('button', 'primary go', tr('Restore this backup')), no = el('button', 'cancel', tr('Cancel'));
+    const yes = deleting ? el('button', 'primary remove', tr('Delete this backup')) : el('button', 'primary go', tr('Restore this backup')), no = el('button', 'cancel', tr('Cancel'));
     yes.type = no.type = 'button';
-    yes.onclick = () => restore(b, when);
+    yes.onclick = () => deleting ? removeBackup(b, when) : restore(b, when);
     no.onclick = () => { asking = ''; drawBackups(); };
     line.append(yes, no);
-    box.append(el('p', '', tr('Go back to {0}, with {1:crate}?', when, b.crates)),
+    if (deleting) {
+      box.append(el('p', '', tr('Delete the backup of {0}, with {1:crate}?', when, b.crates)));
+      if (backups.length === 1) box.append(el('p', 'bad', tr('It is your only backup.')));
+      box.append(el('p', 'muted', tr('Its folder goes to the Windows Recycle Bin. Your Serato library and your music files are not touched.')), line);
+    } else box.append(el('p', '', tr('Go back to {0}, with {1:crate}?', when, b.crates)),
       el('p', 'muted', tr('Crates, play history and other changes made in Serato since then will leave your library. Your music files are not touched.')),
       el('p', 'muted', tr('The present state is backed up first, so you can come back to it.')), line);
     li.append(box);
@@ -1998,6 +2006,16 @@ function drawBackups(focus) {
     return li;
   }).flat());
   refresh();
+}
+
+async function removeBackup(b, when) {
+  busy = tr('Moving the backup to the Recycle Bin…'); notice(''); refresh();
+  try {
+    const r = await call('remove-backup', { backup: b.name });
+    busy = false;
+    await loadBackups();
+    notice('done', tr('The backup of {0} is in the Recycle Bin ({1}).', when, size(r.size)));
+  } catch (err) { busy = false; asking = ''; drawBackups(); notice('error', err.message); }
 }
 
 $('openBackups').onclick = () => call('reveal-backups').catch(err => notice('error', err.message));
@@ -2141,7 +2159,7 @@ const ACTIONS = { 'import folders': tx('Folders imported'), 'save matches': tx('
   'save automatic crates (duplicates)': tx('Crates of duplicates saved'), 'save automatic crates (problems)': tx('Crates of problems saved'),
   'remove copies': tx('Duplicates removed'), 'remove other recordings of a title': tx('Other recordings of a title removed'),
   'remove files with a problem': tx('Files with a problem removed'), 'clean copy': tx('Clean copy made'),
-  'export for rekordbox': tx('Export to rekordbox'), 'restore a backup': tx('Backup restored'),
+  'export for rekordbox': tx('Export to rekordbox'), 'restore a backup': tx('Backup restored'), 'remove a backup': tx('Backup deleted'),
   'back up the library': tx('Backup made on request') };
 const EVENTS = { 'REMOVED to the Recycle Bin': tx('Moved to the Recycle Bin'), 'NOT REMOVED': tx('Not removed'), 'NOT COPIED': tx('Not copied'),
   'library backed up': tx('Library backed up'), 'crate created': tx('Crate created'), 'crate updated': tx('Crate updated') };

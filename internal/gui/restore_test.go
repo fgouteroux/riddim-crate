@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"riddim-crate/internal/fixture"
+	"riddim-crate/internal/job"
 	"riddim-crate/internal/serato"
 )
 
@@ -136,4 +137,49 @@ func TestGUIRestore(t *testing.T) {
 	if got := state(t, l); !reflect.DeepEqual(got, before) {
 		t.Errorf("restored: %v", got)
 	}
+}
+
+func TestRemoveBackup(t *testing.T) {
+	g, srv := startGUI(t, "")
+	l, bin := fakeLibrary(t), t.TempDir()
+	g.library = func() (serato.Library, error) { return l, nil }
+	g.log = &job.Journal{File: filepath.Join(t.TempDir(), job.JournalName)}
+	b := oldBackup(t, l)
+	before := state(t, l)
+	send := func(name string) int {
+		return post(t, srv, "/api/remove-backup?token=secret", request{Backup: name}, nil)
+	}
+	g.recycle = nil
+	if send(b.Name) == 200 {
+		t.Error("removed in test mode")
+	}
+	var gone []string
+	g.recycle = func(file string) error {
+		gone = append(gone, file)
+		return os.Rename(file, filepath.Join(bin, "1"))
+	}
+	g.binRoom = func(string) (int64, error) { return 3, nil }
+	if send(b.Name) == 200 {
+		t.Error("removed with a full Recycle Bin")
+	}
+	g.binRoom = func(string) (int64, error) { return 1 << 30, nil }
+	// only a backup can be removed
+	for _, name := range []string{"", ".", "_Serato_", filepath.Join("_Serato_", "Subcrates")} {
+		if send(name) == 200 {
+			t.Errorf("%q removed", name)
+		}
+	}
+	if len(gone) > 0 {
+		t.Fatalf("removed: %v", gone)
+	}
+	if code := send(b.Name); code != 200 || !reflect.DeepEqual(gone, []string{b.Dir}) {
+		t.Errorf("%d %v", code, gone)
+	}
+	if list, err := l.SavedBackups(); err != nil || len(list) != 0 {
+		t.Errorf("left: %v %v", list, err)
+	}
+	if !reflect.DeepEqual(state(t, l), before) {
+		t.Error("the library was changed")
+	}
+	checkLog(t, g.log, "START remove a backup | backup: "+b.Dir, "REMOVED to the Recycle Bin | file: "+b.Dir, "DONE")
 }

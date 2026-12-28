@@ -3,7 +3,10 @@ package gui
 import (
 	"errors"
 	"fmt"
+	"io/fs"
+	"path/filepath"
 
+	"riddim-crate/internal/music"
 	"riddim-crate/internal/serato"
 	"riddim-crate/internal/win"
 )
@@ -57,6 +60,51 @@ func (g *gui) backupNow(request) (any, error) {
 	dir, err := l.Backup()
 	e.End(err, "backup", dir)
 	return map[string]any{"backup": dir}, err
+}
+
+// removeBackup moves a backup to the Recycle Bin.
+func (g *gui) removeBackup(req request) (any, error) {
+	g.work.Lock()
+	defer g.work.Unlock()
+	if g.recycle == nil {
+		return nil, errors.New("files cannot be removed in test mode")
+	}
+	b, err := g.saved(req.Backup)
+	if err != nil {
+		return nil, err
+	}
+	size := int64(0)
+	if err := filepath.WalkDir(b.Dir, func(_ string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		info, err := d.Info()
+		if err == nil {
+			size += info.Size()
+		}
+		return err
+	}); err != nil {
+		return nil, err
+	}
+	// Windows deletes the oldest files of a full Recycle Bin for good
+	room, err := g.binRoom(filepath.VolumeName(b.Dir))
+	if err != nil {
+		return nil, err
+	}
+	if size > room {
+		return nil, errors.New("there is not enough room for this backup in the Recycle Bin: empty it first")
+	}
+	e, err := g.log.Begin("remove a backup", "backup", b.Dir)
+	if err != nil {
+		return nil, err
+	}
+	if err = g.recycle(b.Dir); err != nil {
+		e.Add("NOT REMOVED", "file", b.Dir, "reason", music.ErrText(err))
+	} else {
+		e.Add("REMOVED to the Recycle Bin", "file", b.Dir, "bytes", size)
+	}
+	e.End(err)
+	return map[string]any{"size": size}, err
 }
 
 // saved finds a backup by its name.

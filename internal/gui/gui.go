@@ -191,6 +191,7 @@ func (g *gui) handler() http.Handler {
 	g.matchRoutes(mux)
 	mux.HandleFunc("POST /api/backups", api(g.backups))
 	mux.HandleFunc("POST /api/reveal-backups", api(g.revealBackups))
+	mux.HandleFunc("POST /api/remove-backup", api(g.removeBackup))
 	mux.HandleFunc("POST /api/backup-now", api(g.backupNow))
 	mux.HandleFunc("POST /api/backup-crates", api(g.backupCrates))
 	mux.HandleFunc("POST /api/backup-tracks", api(g.backupTracks))

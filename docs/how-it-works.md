@@ -99,7 +99,7 @@ Names and tags are not used: the program compares the sound, without the tags.
 
 So the same song in 320 and in 128 kbit/s is not a duplicate. Those are listed apart, by artist and title.
 
-Files go to the Recycle Bin with the Windows function `SHFileOperationW`. Nothing is removed on a drive that has no Recycle Bin.
+Files, and the backups that you delete, go to the Recycle Bin with the Windows function `SHFileOperationW`. Nothing is removed on a drive that has no Recycle Bin.
 
 ## Reading and writing crates
 
