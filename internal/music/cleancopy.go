@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/serato"
 	"riddim-crate/internal/win"
 )
@@ -56,17 +57,17 @@ func CheckDest(source, parent string, sameDrive bool) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if !sameDrive && strings.EqualFold(volume, filepath.VolumeName(source)) {
+	if !sameDrive && disk.Same(parent, source) {
 		return "", fmt.Errorf("choose another drive than %s, where the music already is", volume)
 	}
 	name := filepath.Base(source)
-	if name == `\` {
+	if name == string(filepath.Separator) { // a whole drive
 		name = "Music"
 	}
 	dest := filepath.Join(parent, name)
 	inside := func(a, b string) bool {
 		rel, err := filepath.Rel(b, a)
-		return err == nil && rel != ".." && !strings.HasPrefix(rel, `..\`)
+		return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 	}
 	if inside(dest, source) || inside(source, dest) {
 		return "", errors.New("the copy cannot be inside the music folder, or contain it")
@@ -120,7 +121,7 @@ func (c *cleanCopy) Files() []*Track {
 }
 
 func (c *cleanCopy) from(t *Track) string {
-	return filepath.VolumeName(c.source) + `\` + filepath.FromSlash(t.Path)
+	return c.music.File(t.Path)
 }
 
 func (c *cleanCopy) to(t *Track) string {
@@ -144,7 +145,7 @@ func (c *cleanCopy) Todo() (size int64, files int) {
 
 // Identical splits the groups by comparing the whole sound: a fingerprint does
 // not notice a copy that is damaged between the parts it reads.
-func Identical(ctx context.Context, drive string, groups [][]*Track, p *Progress) ([][]*Track, error) {
+func (x *Index) Identical(ctx context.Context, groups [][]*Track, p *Progress) ([][]*Track, error) {
 	var all []*Track
 	total := int64(0)
 	for _, g := range groups {
@@ -164,7 +165,7 @@ func Identical(ctx context.Context, drive string, groups [][]*Track, p *Progress
 			for i := range jobs {
 				if a := &all[i].Audio; ctx.Err() == nil {
 					if a.Whole == "" {
-						a.Whole = soundSum(drive+filepath.FromSlash(all[i].Path), *a, buf)
+						a.Whole = soundSum(x.File(all[i].Path), *a, buf)
 					}
 					sums[i] = a.Whole
 				}
@@ -224,7 +225,7 @@ func (c *cleanCopy) Run(ctx context.Context, p *Progress, r *CopyReport) (map[*T
 		return nil, err
 	}
 	if size+500<<20 > free {
-		return nil, fmt.Errorf("not enough space on %s: %.1f GB needed, %.1f GB free", filepath.VolumeName(c.dest),
+		return nil, fmt.Errorf("not enough space on %s: %.1f GB needed, %.1f GB free", disk.Of(c.dest),
 			float64(size+500<<20)/(1<<30), float64(free)/(1<<30))
 	}
 	p.Done.Store(0)
@@ -362,7 +363,7 @@ func (c *cleanCopy) Crates(ready map[*Track]bool) ([]serato.Folder, error) {
 	if err != nil {
 		return nil, err
 	}
-	root := filepath.VolumeName(c.dest) + `\`
+	drive := disk.Of(c.dest)
 	for i, f := range folders {
 		seen := map[*Track]bool{}
 		var paths []string
@@ -373,7 +374,7 @@ func (c *cleanCopy) Crates(ready map[*Track]bool) ([]serato.Folder, error) {
 			}
 			if t = c.kept(t); ready[t] && !seen[t] {
 				seen[t] = true
-				paths = append(paths, filepath.ToSlash(strings.TrimPrefix(c.to(t), root)))
+				paths = append(paths, disk.Track(drive, c.to(t)))
 			}
 		}
 		sort.Slice(paths, func(i, j int) bool { return strings.ToLower(paths[i]) < strings.ToLower(paths[j]) })

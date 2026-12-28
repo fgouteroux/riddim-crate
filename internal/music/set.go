@@ -127,10 +127,9 @@ func (x *Index) NewSet(first *Track, o SetOptions) (*SetBuilder, error) {
 		return nil, errors.New("this track has no BPM: analyze it in Serato, or choose another one")
 	}
 	b := &SetBuilder{X: x, O: o, songs: map[*Track]string{}, lead: map[*Track]string{}}
-	drive := filepath.VolumeName(x.Source) + string(filepath.Separator)
 	b.check = func(t *Track) bool {
 		if !t.Checked {
-			t.Sound = checkSound(drive+filepath.FromSlash(t.Path), t.Size)
+			t.Sound = checkSound(x.File(t.Path), t.Size)
 			t.Checked = true
 		}
 		return t.Sound.Kind == ""

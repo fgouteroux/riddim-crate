@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path"
-	"path/filepath"
 	"strings"
 
 	"riddim-crate/internal/music"
@@ -35,7 +34,7 @@ func (g *gui) copyDetails(req request) (any, error) {
 		row := detailRow{Path: p}
 		ext := strings.ToLower(path.Ext(p))
 		if ext == ".mp3" || ext == ".m4a" {
-			if f, err := os.Open(filepath.VolumeName(x.Source) + `\` + filepath.FromSlash(p)); err == nil {
+			if f, err := os.Open(x.File(p)); err == nil {
 				if ext == ".mp3" {
 					row.Seconds, row.Kbps = music.SoundLength(f, t.Audio)
 				} else {
@@ -69,7 +68,7 @@ func (g *gui) compareCopies(req request) (any, error) {
 	if len(group) < 2 {
 		return nil, errors.New("no track selected")
 	}
-	same, err := music.Identical(context.Background(), filepath.VolumeName(x.Source)+`\`, [][]*music.Track{group}, &g.progress)
+	same, err := x.Identical(context.Background(), [][]*music.Track{group}, &g.progress)
 	if err != nil {
 		return nil, err
 	}

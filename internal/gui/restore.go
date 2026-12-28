@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"path/filepath"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/job"
 	"riddim-crate/internal/music"
 	"riddim-crate/internal/serato"
@@ -88,7 +89,7 @@ func (g *gui) removeBackup(req request) (any, error) {
 		return nil, err
 	}
 	// Windows deletes the oldest files of a full Recycle Bin for good
-	room, err := g.binRoom(filepath.VolumeName(b.Dir))
+	room, err := g.binRoom(disk.Of(b.Dir))
 	if err != nil {
 		return nil, err
 	}

@@ -7,8 +7,9 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
+
+	"riddim-crate/internal/disk"
 )
 
 func Markers(cues ...byte) []byte {
@@ -49,7 +50,7 @@ func CopiesOf(t *testing.T) (string, func(string) string) {
 	long[len(long)/3] ^= 1
 	Put(t, filepath.Join(root, "B", "long.mp3"), string(long))
 	return root, func(name string) string {
-		return filepath.ToSlash(strings.TrimPrefix(filepath.Join(root, name), filepath.VolumeName(root)+`\`))
+		return disk.Track(disk.Of(root), filepath.Join(root, name))
 	}
 }
 

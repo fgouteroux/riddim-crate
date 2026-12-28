@@ -42,7 +42,6 @@ type badTrack struct {
 // Problems checks all the tracks. Files are only read, and only in part: a
 // small defect between the parts that are read is not noticed.
 func (x *Index) Problems(p *Progress) map[string][]badTrack {
-	drive := filepath.VolumeName(x.Source) + string(filepath.Separator)
 	var todo []*Track
 	for _, t := range x.Tracks {
 		if !t.Checked {
@@ -56,7 +55,7 @@ func (x *Index) Problems(p *Progress) map[string][]badTrack {
 	for range min(8, runtime.NumCPU()) {
 		wg.Go(func() {
 			for t := range jobs {
-				t.Sound = checkSound(drive+filepath.FromSlash(t.Path), t.Size)
+				t.Sound = checkSound(x.File(t.Path), t.Size)
 				t.Checked = true
 				p.Done.Add(1)
 			}
@@ -70,7 +69,7 @@ func (x *Index) Problems(p *Progress) map[string][]badTrack {
 
 	out := map[string][]badTrack{}
 	for _, t := range x.Tracks {
-		list := namingProblems(drive, t)
+		list := namingProblems(x.File(t.Path), t)
 		if t.Sound.Kind != "" {
 			list = append(list, t.Sound)
 		}
@@ -86,10 +85,10 @@ func (x *Index) Problems(p *Progress) map[string][]badTrack {
 
 var shortName = regexp.MustCompile(`^[^.]{1,6}~\d+$`)
 
-func namingProblems(drive string, t *Track) []problem {
+func namingProblems(file string, t *Track) []problem {
 	var out []problem
 	// 260 characters, as Windows counts them, is the limit of many programs
-	if n := len(utf16.Encode([]rune(drive + t.Path))); n >= 260 {
+	if n := len(utf16.Encode([]rune(file))); n >= 260 {
 		out = append(out, problem{"path", fmt.Sprintf("%d characters, many programs stop at 259", n)})
 	}
 	if base := path.Base(t.Path); shortName.MatchString(strings.TrimSuffix(base, path.Ext(base))) {

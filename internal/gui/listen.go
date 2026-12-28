@@ -29,7 +29,7 @@ func (g *gui) listen(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	f, err := os.Open(filepath.VolumeName(x.Source) + `\` + filepath.FromSlash(t.Path))
+	f, err := os.Open(x.File(t.Path))
 	if err != nil {
 		http.NotFound(w, r)
 		return

@@ -33,3 +33,15 @@ func TestRekordboxMarks(t *testing.T) {
 		t.Error("empty loop accepted")
 	}
 }
+
+func TestLocation(t *testing.T) {
+	for _, c := range [][3]string{
+		{"E:", "My music/a:b#1.mp3", "file://localhost/E:/My%20music/a%3Ab%231.mp3"},
+		{"/", "Users/me/é.mp3", "file://localhost/Users/me/%C3%A9.mp3"},
+		{"/Volumes/My disk", "Dub/a.mp3", "file://localhost/Volumes/My%20disk/Dub/a.mp3"},
+	} {
+		if got := rbLocation(c[0], c[1]); got != c[2] {
+			t.Errorf("%s, %s: %s", c[0], c[1], got)
+		}
+	}
+}

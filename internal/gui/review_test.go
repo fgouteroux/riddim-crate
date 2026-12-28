@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"riddim-crate/internal/fixture"
-	"riddim-crate/internal/music"
 )
 
 func TestGUIReviewCopies(t *testing.T) {
@@ -68,14 +67,13 @@ func TestIdenticalKeepsSums(t *testing.T) {
 		t.Fatal(code)
 	}
 	x := g.music
-	drive := filepath.VolumeName(root) + `\`
 	same := x.Duplicates(&g.progress).Same
 	stopped, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := music.Identical(stopped, drive, same, &g.progress); !errors.Is(err, context.Canceled) {
+	if _, err := x.Identical(stopped, same, &g.progress); !errors.Is(err, context.Canceled) {
 		t.Error(err)
 	}
-	if _, err := music.Identical(context.Background(), drive, same, &g.progress); err != nil {
+	if _, err := x.Identical(context.Background(), same, &g.progress); err != nil {
 		t.Fatal(err)
 	}
 	sum := x.ByPath[in("B/one.mp3")].Audio.Whole

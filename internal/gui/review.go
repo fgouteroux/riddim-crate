@@ -3,7 +3,6 @@ package gui
 import (
 	"context"
 	"errors"
-	"path/filepath"
 
 	"riddim-crate/internal/music"
 	"riddim-crate/internal/win"
@@ -27,7 +26,7 @@ func (g *gui) reviewCopies(req request) (any, error) {
 	g.cancelCopy = cancel
 	g.mu.Unlock()
 	d := x.Duplicates(&g.progress)
-	groups, err := music.Identical(ctx, filepath.VolumeName(x.Source)+`\`, d.Same, &g.progress)
+	groups, err := x.Identical(ctx, d.Same, &g.progress)
 	if errors.Is(err, context.Canceled) {
 		return nil, errors.New("review stopped. What was compared is kept: start again to continue")
 	} else if err != nil {

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/fixture"
 	"riddim-crate/internal/serato"
 	"riddim-crate/internal/win"
@@ -100,7 +101,7 @@ func TestGapFrom(t *testing.T) {
 func TestLive(t *testing.T) {
 	root, data := liveMusic(t), t.TempDir()
 	in := func(name string) string {
-		return filepath.ToSlash(strings.TrimPrefix(filepath.Join(root, name), filepath.VolumeName(root)+`\`))
+		return disk.Track(disk.Of(root), filepath.Join(root, name))
 	}
 	h := newHistory(t, data)
 	h.run(`INSERT INTO history_session VALUES (1, 1000, -1)`)
@@ -145,7 +146,7 @@ func TestLive(t *testing.T) {
 	// when Serato has not written its BPM, it is read in the file
 	other := filepath.Join(t.TempDir(), "Y.mp3")
 	fixture.WriteTrack(t, other, "Y", "98", "Am")
-	y := filepath.ToSlash(strings.TrimPrefix(other, filepath.VolumeName(other)+`\`))
+	y := disk.Track(disk.Of(other), other)
 	h.play(4, 1, 2, now, y, "", "", 0, "")
 	if got := titles(y); got != "D2" {
 		t.Error(got)
@@ -175,7 +176,7 @@ func TestServeLive(t *testing.T) {
 	g.library = func() (serato.Library, error) { return serato.Library{Database: data}, nil }
 	g.checkClosed = func() error { return errors.New("open") }
 	fmt.Println(srv.URL + "/?token=secret")
-	path := filepath.ToSlash(strings.TrimPrefix(root, filepath.VolumeName(root)+`\`))
+	path := disk.Track(disk.Of(root), root)
 	for i, end := 0, time.Now().Add(wait); time.Now().Before(end); i++ {
 		time.Sleep(15 * time.Second)
 		h.play(i+1, 1, i%2+1, time.Now(), path+"/"+string("ABCD"[i%4])+".mp3", "", string("ABCD"[i%4]), 0, "")

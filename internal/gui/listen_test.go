@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"net/url"
 	"path/filepath"
-	"strings"
 	"testing"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/fixture"
 )
 
@@ -18,7 +18,7 @@ func TestGUIListen(t *testing.T) {
 	fixture.Put(t, filepath.Join(root, "secret.txt"), "secret")
 	_, srv := startGUI(t, t.TempDir())
 	get := func(file, bytes, token string) (int, string, string) {
-		track := filepath.ToSlash(strings.TrimPrefix(file, filepath.VolumeName(file)+`\`))
+		track := disk.Track(disk.Of(file), file)
 		req, _ := http.NewRequest("GET", srv.URL+"/audio?token="+token+"&track="+url.QueryEscape(track), nil)
 		if bytes != "" {
 			req.Header.Set("Range", "bytes="+bytes)

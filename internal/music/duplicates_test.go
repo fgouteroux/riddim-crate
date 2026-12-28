@@ -106,11 +106,11 @@ func TestRealDuplicates(t *testing.T) {
 	t.Logf("%v, %d files compared; same recording: %d groups, %d extra copies, %d MB; same title: %d groups; %d folder pairs",
 		time.Since(start), p.Total.Load(), len(d.Same), extra, d.Wasted>>20, len(d.Title), len(d.Folders))
 	// compare the whole sound of some groups, to check the fingerprints
-	drive, files, wrong := filepath.VolumeName(source)+`\`, 0, 0
+	files, wrong := 0, 0
 	for i := 0; i < len(d.Same); i += len(d.Same)/120 + 1 {
 		var first []byte
 		for _, k := range d.Same[i] {
-			b, err := os.ReadFile(drive + filepath.FromSlash(k.Path))
+			b, err := os.ReadFile(x.File(k.Path))
 			if err != nil {
 				t.Fatal(err)
 			}

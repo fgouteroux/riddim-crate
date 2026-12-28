@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/job"
 	"riddim-crate/internal/music"
 	"riddim-crate/internal/serato"
@@ -22,7 +23,7 @@ func (g *gui) exportRekordbox(req request) (any, error) {
 		return nil, err
 	}
 	x := g.music
-	j, err := job.Destination(filepath.VolumeName(x.Source), g.initial.Out)
+	j, err := job.Destination(disk.Of(x.Source), g.initial.Out)
 	if err != nil {
 		return nil, err
 	}

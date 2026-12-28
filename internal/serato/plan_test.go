@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/fixture"
 )
 
@@ -71,7 +72,7 @@ func TestImportThenUpdate(t *testing.T) {
 		if strings.Contains(p, `\`) || strings.Contains(p, ":") || strings.HasPrefix(p, "/") {
 			t.Errorf("malformed path: %q", p)
 		}
-		if _, err := os.Stat(filepath.VolumeName(root) + "/" + p); err != nil {
+		if _, err := os.Stat(disk.File(disk.Of(root), p)); err != nil {
 			t.Error(err)
 		}
 	}

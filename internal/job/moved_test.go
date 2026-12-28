@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/fixture"
 	"riddim-crate/internal/serato"
 )
@@ -61,7 +62,7 @@ func TestMovedCrates(t *testing.T) {
 	}
 	write := func(name string, tracks ...string) func(string) {
 		return func(out string) {
-			prefix := filepath.ToSlash(strings.TrimPrefix(root, filepath.VolumeName(root)+`\`)) + "/"
+			prefix := disk.Track(disk.Of(root), root) + "/"
 			for i := range tracks {
 				tracks[i] = prefix + tracks[i]
 			}

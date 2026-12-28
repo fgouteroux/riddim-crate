@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/job"
 	"riddim-crate/internal/music"
 	"riddim-crate/internal/serato"
@@ -103,7 +103,7 @@ func (g *gui) runCopy(ctx context.Context, req request) (r *music.CopyReport, er
 	}()
 	d := x.Duplicates(&g.progress)
 	g.stage("Comparing the copies")
-	groups, err := music.Identical(ctx, filepath.VolumeName(x.Source)+`\`, d.Same, &g.progress)
+	groups, err := x.Identical(ctx, d.Same, &g.progress)
 	if err != nil {
 		return nil, err
 	}
@@ -119,7 +119,7 @@ func (g *gui) runCopy(ctx context.Context, req request) (r *music.CopyReport, er
 	if err != nil {
 		return r, err
 	}
-	j, err := job.Destination(filepath.VolumeName(dest), g.initial.Out)
+	j, err := job.Destination(disk.Of(dest), g.initial.Out)
 	if err != nil {
 		return r, err
 	}

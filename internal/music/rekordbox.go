@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/serato"
 )
 
@@ -115,7 +116,7 @@ func NewRekordboxFile(x *Index, folders []serato.Folder) (RekordboxFile, Rekordb
 	f.Version = "1.0.0"
 	f.Product.Name, f.Product.Version, f.Product.Company = "RiddimCrate", "1.0", ""
 
-	volume := filepath.VolumeName(x.Source)
+	volume := disk.Of(x.Source)
 	known := make(map[string]*Track, len(x.Tracks))
 	for _, t := range x.Tracks {
 		known[serato.PathKey(t.Path)] = t
@@ -128,7 +129,7 @@ func NewRekordboxFile(x *Index, folders []serato.Folder) (RekordboxFile, Rekordb
 		}
 		t := known[key]
 		if t == nil {
-			if t = readTrack(volume, p); t == nil {
+			if t = readTrack(x.File(p), p); t == nil {
 				res.Missing++
 				ids[key] = 0
 				return 0
@@ -242,10 +243,15 @@ func NewRekordboxFile(x *Index, folders []serato.Folder) (RekordboxFile, Rekordb
 func rbLocation(volume, p string) string {
 	const hex = "0123456789ABCDEF"
 	var b strings.Builder
-	b.WriteString("file://localhost/" + volume + "/")
+	b.WriteString("file://localhost/")
+	folder := strings.Trim(filepath.ToSlash(volume), "/") // "E:", "Volumes/NAME", or "" for the disk of a Mac
+	if folder != "" {
+		folder += "/"
+	}
+	p = folder + p
 	for i := 0; i < len(p); i++ {
 		c := p[i]
-		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.IndexByte("-._~/", c) >= 0 {
+		if i < len(folder) && c == ':' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.IndexByte("-._~/", c) >= 0 {
 			b.WriteByte(c)
 		} else {
 			b.Write([]byte{'%', hex[c>>4], hex[c&15]})

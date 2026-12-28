@@ -5,9 +5,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/fixture"
 	"riddim-crate/internal/job"
 )
@@ -20,7 +20,7 @@ func TestGUIRepair(t *testing.T) {
 		fixture.Put(t, filepath.Join(root, name), content)
 	}
 	in := func(name string) string {
-		return filepath.ToSlash(strings.TrimPrefix(filepath.Join(root, name), filepath.VolumeName(root)+`\`))
+		return disk.Track(disk.Of(root), filepath.Join(root, name))
 	}
 	g, srv := startGUI(t, "")
 	g.log = &job.Journal{File: filepath.Join(t.TempDir(), job.JournalName)}

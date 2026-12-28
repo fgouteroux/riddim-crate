@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/fixture"
 	"riddim-crate/internal/serato"
 )
@@ -56,7 +57,7 @@ func TestGUIRemoveCopies(t *testing.T) {
 			return errors.New("in use")
 		}
 		// the crates no longer name the file when it goes
-		key := serato.PathKey(filepath.ToSlash(strings.TrimPrefix(file, filepath.VolumeName(file)+`\`)))
+		key := serato.PathKey(disk.Track(disk.Of(file), file))
 		for _, c := range []string{"Mine", "Both"} {
 			data, _ := os.ReadFile(filepath.Join(out, c+".crate"))
 			paths, _ := serato.CratePaths(data)

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/fixture"
 	"riddim-crate/internal/job"
 	"riddim-crate/internal/serato"
@@ -157,7 +158,7 @@ func TestLogOthers(t *testing.T) {
 	fixture.Put(t, filepath.Join(root, "ok.mp3"), song)
 	fixture.Put(t, filepath.Join(root, "empty.mp3"), "")
 	in := func(name string) string {
-		return filepath.ToSlash(strings.TrimPrefix(filepath.Join(root, name), filepath.VolumeName(root)+`\`))
+		return disk.Track(disk.Of(root), filepath.Join(root, name))
 	}
 	g, srv := startGUI(t, out)
 	g.log = &job.Journal{File: filepath.Join(t.TempDir(), job.JournalName)}

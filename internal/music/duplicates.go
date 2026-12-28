@@ -2,7 +2,6 @@ package music
 
 import (
 	"path"
-	"path/filepath"
 	"runtime"
 	"sort"
 	"strings"
@@ -27,7 +26,6 @@ type folderPair struct {
 }
 
 func (x *Index) Duplicates(p *Progress) duplicates {
-	drive := filepath.VolumeName(x.Source) + string(filepath.Separator)
 	bySize := map[int64][]*Track{}
 	for _, t := range x.Tracks {
 		if t.Audio.size >= minAudio {
@@ -52,7 +50,7 @@ func (x *Index) Duplicates(p *Progress) duplicates {
 	for range min(8, runtime.NumCPU()) {
 		wg.Go(func() {
 			for t := range jobs {
-				if s, err := fingerprint(drive+filepath.FromSlash(t.Path), t.Audio); err == nil {
+				if s, err := fingerprint(x.File(t.Path), t.Audio); err == nil {
 					t.Audio.print = s
 				}
 				p.Done.Add(1)

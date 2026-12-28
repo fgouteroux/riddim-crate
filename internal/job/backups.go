@@ -25,7 +25,10 @@ func WithBackups(l serato.Library, settings string) serato.Library {
 
 // CheckBackupFolder reports why backups of a library cannot go to a folder.
 func CheckBackupFolder(l serato.Library, folder string) error {
-	key := func(p string) string { return serato.PathKey(strings.TrimSuffix(filepath.Clean(p), `\`) + `\`) }
+	const separator = string(filepath.Separator)
+	key := func(p string) string {
+		return serato.PathKey(strings.TrimSuffix(filepath.Clean(p), separator) + separator)
+	}
 	for _, own := range []string{l.Serato, l.Database} {
 		if strings.HasPrefix(key(folder), key(own)) {
 			return errors.New("this folder belongs to Serato: choose another one for the backups")

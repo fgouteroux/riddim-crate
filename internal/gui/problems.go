@@ -31,5 +31,5 @@ func (g *gui) problems(req request) (any, error) {
 		}
 		lists = append(lists, l)
 	}
-	return map[string]any{"kinds": lists, "tracks": len(g.music.Tracks)}, nil
+	return map[string]any{"kinds": lists, "tracks": len(g.music.Tracks), "root": g.music.Root()}, nil
 }

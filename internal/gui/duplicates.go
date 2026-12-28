@@ -2,7 +2,6 @@ package gui
 
 import (
 	"errors"
-	"path/filepath"
 
 	"riddim-crate/internal/music"
 	"riddim-crate/internal/win"
@@ -57,7 +56,7 @@ func (g *gui) duplicates(req request) (any, error) {
 		pairs = append(pairs, pairRow{p.A, p.B, p.Shared, p.TotalA, p.TotalB})
 	}
 	return map[string]any{"same": rows(d.Same), "title": rows(d.Title), "folders": pairs, "wasted": d.Wasted,
-		"tracks": len(g.music.Tracks)}, nil
+		"tracks": len(g.music.Tracks), "root": g.music.Root()}, nil
 }
 
 // reveal shows a track in the Windows Explorer.
@@ -71,5 +70,5 @@ func (g *gui) reveal(req request) (any, error) {
 	if t == nil {
 		return nil, errors.New("choose a track first")
 	}
-	return struct{}{}, win.ShowInExplorer(filepath.VolumeName(x.Source) + `\` + filepath.FromSlash(t.Path))
+	return struct{}{}, win.ShowInExplorer(x.File(t.Path))
 }

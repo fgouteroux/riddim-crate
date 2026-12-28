@@ -18,6 +18,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/job"
 	"riddim-crate/internal/music"
 	"riddim-crate/internal/serato"
@@ -391,7 +392,7 @@ func folderTicks(x *music.Index, folders []string) (music.Ticks, error) {
 		if !filepath.IsAbs(full) {
 			full = filepath.Join(x.Source, full)
 		}
-		dir := strings.TrimPrefix(filepath.ToSlash(filepath.Clean(full)), filepath.VolumeName(full)+"/")
+		dir := disk.Track(disk.Of(full), filepath.Clean(full))
 		// the crates keep the case of the disk
 		real := ""
 		for _, t := range x.Tracks {
@@ -400,7 +401,7 @@ func folderTicks(x *music.Index, folders []string) (music.Ticks, error) {
 				break
 			}
 		}
-		if real == "" || !strings.EqualFold(filepath.VolumeName(full), filepath.VolumeName(x.Source)) {
+		if real == "" || !disk.Same(full, x.Source) {
 			return nil, fmt.Errorf("no music in this folder: %s", f)
 		}
 		ticks[real] = true
@@ -454,7 +455,7 @@ func proposeSet(x *music.Index, o setOptions) (any, error) {
 // alikeSets looks for saved sets that have most of these tracks. Without a
 // library, there is nothing to compare.
 func alikeSets(x *music.Index, set []*music.Track, o setOptions) []music.Alike {
-	j, err := job.Destination(filepath.VolumeName(x.Source), o.out)
+	j, err := job.Destination(disk.Of(x.Source), o.out)
 	if err != nil {
 		return []music.Alike{}
 	}

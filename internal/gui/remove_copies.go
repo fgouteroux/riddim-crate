@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path"
-	"path/filepath"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/job"
 	"riddim-crate/internal/music"
 	"riddim-crate/internal/serato"
@@ -48,8 +48,8 @@ func (g *gui) removeCopies(req request) (any, error) {
 	if req.Kind == "title" {
 		all = d.Title
 	}
-	volume := filepath.VolumeName(x.Source)
-	file := func(t *music.Track) string { return volume + `\` + filepath.FromSlash(t.Path) }
+	volume := disk.Of(x.Source)
+	file := func(t *music.Track) string { return x.File(t.Path) }
 	var groups [][]*music.Track
 	var gone []*music.Track // in the order of the groups
 	size := int64(0)
@@ -89,7 +89,7 @@ func (g *gui) removeCopies(req request) (any, error) {
 	}
 
 	if req.Kind != "title" {
-		if groups, err = music.Identical(context.Background(), volume+`\`, groups, &g.progress); err != nil {
+		if groups, err = x.Identical(context.Background(), groups, &g.progress); err != nil {
 			return nil, err
 		}
 	}

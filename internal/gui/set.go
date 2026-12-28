@@ -3,10 +3,10 @@ package gui
 import (
 	"errors"
 	"path"
-	"path/filepath"
 	"sort"
 	"strings"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/job"
 	"riddim-crate/internal/music"
 	"riddim-crate/internal/serato"
@@ -179,7 +179,7 @@ func (g *gui) alikeSets(req request) (any, error) {
 		set = append(set, t)
 	}
 	alike := []music.Alike{}
-	if target, err := g.crates(filepath.VolumeName(x.Source)); err == nil {
+	if target, err := g.crates(disk.Of(x.Source)); err == nil {
 		alike = x.AlikeSets(set, target)
 	}
 	return map[string]any{"alike": alike}, nil

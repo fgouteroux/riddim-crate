@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path"
-	"path/filepath"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/job"
 	"riddim-crate/internal/music"
 	"riddim-crate/internal/serato"
@@ -24,7 +24,7 @@ func (g *gui) removeProblems(req request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	j, err := job.Destination(filepath.VolumeName(x.Source), g.initial.Out)
+	j, err := job.Destination(disk.Of(x.Source), g.initial.Out)
 	if err != nil {
 		return nil, err
 	}
@@ -90,8 +90,6 @@ func (g *gui) badFiles(req request) (*music.Index, func(string) string, error) {
 	if err := g.checkClosed(); err != nil {
 		return nil, nil, err
 	}
-	volume := filepath.VolumeName(x.Source)
-	file := func(p string) string { return volume + `\` + filepath.FromSlash(p) }
 	for _, p := range req.Tracks {
 		t := x.ByPath[p]
 		if t == nil {
@@ -101,9 +99,9 @@ func (g *gui) badFiles(req request) (*music.Index, func(string) string, error) {
 			return nil, nil, fmt.Errorf("no problem was found in the sound of %s", path.Base(p))
 		}
 		// the file may have been replaced since it was checked
-		if info, err := os.Lstat(file(p)); err != nil || info.Size() != t.Size || !info.ModTime().Equal(t.Mod) {
+		if info, err := os.Lstat(x.File(p)); err != nil || info.Size() != t.Size || !info.ModTime().Equal(t.Mod) {
 			return nil, nil, fmt.Errorf("%s has changed since the check. Open this tab again", path.Base(p))
 		}
 	}
-	return x, file, nil
+	return x, x.File, nil
 }

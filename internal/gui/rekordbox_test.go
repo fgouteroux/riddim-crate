@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/fixture"
 	"riddim-crate/internal/music"
 	"riddim-crate/internal/serato"
@@ -78,7 +79,7 @@ func TestGUIRekordbox(t *testing.T) {
 	fixture.Touch(t, filepath.Join(root, "Reggae", "All - Reggae", "three.wav"))
 	fixture.WriteTrack(t, filepath.Join(base, "elsewhere", "four.mp3"), "Four", "90", "")
 	in := func(p string) string {
-		return filepath.ToSlash(strings.TrimPrefix(filepath.Join(base, p), filepath.VolumeName(base)+`\`))
+		return disk.Track(disk.Of(base), filepath.Join(base, p))
 	}
 	fixture.Put(t, filepath.Join(out, "Mine%%Party.crate"), string(serato.AppendTracks(serato.NewCrate(),
 		[]string{in("elsewhere/four.mp3"), strings.ToUpper(in("dj/Reggae/Dub/two.mp3")), in("dj/Reggae/Dub/two.mp3"), in("dj/gone.mp3")})))

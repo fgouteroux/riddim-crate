@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path"
-	"path/filepath"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/music"
 	"riddim-crate/internal/serato"
 )
@@ -31,7 +31,7 @@ func (g *gui) repairProblems(req request) (any, error) {
 		}
 		size += x.ByPath[p].Size
 	}
-	room, err := g.binRoom(filepath.VolumeName(x.Source))
+	room, err := g.binRoom(disk.Of(x.Source))
 	if err != nil {
 		return nil, err
 	}

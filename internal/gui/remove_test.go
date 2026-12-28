@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/fixture"
 	"riddim-crate/internal/serato"
 )
@@ -20,7 +21,7 @@ func TestGUIRemoveProblems(t *testing.T) {
 	fixture.Put(t, filepath.Join(root, "cut.mp3"), good[:len(good)/2])
 	fixture.Put(t, filepath.Join(root, "locked.mp3"), "")
 	in := func(name string) string {
-		return filepath.ToSlash(strings.TrimPrefix(filepath.Join(root, name), filepath.VolumeName(root)+`\`))
+		return disk.Track(disk.Of(root), filepath.Join(root, name))
 	}
 	// a crate made by Serato has other parts, which must stay as they are
 	column := serato.AppendChunk(nil, "ovct", []byte("column"))

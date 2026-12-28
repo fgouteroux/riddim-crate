@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/fixture"
 	"riddim-crate/internal/serato"
 )
@@ -28,8 +29,8 @@ func waitCopy(t *testing.T, get func(string, request, any) int) copyState {
 
 func TestGUICleanCopy(t *testing.T) {
 	base := t.TempDir()
-	root, disk, out := filepath.Join(base, "dj"), filepath.Join(base, "disk"), filepath.Join(base, "crates")
-	os.MkdirAll(disk, 0o755)
+	root, drive, out := filepath.Join(base, "dj"), filepath.Join(base, "drive"), filepath.Join(base, "crates")
+	os.MkdirAll(drive, 0o755)
 	song := func(file string, data []byte, frames ...[]byte) {
 		fixture.Put(t, filepath.Join(root, filepath.FromSlash(file)), string(append(fixture.ID3(3, frames...), data...)))
 	}
@@ -48,15 +49,15 @@ func TestGUICleanCopy(t *testing.T) {
 	call := func(path string, r request, answer any) int {
 		return post(t, srv, "/api/"+path+"?token=secret", r, answer)
 	}
-	req := request{Source: root, Dest: disk}
+	req := request{Source: root, Dest: drive}
 	var plan struct {
 		Keep, Files, Cues int
 		Dest              string
 	}
-	if code := call("copy-plan", req, &plan); code != 200 || plan.Keep != 3 || plan.Files != 3 || plan.Cues != 1 || plan.Dest != filepath.Join(disk, "dj") {
+	if code := call("copy-plan", req, &plan); code != 200 || plan.Keep != 3 || plan.Files != 3 || plan.Cues != 1 || plan.Dest != filepath.Join(drive, "dj") {
 		t.Fatalf("plan: %d %+v", code, plan)
 	}
-	if files, _ := os.ReadDir(disk); len(files) != 0 {
+	if files, _ := os.ReadDir(drive); len(files) != 0 {
 		t.Fatal("the plan wrote files")
 	}
 
@@ -68,9 +69,9 @@ func TestGUICleanCopy(t *testing.T) {
 		t.Fatalf("copy: %+v %+v", s, s.Result)
 	}
 	var got []string
-	filepath.Walk(disk, func(p string, i os.FileInfo, _ error) error {
+	filepath.Walk(drive, func(p string, i os.FileInfo, _ error) error {
 		if !i.IsDir() {
-			rel, _ := filepath.Rel(disk, p)
+			rel, _ := filepath.Rel(drive, p)
 			got = append(got, filepath.ToSlash(rel))
 			x, _ := os.ReadFile(p)
 			y, _ := os.ReadFile(filepath.Join(base, rel))
@@ -92,7 +93,7 @@ func TestGUICleanCopy(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		prefix := filepath.ToSlash(strings.TrimPrefix(disk, filepath.VolumeName(disk)+`\`)) + "/"
+		prefix := disk.Track(disk.Of(drive), drive) + "/"
 		for i, p := range paths {
 			paths[i] = strings.TrimPrefix(p, prefix)
 		}
@@ -106,19 +107,19 @@ func TestGUICleanCopy(t *testing.T) {
 	}
 
 	// again, after an interruption: one file is missing, one has new tags, one is not ours
-	os.Remove(filepath.Join(disk, "dj", "Soul", "b.mp3"))
+	os.Remove(filepath.Join(drive, "dj", "Soul", "b.mp3"))
 	retagged := append(fixture.ID3(3, fixture.Markers(1)), fixture.Sound(3, 100_000)...)
-	fixture.Put(t, filepath.Join(disk, "dj", "Kit", "only.mp3"), string(retagged))
-	fixture.Put(t, filepath.Join(disk, "dj", "Kit", "b.mp3"), "mine")
+	fixture.Put(t, filepath.Join(drive, "dj", "Kit", "only.mp3"), string(retagged))
+	fixture.Put(t, filepath.Join(drive, "dj", "Kit", "b.mp3"), "mine")
 	call("copy-start", req, nil)
 	s = waitCopy(t, call)
 	if s.Error != "" || s.Result.Copied != 1 || s.Result.Already != 2 || len(s.Result.Problems) != 1 {
 		t.Errorf("second copy: %+v %+v", s, s.Result)
 	}
-	if x, _ := os.ReadFile(filepath.Join(disk, "dj", "Kit", "only.mp3")); !bytes.Equal(x, retagged) {
+	if x, _ := os.ReadFile(filepath.Join(drive, "dj", "Kit", "only.mp3")); !bytes.Equal(x, retagged) {
 		t.Error("a file already there was overwritten")
 	}
-	if x, _ := os.ReadFile(filepath.Join(disk, "dj", "Kit", "b.mp3")); string(x) != "mine" {
+	if x, _ := os.ReadFile(filepath.Join(drive, "dj", "Kit", "b.mp3")); string(x) != "mine" {
 		t.Error("another file was overwritten")
 	}
 }

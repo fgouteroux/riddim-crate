@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"riddim-crate/internal/disk"
 )
 
 var audioExt = map[string]bool{
@@ -30,7 +32,7 @@ type Folder struct {
 func Scan(root, name string) ([]Folder, error) {
 	byDir := map[string]*Folder{}
 	var dirs []string
-	drive := filepath.VolumeName(root) + string(filepath.Separator)
+	drive := disk.Of(root)
 
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -55,7 +57,7 @@ func Scan(root, name string) ([]Folder, error) {
 		if !d.Type().IsRegular() || !IsAudio(d.Name()) {
 			return nil
 		}
-		track := filepath.ToSlash(strings.TrimPrefix(path, drive))
+		track := disk.Track(drive, path)
 		for dir := filepath.Dir(path); ; dir = filepath.Dir(dir) {
 			byDir[dir].Tracks = append(byDir[dir].Tracks, track)
 			if dir == root {

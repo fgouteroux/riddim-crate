@@ -1545,7 +1545,7 @@ async function scanMusic(path, text, body = {}) {
   }, 500);
   let error = '', result = null;
   try { result = await call(path, { source, ...body }); } catch (err) { error = err.message; }
-  prefix = source.replace(/^[a-z]:[\\/]*/i, '').replace(/[\\/]+$/, '').replaceAll('\\', '/') + '/';
+  if (result?.root) prefix = result.root + '/';
   over = true; clearInterval(timer); busy = false;
   if (mine !== turn) { refresh(); return null; }
   say(error);

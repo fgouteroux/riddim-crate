@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"riddim-crate/internal/disk"
 )
 
 // manifest is written last in a backup: it tells where the files came from.
@@ -176,7 +178,7 @@ func (l Library) Restore(b Saved) (string, error) {
 				return "", err
 			}
 			if serial != p.serial {
-				return "", fmt.Errorf("the drive %s is not the one of this backup", filepath.VolumeName(p.Serato))
+				return "", fmt.Errorf("the drive %s is not the one of this backup", disk.Of(p.Serato))
 			}
 		}
 		folders = append(folders, p.Serato)

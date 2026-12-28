@@ -15,6 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"riddim-crate/internal/disk"
 	"riddim-crate/internal/serato"
 )
 
@@ -51,7 +52,7 @@ type Progress struct{ Done, Total atomic.Int64 }
 // are not read again.
 func BuildIndex(source string, old *Index, p *Progress) (*Index, error) {
 	idx := &Index{Source: source, ByPath: map[string]*Track{}}
-	drive := filepath.VolumeName(source) + string(filepath.Separator)
+	drive := disk.Of(source)
 	var todo []*Track
 	err := filepath.WalkDir(source, func(file string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -74,7 +75,7 @@ func BuildIndex(source string, old *Index, p *Progress) (*Index, error) {
 		if err != nil {
 			return err
 		}
-		t := &Track{Path: filepath.ToSlash(strings.TrimPrefix(file, drive)), Size: info.Size(), Mod: info.ModTime(), Audio: audio{size: info.Size()}}
+		t := &Track{Path: disk.Track(drive, file), Size: info.Size(), Mod: info.ModTime(), Audio: audio{size: info.Size()}}
 		dir := path.Dir(filepath.ToSlash(rel))
 		if dir != "." {
 			t.top, _, _ = strings.Cut(dir, "/")
@@ -190,9 +191,12 @@ next:
 	return out
 }
 
+// File returns the full path of a track.
+func (x *Index) File(track string) string { return disk.File(disk.Of(x.Source), track) }
+
 // Root returns the music folder as it is written in the paths of the tracks.
 func (x *Index) Root() string {
-	root := strings.TrimSuffix(filepath.ToSlash(strings.TrimPrefix(x.Source, filepath.VolumeName(x.Source)+`\`)), "/")
+	root := strings.TrimSuffix(disk.Track(disk.Of(x.Source), x.Source), "/")
 	if root == "" {
 		return "." // a whole drive
 	}
@@ -217,7 +221,7 @@ func (x *Index) Known(t *Track) *Track {
 	}
 	c := *t
 	if c.BPM == 0 || c.Title == "" { // Serato does not always write them
-		if f := readTrack(filepath.VolumeName(x.Source), c.Path); f != nil {
+		if f := readTrack(x.File(c.Path), c.Path); f != nil {
 			c.Artist, c.Title = cmp.Or(c.Artist, f.Artist), cmp.Or(c.Title, f.Title)
 			c.BPM, c.Key = cmp.Or(c.BPM, f.BPM), cmp.Or(c.Key, f.Key)
 		}
@@ -233,8 +237,7 @@ func (x *Index) Known(t *Track) *Track {
 func isM4A(file string) bool { return strings.EqualFold(path.Ext(file), ".m4a") }
 
 // readTrack reads a file that is not in the index; nil if it is not there.
-func readTrack(volume, p string) *Track {
-	file := volume + `\` + filepath.FromSlash(p)
+func readTrack(file, p string) *Track {
 	info, err := os.Stat(file)
 	if err != nil || !info.Mode().IsRegular() {
 		return nil
