@@ -106,6 +106,8 @@ Windows comes with SQLite, in `winsqlite3.dll`. The program calls it directly:
 
 **Most played** counts the lines of the whole history. A track that was not marked as played, or that ended after less than 30 seconds, does not count. While Serato is open, the database is read in place. While it is closed, the program reads a temporary copy, because opening the original could leave files next to it. A song whose file was moved or removed is found again by its artist and title, or else by its file name.
 
+**Past evenings** (`evenings.go`) lists the sessions in which a track was played. One session is one line of `history_session`, so closing Serato in the middle of a night makes two. The time of a track is its end minus its start: it is the time on the deck, and nothing tells why a track was short. Those under 30 seconds are shown but unchecked. Saving uses the same crates as **Build a set**; a crate holds a track once, so one that was played twice stays at its first place.
+
 The structure of this database is not documented by Serato, and could change in a later version.
 
 ## Choosing what to play next

@@ -18,6 +18,7 @@ Presentation: [English](https://fgouteroux.github.io/riddim-crate/en.html), [fra
 | **Automatic crates** | Crates by BPM, and one with the MP3s that still have to be analyzed. |
 | **Live now** | Follows the history of Serato and suggests tracks for the one that is playing. Drag a track by its handle to a deck, or click it to copy the title and show Serato. Can shrink to a small window that stays on top. |
 | **Most played** | The tracks you play the most, from the history of Serato, to listen to and save as a crate. |
+| **Past evenings** | What you played in each evening, from the history of Serato, in order and with the time each track stayed on the deck. Uncheck what you do not want, then save the rest as a set. |
 | **Find matches** | Tracks that go well after another: same riddim, close tempo, compatible key, and the quality you want. The tracks have a handle here too. |
 | **Build a set** | A whole set from one first track, with the other tracks that you want in it, to adjust and save as a crate. It tells when a saved set already has half of these tracks or more. |
 | **Duplicates** | The same recording in several folders, even when the names or tags differ. |
