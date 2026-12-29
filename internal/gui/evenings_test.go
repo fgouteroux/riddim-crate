@@ -34,7 +34,7 @@ func TestEvenings(t *testing.T) {
 
 	g, srv := startGUI(t, t.TempDir())
 	g.library = func() (serato.Library, error) { return serato.Library{Database: data}, nil }
-	long := string(append(fixture.ID3(3, fixture.Frame(3, "TIT2", fixture.Text("B"))), fixture.MP3(500)...))
+	long := string(append(fixture.ID3(3, fixture.Frame(3, "TIT2", fixture.Text("B"))), fixture.MP3(250)...)) // 6.5 seconds
 	fixture.Put(t, filepath.Join(root, "B.mp3"), long)
 	req := request{Source: root, Evening: 2}
 	post(t, srv, "/api/index?token=secret", req, nil)
@@ -58,7 +58,7 @@ func TestEvenings(t *testing.T) {
 		}
 		if s := strings.Join(got, " "); s != "Btrue 180 Xfalse 180 Atrue 180 Ctrue 10 Btrue 3050" {
 			t.Error(s)
-		} else if x := evening.Rows[1]; x.BPM != 95 || x.Key != "8A" || evening.Rows[2].Path != in("A.mp3") || evening.Rows[0].Length != 13 || x.Length != 0 {
+		} else if x := evening.Rows[1]; x.BPM != 95 || x.Key != "8A" || evening.Rows[2].Path != in("A.mp3") || evening.Rows[0].Length != 7 || x.Length != 0 {
 			t.Errorf("%+v", evening.Rows)
 		}
 	}
