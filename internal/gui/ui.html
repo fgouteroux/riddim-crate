@@ -80,6 +80,7 @@ details.more[open] > summary { margin-bottom: 8px; }
 }
 .topEnd { width: 150px; flex: none; display: flex; justify-content: flex-end; gap: 6px; }
 #topList .count { width: 76px; text-align: right; }
+#pastList .count { width: 44px; flex: none; text-align: right; }
 .log summary { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .log summary::before { content: "▸"; color: var(--muted); }
 .log[open] summary::before { content: "▾"; }
@@ -171,6 +172,7 @@ progress { width: 260px; accent-color: var(--accent); }
     <span>Mix</span>
     <button type="button" data-tab="live" aria-pressed="false">Live now</button>
     <button type="button" data-tab="top" aria-pressed="false">Most played</button>
+    <button type="button" data-tab="past" aria-pressed="false">Past evenings</button>
     <button type="button" data-tab="match" aria-pressed="false">Find matches</button>
     <button type="button" data-tab="set" aria-pressed="false">Build a set</button>
     <span>Clean up</span>
@@ -279,6 +281,11 @@ progress { width: 260px; accent-color: var(--accent); }
     </div>
     <p id="topNote" class="muted" style="margin-top:6px" hidden></p>
     <ul id="topList" class="list"></ul>
+  </section>
+  <section id="pastView" data-view="past" hidden>
+    <div class="row"><select id="pastWhich" aria-label="Evening" style="max-width:100%"></select></div>
+    <p id="pastNote" class="muted" style="margin-top:6px" hidden></p>
+    <ul id="pastList" class="list"></ul>
   </section>
   <div id="dupView" data-view="dup" hidden></div>
   <div id="badView" data-view="bad" hidden></div>
@@ -389,6 +396,11 @@ progress { width: 260px; accent-color: var(--accent); }
   <div class="row" data-view="top" hidden>
     <span id="topHint" class="muted"></span>
     <button id="saveTop" class="primary right" type="button" disabled>Save as a crate</button>
+  </div>
+  <div class="row" data-view="past" hidden>
+    <span id="pastHint" class="muted"></span>
+    <label class="field right">Name <input id="pastName" type="text" style="width:260px" spellcheck="false"></label>
+    <button id="savePast" class="primary" type="button" disabled>Save as a crate</button>
   </div>
   <div class="row" data-view="auto" hidden>
     <span id="autoHint" class="muted">Your files are only read. The content of the "Auto" crates is replaced each time.</span>
@@ -702,6 +714,11 @@ function refreshTools(blocked) {
   document.querySelectorAll('#setView button, #setView select, #setView input, #setFind input, #setFind button').forEach(e => { e.disabled = !!busy || e.dataset.off === '1'; });
   $('saveTop').disabled = !!busy || blocked || !topRows.length; $('topHint').textContent = busy || (topRows.length ? why || tr('Saved in the crate "Auto - Most played", whose content is replaced each time.') : '');
   document.querySelectorAll('#topView button, #topView select').forEach(e => { e.disabled = !!busy; });
+  const kept = pastKept().length;
+  $('savePast').disabled = !!busy || blocked || !kept; $('pastName').disabled = !!busy || !kept;
+  $('savePast').textContent = kept ? tr('Save {0:track} as a crate', kept) : tr('Save as a crate');
+  $('pastHint').textContent = busy || (kept ? why : '');
+  document.querySelectorAll('#pastView button, #pastView select, #pastView input').forEach(e => { e.disabled = !!busy || e.dataset.off === '1'; });
   $('saveSet').disabled = !!busy || blocked || !setRows.length || setAdding; $('setName').disabled = !!busy || !setRows.length;
   $('setHint').textContent = busy || (setRows.length ? why : '');
   document.querySelectorAll('#badView button, #badView input, #badView select').forEach(e => { e.disabled = !!busy; });
@@ -739,7 +756,7 @@ async function readMusic() {
   if (!source) { music = null; chosen = null; drawTools(); return say(tr('Choose a music folder first.')); }
   if (music?.source !== source) { music = null; chosen = null; found = []; forgetSet(); matchPicker.reset(); setPicker.reset(); forgetFolders(); }
   drawTools();
-  if (['match', 'set', 'live', 'top'].includes(tab) && music) return;
+  if (['match', 'set', 'live', 'top', 'past'].includes(tab) && music) return;
   busy = tr('Reading the BPM and key of your tracks…'); refresh();
   const box = $('message'), bar = el('progress');
   box.hidden = false;
@@ -761,7 +778,7 @@ async function readMusic() {
   if (tab === 'set' && music) $('setQuery').focus();
 }
 
-function drawTools() { if (tab === 'match') drawSongs(); if (tab === 'auto') drawAuto(); if (tab === 'set') drawSet(); if (tab === 'live') { drawLive(); followLive(); } if (tab === 'top') loadTop(); }
+function drawTools() { if (tab === 'match') drawSongs(); if (tab === 'auto') drawAuto(); if (tab === 'set') drawSet(); if (tab === 'live') { drawLive(); followLive(); } if (tab === 'top') loadTop(); if (tab === 'past') loadPast(); }
 
 // The versions of a song; "same" ones are the original with an intro or another length.
 const VERSION = { remix: tx('Remix'), mashup: tx('Mashup'), cover: tx('Cover'), live: tx('Live'), acapella: tx('Acapella'),
@@ -1210,6 +1227,79 @@ function topLine(s) {
 }
 $('topDays').onchange = $('topLeast').onchange = () => { notice(''); loadTop(); };
 $('saveTop').onclick = () => save('save-auto', { kind: 'top', ...topChoice() }, '', r => tr('Saved: {0}', r.last));
+
+// ---- Past evenings ----
+
+// The evenings of the history of Serato, to save one again as a set.
+let pastRows = [], pastOut = new Set(), pastFor = '', pastAsk = 0; // pastOut: places in the list of the tracks left out
+const TRIED = 30, SHORT = 60; // seconds
+// a crate holds a track once: it stays where it was played first
+const pastKept = () => [...new Set(pastRows.filter((s, i) => !pastOut.has(i)).map(s => s.path))];
+const clock = t => new Date(t * 1000).toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+
+function forgetPast() { pastRows = []; pastOut = new Set(); pastFor = ''; $('pastList').replaceChildren(); $('pastNote').hidden = true; }
+
+async function loadPast() {
+  const mine = ++pastAsk, was = $('pastWhich').value;
+  $('pastView').hidden = !music;
+  if (!music) { forgetPast(); return refresh(); }
+  try {
+    const { rows } = await call('evenings');
+    if (mine !== pastAsk || tab !== 'past') return;
+    $('pastWhich').hidden = !rows.length;
+    $('pastWhich').replaceChildren(...rows.map(e => {
+      const o = el('option', '', new Date(e.start * 1000).toLocaleDateString(lang, { dateStyle: 'full' }) + ', ' + clock(e.start) + ' – ' + clock(e.end) + ' · ' + plural(e.tracks, 'track'));
+      o.value = e.id; o.evening = e;
+      return o;
+    }));
+    say(rows.length ? '' : tr('The history of Serato is empty: play some tracks first.'));
+    if (!rows.length) { forgetPast(); return refresh(); }
+    if (rows.some(e => String(e.id) === was)) $('pastWhich').value = was;
+    await openPast(mine);
+  } catch (err) { if (mine === pastAsk && tab === 'past') { forgetPast(); $('pastWhich').hidden = true; say(err.message); refresh(); } }
+}
+
+// openPast shows the chosen evening. What the user unchecked stays so, unless
+// the evening went on since then.
+async function openPast(mine) {
+  const { evening } = $('pastWhich').selectedOptions[0], now = JSON.stringify([music.source, evening]);
+  if (now !== pastFor) {
+    const { rows } = await call('evening', { source: folderNow(), evening: evening.id });
+    if (mine !== pastAsk || tab !== 'past') return;
+    stopListening();
+    pastFor = now; pastRows = rows; pastOut = new Set();
+    rows.forEach((s, i) => { if (!s.here || s.seconds >= 0 && s.seconds < TRIED) pastOut.add(i); });
+    $('pastName').value = tr('Evening of {0}', new Date(evening.start * 1000).toLocaleDateString('sv'));
+  }
+  drawPast();
+}
+
+function drawPast() {
+  const away = pastRows.filter(s => !s.here).length, notes = [];
+  if (pastRows.some(s => s.seconds >= 0 && s.seconds < TRIED)) notes.push(tr('Tracks that stayed less than {0} seconds are unchecked.', TRIED));
+  if (away) notes.push(tr('Not in this music folder, so not saved: {0:track}.', away));
+  $('pastNote').textContent = notes.join(' '); $('pastNote').hidden = !notes.length;
+  $('pastList').replaceChildren(...pastRows.map((s, i) => {
+    const li = el('li'), label = el('label'), box = el('input'), long = s.seconds < 0 ? '–' : Math.floor(s.seconds / 60) + ':' + String(s.seconds % 60).padStart(2, '0');
+    box.type = 'checkbox'; box.checked = !pastOut.has(i); box.dataset.off = s.here ? '' : '1';
+    box.onchange = () => { box.checked ? pastOut.delete(i) : pastOut.add(i); refresh(); };
+    const time = el('span', 'count', long); time.title = tr('Time on the deck, from the history of Serato');
+    label.append(box, el('span', 'count', clock(s.start)), ...songText(s));
+    if (s.seconds >= 0 && s.seconds < SHORT) label.append(el('span', 'badge', tr('short')));
+    if (!s.here) label.append(el('span', 'muted', tr('not in this folder')));
+    label.append(time); li.append(label);
+    if (s.here) li.append(playButton(s)); else { const b = playButton(s); b.style.visibility = 'hidden'; li.append(b); }
+    return li;
+  }));
+  refresh();
+}
+$('pastWhich').onchange = async () => {
+  const mine = ++pastAsk;
+  notice('');
+  try { await openPast(mine); } catch (err) { if (mine === pastAsk) { forgetPast(); refresh(); notice('error', err.message); } }
+};
+$('savePast').onclick = () => save('save-set', { name: $('pastName').value, tracks: pastKept() },
+  tr('In Serato, click the # column to see the tracks in the order of the set.'), r => tr('Saved: {0}', r.last.replace('%%', ' > ')));
 
 // ---- Live ----
 

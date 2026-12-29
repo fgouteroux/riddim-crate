@@ -104,6 +104,8 @@ type request struct {
 
 	Settings json.RawMessage `json:"settings,omitempty"`
 
+	Evening int64 `json:"evening"` // session of Serato
+
 	// for a set
 	Count     int         `json:"count"`
 	Direction int         `json:"direction"`

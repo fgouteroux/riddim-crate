@@ -42,6 +42,8 @@ func (g *gui) matchRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/live", api(g.live))
 	mux.HandleFunc("POST /api/live-next", api(g.liveNext))
 	mux.HandleFunc("POST /api/top", api(g.top))
+	mux.HandleFunc("POST /api/evenings", api(g.evenings))
+	mux.HandleFunc("POST /api/evening", api(g.pastEvening))
 	mux.HandleFunc("POST /api/mini", api(func(req request) (any, error) {
 		return struct{}{}, g.mini.Set(req.Mini, req.Place)
 	}))

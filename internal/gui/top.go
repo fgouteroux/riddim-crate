@@ -36,13 +36,14 @@ type topList struct {
 }
 
 // A track that was only tried, for less than 30 seconds, was not played.
-const playsQuery = `SELECT portable_id, artist, name, start_time FROM history_entry
-WHERE played = 1 AND (ifnull(end_time, -1) <= 0 OR end_time - start_time >= 30) ORDER BY start_time`
+const wasPlayed = `played = 1 AND (ifnull(end_time, -1) <= 0 OR end_time - start_time >= 30)`
 
-// plays reads the whole history. When Serato is closed, a copy is read:
+const playsQuery = `SELECT portable_id, artist, name, start_time FROM history_entry WHERE ` + wasPlayed + ` ORDER BY start_time`
+
+// history reads the whole history. When Serato is closed, a copy is read:
 // opening its database could leave files next to it. SQLite can write next to
 // the copy, which it needs on a Mac to read it.
-func (g *gui) plays() ([][]string, error) {
+func (g *gui) history(query string) ([][]string, error) {
 	l, err := g.library()
 	if err != nil {
 		return nil, err
@@ -61,7 +62,7 @@ func (g *gui) plays() ([][]string, error) {
 			}
 		}
 	}
-	rows, err := readSerato(dir, mode, playsQuery)
+	rows, err := readSerato(dir, mode, query)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read the history of Serato: %w", err)
 	}
@@ -82,20 +83,37 @@ func copyFile(from, to string) error {
 	return errors.Join(err, out.Close())
 }
 
-// mostPlayed counts the plays of each song since a date. A file that was moved,
-// or removed as a duplicate, is found again by its artist and title, or by its
-// name. Copies of a song count together, but not its other versions.
-func mostPlayed(x *music.Index, plays [][]string, since time.Time, least int) topList {
-	song := func(artist, title string) string { return serato.PathKey(artist + "\x00" + title) }
+func songKey(artist, title string) string { return serato.PathKey(artist + "\x00" + title) }
+
+// finder returns a function that finds the tracks of the history in the music, or
+// nil. A file that was moved, or removed as a duplicate, is found again by its
+// artist and title, or by its name.
+func finder(x *music.Index) func(file, artist, title string) *music.Track {
 	bySong, byName := map[string]*music.Track{}, map[string]*music.Track{}
 	for _, t := range x.Tracks {
-		if k := song(t.Artist, t.Title); t.Artist != "" && bySong[k] == nil {
+		if k := songKey(t.Artist, t.Title); t.Artist != "" && bySong[k] == nil {
 			bySong[k] = t
 		}
 		if k := serato.PathKey(path.Base(t.Path)); byName[k] == nil {
 			byName[k] = t
 		}
 	}
+	return func(file, artist, title string) *music.Track {
+		t := x.Track(file)
+		if t == nil && artist != "" {
+			t = bySong[songKey(artist, title)]
+		}
+		if t == nil {
+			t = byName[serato.PathKey(path.Base(file))]
+		}
+		return t
+	}
+}
+
+// mostPlayed counts the plays of each song since a date. Copies of a song count
+// together, but not its other versions.
+func mostPlayed(x *music.Index, plays [][]string, since time.Time, least int) topList {
+	find := finder(x)
 	list := topList{Rows: []topRow{}}
 	count, missing := map[string]*topRow{}, map[string]bool{}
 	var order []*topRow
@@ -107,20 +125,14 @@ func mostPlayed(x *music.Index, plays [][]string, since time.Time, least int) to
 		if time.Unix(start, 0).Before(since) {
 			continue
 		}
-		t := x.Track(p[0])
-		if t == nil && p[1] != "" {
-			t = bySong[song(p[1], p[2])]
-		}
-		if t == nil {
-			t = byName[serato.PathKey(path.Base(p[0]))]
-		}
+		t := find(p[0], p[1], p[2])
 		if t == nil {
 			missing[p[0]] = true
 			continue
 		}
 		key := t.Path
 		if t.Artist != "" {
-			key = song(t.Artist, t.Title)
+			key = songKey(t.Artist, t.Title)
 		}
 		r := count[key]
 		if r == nil {
@@ -150,7 +162,7 @@ func mostPlayed(x *music.Index, plays [][]string, since time.Time, least int) to
 }
 
 func (g *gui) topOf(x *music.Index, req request) (topList, error) {
-	plays, err := g.plays()
+	plays, err := g.history(playsQuery)
 	if err != nil {
 		return topList{}, err
 	}
