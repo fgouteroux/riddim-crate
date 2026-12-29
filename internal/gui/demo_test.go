@@ -115,13 +115,25 @@ func TestServeDemo(t *testing.T) {
 		t.Fatal(err)
 	}
 	h := newHistory(t, data)
-	h.run(`INSERT INTO history_session VALUES (0, 1000, 2000), (1, 1000, -1)`)
-	for i := range 60 { // former evenings
+	h.run(`INSERT INTO history_session VALUES (1, 1000, -1), (2, 1000, 2000), (3, 1000, 2000), (4, 1000, 2000), (5, 1000, 2000)`)
+	for i := range 60 { // three former evenings
 		s := strings.Split(strings.Split(demoSongs, "\n")[i*i%23], "|")
 		file := disk.Track(disk.Of(music), filepath.Join(music, s[0], name(s[1], s[2])))
-		h.play(100+i, 0, i%2+1, time.Now().Add(time.Duration(i*3-60*24*(1+i%3*20))*time.Minute), file, s[1], s[2], 0, "")
+		h.play(100+i, 2+i%3, i%2+1, time.Now().Add(time.Duration(i*3-60*24*(1+i%3*20))*time.Minute), file, s[1], s[2], 0, "")
 	}
 	h.run(`UPDATE history_entry SET end_time = start_time + 180`)
+	// The last Saturday, for the picture of the past events: the seconds on the
+	// deck of each song. One was only tried, one was cut short, one was left stopped.
+	saturday := time.Now()
+	saturday = saturday.AddDate(0, 0, -1-int(saturday.Weekday()))
+	at := time.Date(saturday.Year(), saturday.Month(), saturday.Day(), 22, 4, 0, 0, time.Local)
+	for i, p := range [][2]int{{0, 152}, {2, 171}, {1, 148}, {5, 187}, {6, 21}, {8, 176}, {23, 214}, {21, 48}, {9, 203}, {10, 179}, {13, 662}, {19, 196}, {15, 188}, {16, 171}, {30, 243}, {32, 226}} {
+		s := strings.Split(strings.Split(demoSongs, "\n")[p[0]], "|")
+		file := disk.Track(disk.Of(music), filepath.Join(music, s[0], name(s[1], s[2])))
+		h.play(200+i, 5, i%2+1, at, file, s[1], s[2], 0, "")
+		h.run(fmt.Sprintf(`UPDATE history_entry SET end_time = start_time + %d WHERE id = %d`, p[1], 200+i))
+		at = at.Add(time.Duration(min(p[1], 230)-12) * time.Second)
+	}
 	for i, s := range [][5]string{{"Reggae/Roots", "Sister Ayanna", "Stand Up Strong"}, {"Reggae/Lovers rock", "Carla Bloom", "Second Chance"},
 		{"Dancehall/2026", "Jah Percy", "No Bad Vibes"}, {"Dancehall/Harbour Light Riddim", "Kingfisher", "Run the Harbour"}} {
 		file := disk.Track(disk.Of(music), filepath.Join(music, s[0], name(s[1], s[2])))
