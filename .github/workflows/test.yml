@@ -5,7 +5,7 @@ name: Test
 
 on:
   push:
-    branches: [mac, 'claude/**']
+    branches: [main, 'claude/**']
   workflow_dispatch:
 
 permissions:
