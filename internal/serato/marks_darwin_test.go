@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/sys/unix"
 
@@ -84,6 +85,7 @@ func TestNoMarksOnExFAT(t *testing.T) {
 		t.Error("the failed restore changed something")
 	}
 
+	time.Sleep(time.Second) // the name of a backup has its time, in seconds
 	if _, err := l.Restore(list[0]); err != nil {
 		t.Fatal(err)
 	}

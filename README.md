@@ -1,8 +1,8 @@
 # RiddimCrate
 
-A Windows companion for Serato DJ Pro. It turns music folders into crates, suggests what to play next, and cleans up a large library.
+A companion for Serato DJ Pro, on Windows and Mac. It turns music folders into crates, suggests what to play next, and cleans up a large library.
 
-It is a single `.exe`: nothing to install and no account. It works offline, collects no data, and nothing leaves the computer, unless you choose to [use it with an AI](#with-an-ai).
+It is a single program: nothing to install and no account. It works offline, collects no data, and nothing leaves the computer, unless you choose to [use it with an AI](#with-an-ai).
 
 Presentation: [English](https://fgouteroux.github.io/riddim-crate/en.html), [français](https://fgouteroux.github.io/riddim-crate/)
 
@@ -32,7 +32,7 @@ A *riddim* is the instrumental of a reggae or dancehall song. Many artists recor
 
 ## Safety
 
-- The sound is never modified. A repaired file is a new file, and the original goes to the Recycle Bin.
+- The sound is never modified. A repaired file is a new file, and the original goes to the Recycle Bin (the Trash on a Mac).
 - A file is only removed if you ask for it and confirm, and it goes to the Recycle Bin.
 - The Serato library is backed up before crates are written there, and whenever you ask. The crates of the external drives that are connected are included. Backups go to the Music folder, or to another one that you choose, for example on an external drive.
 - Serato must be closed for anything that changes its library.
@@ -40,13 +40,18 @@ A *riddim* is the instrumental of a reggae or dancehall song. Many artists recor
 
 ## Use
 
-[Download RiddimCrate.exe](https://github.com/fgouteroux/riddim-crate/releases/latest/download/RiddimCrate.exe) (64-bit Windows 10 or 11). It is not signed, so Windows may show a warning: click *More info*, then *Run anyway*.
+- **Windows**: [download RiddimCrate.exe](https://github.com/fgouteroux/riddim-crate/releases/latest/download/RiddimCrate.exe) (64-bit Windows 10 or 11).
+- **Mac**: [download RiddimCrate-mac.zip](https://github.com/fgouteroux/riddim-crate/releases/download/v0.0.8-mac/RiddimCrate-mac.zip) (macOS 13 or later), then see [On a Mac](#on-a-mac).
+
+### On Windows
+
+The program is not signed, so Windows may show a warning: click *More info*, then *Run anyway*.
 
 Double-click it, or drag a music folder onto it. The window is in English or French; see the Settings tab.
 
 To update, close RiddimCrate and replace the old file with the new one: your settings are kept. The [releases](https://github.com/fgouteroux/riddim-crate/releases) tell what is new. The About tab shows your version.
 
-It needs Windows. The program has its own window, which uses WebView2, a part of Windows 11 that most Windows 10 also have. Without it, the window opens in Microsoft Edge, or else in the default browser. Nothing is downloaded. It was tested with Serato DJ Pro 4.0.9.
+The program has its own window, which uses WebView2, a part of Windows 11 that most Windows 10 also have. Without it, the window opens in Microsoft Edge, or else in the default browser. Nothing is downloaded. It was tested with Serato DJ Pro 4.0.9.
 
 It also works from the command line:
 
@@ -62,12 +67,14 @@ The settings and the log are in `%APPDATA%\RiddimCrate`.
 
 ### On a Mac
 
-A Mac version is being prepared. There is no download yet: [build it](#build) from the code. It does the same as on Windows, and needs macOS 13 or later, with an Intel or an Apple chip.
+It does the same as on Windows, and needs macOS 13 or later. The [same download](https://github.com/fgouteroux/riddim-crate/releases/download/v0.0.8-mac/RiddimCrate-mac.zip) is for Intel and Apple chips, but **it was never run on an Apple chip yet** (M1 and later): [tell us](https://github.com/fgouteroux/riddim-crate/issues) if you try it.
 
 1. Open `RiddimCrate-mac.zip`, and move `RiddimCrate.app` to the Applications folder.
 2. Double-click it. It is not signed with an account of Apple, so macOS refuses the first time.
 3. Open *System Settings*, then *Privacy & Security*. At the bottom, next to the message about RiddimCrate, click *Open Anyway*, and confirm. [Apple explains it](https://support.apple.com/guide/mac-help/mh40616/mac).
 4. macOS may ask to let RiddimCrate read a disk or a folder: allow it for those that hold your music. It can ask again after an update.
+
+To update, close RiddimCrate and replace the application: your settings are kept.
 
 You can also drag a music folder onto its icon.
 
@@ -81,7 +88,7 @@ You can also drag a music folder onto its icon.
 /Applications/RiddimCrate.app/Contents/MacOS/RiddimCrate -dry-run "/Volumes/NAME/Music/REGGAE"
 ```
 
-It was tested on an Intel Mac with macOS 13: an import, a restore, Live now and dropping a track on a deck with a real Serato library on an exFAT disk, and the rest with made-up music. Not tested yet: opening Serato, the folder dialog, the Finder and the log from the program, the small window above Serato in full screen, the first opening of the application after a download, and what macOS asks then. The program for Macs with an Apple chip is compiled, but was never run: the automatic tests run on Windows and on an Intel Mac.
+It was tested on an Intel Mac with macOS 13 and Serato DJ Pro 4.0.10: an import, a restore, Live now, the small window and dropping a track on a deck with a real Serato library on an exFAT disk, and the rest with made-up music. Not tested yet: opening Serato, the folder dialog, the Finder and the log from the program, the first opening of the application after a download, and what macOS asks then. The program for Macs with an Apple chip is compiled, but was never run: the automatic tests run on Windows and on an Intel Mac.
 
 ### With an AI
 
