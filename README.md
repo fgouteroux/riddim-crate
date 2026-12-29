@@ -110,7 +110,9 @@ This part is optional, and it is not offline: what you ask, and the titles, arti
 ## Limits
 
 - It never loads or starts a track by itself: you drop the track on the deck.
-- It does not compute BPMs or keys. It uses those that Serato, or another program, wrote in the files.
+- It does not compute BPMs or keys. It uses those that Serato, or another program, wrote in the files. For suggestions, only the BPMs and keys of MP3s are read: a track in another format is suggested only when it is on the same riddim.
+- It only suggests tracks of the music folder that you chose, with its subfolders, and not the rest of your Serato library.
+- 70 and 140 BPM count as the same tempo, so a track at 140 can be suggested after one at 70. See [how tracks are compared](docs/how-it-works.md#choosing-what-to-play-next).
 - Beatgrids are not exported to rekordbox.
 
 ## Build
