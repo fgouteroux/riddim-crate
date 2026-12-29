@@ -120,6 +120,14 @@ Two tracks are compared by:
 2. their key: the same Camelot number, or the next or previous one with the same letter;
 3. their tempo: half and double count as the same, so 75 goes with 150.
 
+**The tempo gap** is chosen in the tab: 1, 2, 3 or 5 BPM, and also 8 in **Live now**. It applies around the tempo, its half and its double. After a track at 70 with a gap of 5, the tracks from 65 to 75 are listed, and those from 130 to 150. A track at 140 is then shown as "same BPM", and one at 144 as "+2 BPM", as it is heard at 72. The program cannot tell a fast track from one that was analyzed at twice its tempo.
+
+**Where it searches:** in the music folder chosen at the top of the window, with its subfolders, also on an external drive. The crates and the rest of the Serato library are not searched. **Find matches** can be limited to some of these folders.
+
+**Without a BPM,** a track is only suggested when it is on the same riddim. As tags are only read in MP3s, this is the case of all the other formats. For the track that is playing, the BPM and the key in the history of Serato are used when its file has none.
+
+**Live now** leaves out the songs already played in the evening, and shows the 40 best.
+
 A set is built one track at a time. Each candidate gets a score from the same rules, the wanted tempo, and penalties for an artist who was just there or a riddim that was already left. The best one is added if its sound is not damaged.
 
 When you ask for other tracks in the set, 8 at most, the program first puts them in the order with the easiest tempos and keys, then fills the space between them. One that cannot be linked is reported.
