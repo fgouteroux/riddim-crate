@@ -120,7 +120,7 @@ Two tracks are compared by:
 2. their key: the same Camelot number, or the next or previous one with the same letter;
 3. their tempo: half and double count as the same, so 75 goes with 150.
 
-**The tempo gap** is chosen in the tab: 1, 2, 3 or 5 BPM, and also 8 in **Live now**. It applies around the tempo, its half and its double. After a track at 70 with a gap of 5, the tracks from 65 to 75 are listed, and those from 130 to 150. A track at 140 is then shown as "same BPM", and one at 144 as "+2 BPM", as it is heard at 72. The program cannot tell a fast track from one that was analyzed at twice its tempo.
+**The tempo gap** is chosen in **Live now** and in **Find matches**: 1, 2, 3, 5 or 8 BPM. It applies around the tempo, its half and its double. After a track at 70 with a gap of 5, the tracks from 65 to 75 are listed, and those from 130 to 150. A track at 140 is then shown as "same BPM", and one at 144 as "+2 BPM", as it is heard at 72. The program cannot tell a fast track from one that was analyzed at twice its tempo. **Build a set** has no such choice: it looks for the next track within 3 BPM, then within 6 if there is none.
 
 **Where it searches:** in the music folder chosen at the top of the window, with its subfolders, also on an external drive. The crates and the rest of the Serato library are not searched. **Find matches** can be limited to some of these folders.
 
