@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -131,5 +132,108 @@ func TestGUIRekordbox(t *testing.T) {
 	}
 	if code := post(t, srv, "/api/rekordbox?token=secret", request{Source: root, Kind: "other"}, nil); code == 200 {
 		t.Error("an unknown kind was accepted")
+	}
+}
+
+// A set goes to the file that rekordbox imports, in its order, and the
+// playlists that are already there stay.
+func TestGUIRekordboxSet(t *testing.T) {
+	root, out := filepath.Join(t.TempDir(), "dj"), t.TempDir()
+	var tracks []string
+	for _, name := range []string{"a", "b", "c", "d"} {
+		file := filepath.Join(root, name+".mp3")
+		fixture.WriteTrack(t, file, name, "90", "Am")
+		tracks = append(tracks, disk.Track(disk.Of(root), file))
+	}
+	a, b, c, d := tracks[0], tracks[1], tracks[2], tracks[3]
+	_, srv := startGUI(t, out)
+	export := func(req request) (string, music.RekordboxFile) {
+		t.Helper()
+		var r struct {
+			File, Name string
+			Result     music.RekordboxResult
+		}
+		req.Source = root
+		if code := post(t, srv, "/api/rekordbox?token=secret", req, &r); code != 200 {
+			t.Fatalf("%+v: %d", req, code)
+		}
+		if req.Kind == "set" && (r.Result.Playlists != 1 || r.Result.Tracks != len(req.Tracks)) {
+			t.Errorf("%+v", r.Result)
+		}
+		return r.Name, readRekordbox(t, r.File)
+	}
+	titles := func(f music.RekordboxFile, n music.RekordboxNode) string {
+		var out []string
+		for _, k := range n.Tracks {
+			out = append(out, f.Collection.Tracks[k.Key-1].Name)
+		}
+		return strings.Join(out, " ")
+	}
+	set := func(name string, tracks ...string) request {
+		return request{Kind: "set", Name: name, Tracks: tracks}
+	}
+
+	// without a file yet
+	name, f := export(set("Friday: late", d, a))
+	if got := outline(t, f.Playlists.Root); name != "Friday late" || got != "ROOT[Auto - Sets[Friday late=2]]" || titles(f, f.Playlists.Root.Nodes[0].Nodes[0]) != "d a" {
+		t.Errorf("%q %s", name, got)
+	}
+	// the same set again is not there twice, another one with its name is
+	if name, f = export(set("Friday: late", d, a)); name != "Friday late" || len(f.Playlists.Root.Nodes[0].Nodes) != 1 {
+		t.Errorf("%q %s", name, outline(t, f.Playlists.Root))
+	}
+	for range 2 {
+		name, f = export(set("Friday late", c, d, b))
+		sets := f.Playlists.Root.Nodes[0].Nodes
+		if name != "Friday late (2)" || len(sets) != 2 || titles(f, sets[0]) != "d a" || titles(f, sets[1]) != "c d b" || len(f.Collection.Tracks) != 4 {
+			t.Errorf("%q %s", name, outline(t, f.Playlists.Root))
+		}
+	}
+
+	// after the crates, one of which is the crate of the sets
+	crate := func(name string, tracks ...string) {
+		fixture.Put(t, filepath.Join(out, name+".crate"), string(serato.AppendTracks(serato.NewCrate(), tracks)))
+	}
+	crate("Mine", a, b)
+	crate(music.SetCrate, a)
+	export(request{Kind: "crates"})
+	_, f = export(set("Late", c, b))
+	if got := outline(t, f.Playlists.Root); got != "ROOT[Auto - Sets[All - Auto - Sets=1, Late=2], Mine=2]" {
+		t.Error(got)
+	}
+	if n := f.Playlists.Root.Nodes; titles(f, n[1]) != "a b" || titles(f, n[0].Nodes[1]) != "c b" {
+		t.Errorf("%+v", n)
+	}
+
+	file := filepath.Join(out, rekordboxName)
+	// a track without a BPM or a key goes too, and nothing false is said of it
+	bare := filepath.Join(root, "bare.mp3")
+	fixture.WriteTrack(t, bare, "bare", "", "")
+	_, f = export(set("Bare", a, disk.Track(disk.Of(root), bare)))
+	sets := f.Playlists.Root.Nodes[0].Nodes
+	if got := titles(f, sets[len(sets)-1]); got != "a bare" {
+		t.Error(got)
+	}
+	data, _ := os.ReadFile(file)
+	for _, line := range strings.Split(string(data), "\n") {
+		if strings.Contains(line, `Name="bare"`) && (strings.Contains(line, "AverageBpm") || strings.Contains(line, "Tonality")) {
+			t.Error(line)
+		}
+	}
+
+	// what is refused leaves the file as it is
+	before, _ := os.ReadFile(file)
+	for _, bad := range []request{set("x"), set(" ", a), set("x", "nowhere.mp3")} {
+		bad.Source = root
+		if code := post(t, srv, "/api/rekordbox?token=secret", bad, nil); code != 400 {
+			t.Errorf("%d for %+v", code, bad)
+		}
+	}
+	if after, _ := os.ReadFile(file); !slices.Equal(before, after) {
+		t.Error("the file changed")
+	}
+	fixture.Put(t, file, "<DJ_PLAY")
+	if code := post(t, srv, "/api/rekordbox?token=secret", request{Source: root, Kind: "set", Name: "x", Tracks: tracks}, nil); code != 400 {
+		t.Errorf("%d with a broken file", code)
 	}
 }

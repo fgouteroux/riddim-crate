@@ -9,6 +9,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -236,6 +237,77 @@ func NewRekordboxFile(x *Index, folders []serato.Folder) (RekordboxFile, Rekordb
 	f.Collection.Entries = len(f.Collection.Tracks)
 	res.Tracks = f.Collection.Entries
 	return f, res
+}
+
+// SetFile makes the file of one set, as a playlist beside the other sets.
+func SetFile(x *Index, name string, tracks []string) (RekordboxFile, RekordboxResult) {
+	return NewRekordboxFile(x, []serato.Folder{{Crate: SetCrate + "%%" + serato.CrateName(name), Tracks: tracks}})
+}
+
+// AddSet puts the playlist of a file made by SetFile in this one, and returns
+// its name. Nothing else is lost: another set of the same name is kept, and the
+// new one gets a number, unless both hold the same tracks in the same order.
+func (f *RekordboxFile) AddSet(from RekordboxFile) string {
+	at, last := map[string]int{}, 0
+	for i, t := range f.Collection.Tracks {
+		at[t.Location] = i
+		last = max(last, t.ID)
+	}
+	ids := map[int]int{}
+	for _, t := range from.Collection.Tracks {
+		old := t.ID
+		if i, ok := at[t.Location]; ok {
+			t.ID = f.Collection.Tracks[i].ID
+			f.Collection.Tracks[i] = t // as it is now
+		} else {
+			last++
+			t.ID = last
+			f.Collection.Tracks = append(f.Collection.Tracks, t)
+		}
+		ids[old] = t.ID
+	}
+	f.Collection.Entries = len(f.Collection.Tracks)
+
+	set := from.Playlists.Root.Nodes[0].Nodes[0]
+	set.Tracks = slices.Clone(set.Tracks)
+	for i, k := range set.Tracks {
+		set.Tracks[i].Key = ids[k.Key]
+	}
+	root := &f.Playlists.Root
+	i := slices.IndexFunc(root.Nodes, func(n RekordboxNode) bool { return serato.PathKey(n.Name) == serato.PathKey(SetCrate) })
+	if i < 0 {
+		i = len(root.Nodes)
+		root.Nodes = append(root.Nodes, RekordboxNode{Name: SetCrate})
+	} else if list := root.Nodes[i]; list.Type == 1 { // the crate of the sets, without any set
+		list.Name = "All - " + list.Name
+		root.Nodes[i] = RekordboxNode{Name: SetCrate, Nodes: []RekordboxNode{list}}
+	}
+	sets, name := &root.Nodes[i], set.Name
+	for n := 2; ; n++ {
+		same := slices.IndexFunc(sets.Nodes, func(o RekordboxNode) bool { return serato.PathKey(o.Name) == serato.PathKey(set.Name) })
+		if same < 0 {
+			sets.Nodes = append(sets.Nodes, set)
+			break
+		}
+		if o := sets.Nodes[same]; o.Type == 1 && slices.Equal(o.Tracks, set.Tracks) {
+			set.Name = o.Name
+			break
+		}
+		set.Name = fmt.Sprintf("%s (%d)", name, n)
+	}
+	inSets, inRoot := len(sets.Nodes), len(root.Nodes)
+	sets.Count, root.Count = &inSets, &inRoot
+	return set.Name
+}
+
+// ReadRekordboxFile reads a file that Save wrote.
+func ReadRekordboxFile(file string) (RekordboxFile, error) {
+	var f RekordboxFile
+	data, err := os.ReadFile(file)
+	if err == nil {
+		err = xml.Unmarshal(data, &f)
+	}
+	return f, err
 }
 
 // rbLocation returns the address of a file, with all but plain characters
