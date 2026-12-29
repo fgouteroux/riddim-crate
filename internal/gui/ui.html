@@ -297,6 +297,7 @@ progress { width: 260px; accent-color: var(--accent); }
   <section id="rbView" data-view="rb" hidden>
     <h2>Use your playlists in rekordbox</h2>
     <p class="muted">This writes a file that rekordbox can import, with your playlists and the title, artist, BPM, key, cue points and loops of each track. Beatgrids are not included. Your music and your Serato library are only read, and the music stays where it is.</p>
+    <p class="muted">This export replaces the content of the file. A set that you export from Build a set is added to it.</p>
     <div class="row">
       <label class="option"><input type="radio" name="rbKind" value="crates" checked> My Serato crates, all those of this drive</label>
       <label class="option"><input type="radio" name="rbKind" value="folders"> The music folder above, with its subfolders</label>
@@ -384,6 +385,7 @@ progress { width: 260px; accent-color: var(--accent); }
     <span id="setAlike" role="status" style="flex:1 0 100%" hidden></span>
     <span id="setHint" class="muted"></span>
     <label class="field right">Name <input id="setName" type="text" style="width:260px" spellcheck="false"></label>
+    <button id="rbSet" type="button" title="Adds the set to the file that rekordbox imports" disabled>Export to rekordbox</button>
     <button id="saveSet" class="primary" type="button" disabled>Save as a crate</button>
   </div>
   <div class="row" data-view="top" hidden>
@@ -702,7 +704,7 @@ function refreshTools(blocked) {
   document.querySelectorAll('#setView button, #setView select, #setView input, #setFind input, #setFind button').forEach(e => { e.disabled = !!busy || e.dataset.off === '1'; });
   $('saveTop').disabled = !!busy || blocked || !topRows.length; $('topHint').textContent = busy || (topRows.length ? why || tr('Saved in the crate "Auto - Most played", whose content is replaced each time.') : '');
   document.querySelectorAll('#topView button, #topView select').forEach(e => { e.disabled = !!busy; });
-  $('saveSet').disabled = !!busy || blocked || !setRows.length || setAdding; $('setName').disabled = !!busy || !setRows.length;
+  $('saveSet').disabled = !!busy || blocked || !setRows.length || setAdding; $('rbSet').disabled = !!busy || !setRows.length || setAdding; $('setName').disabled = !!busy || !setRows.length;
   $('setHint').textContent = busy || (setRows.length ? why : '');
   document.querySelectorAll('#badView button, #badView input, #badView select').forEach(e => { e.disabled = !!busy; });
   $('exportRb').disabled = !!busy; $('rbHint').textContent = busy || '';
@@ -1464,6 +1466,12 @@ $('saveSet').onclick = async () => {
   tr('In Serato, click the # column to see the tracks in the order of the set.'), r => tr('Saved: {0}', r.last.replace('%%', ' > ')));
   alikeSets(true);
 };
+$('rbSet').onclick = async () => {
+  notice('');
+  const r = await scanMusic('rekordbox', tr('Writing the file for rekordbox'), { kind: 'set', name: $('setName').value, tracks: setRows.map(s => s.path) });
+  refresh();
+  if (r) exported(r, tr('Set exported: {0}', r.name), tr('The Rekordbox tab tells how to open this file in rekordbox.'));
+};
 
 // ---- Listen ----
 
@@ -2082,15 +2090,18 @@ $('exportRb').onclick = async () => {
   const kind = document.querySelector('[name=rbKind]:checked').value;
   const r = await scanMusic('rekordbox', tr('Writing the file for rekordbox'), { kind });
   refresh();
-  if (!r) return;
-  const n = r.result, lines = [tr('{0:playlist} and {1:track} exported.', n.playlists, n.tracks), tr('File: {0}', r.file)];
+  if (r) exported(r, tr('{0:playlist} and {1:track} exported.', r.result.playlists, r.result.tracks));
+};
+
+function exported(r, first, ...more) {
+  const n = r.result, lines = [first, tr('File: {0}', r.file)];
   if (n.cued) lines.push(tr('{0:cue point} and {1:loop}, in {2:track}.', n.cues, n.loops, n.cued));
   if (n.noBpm) lines.push(tr('{0:track} without a BPM: rekordbox finds it when you analyze them.', n.noBpm));
   if (n.missing) lines.push(tr('{0:track} left out: the file is no longer there.', n.missing));
   const b = el('button', '', tr('Show in folder'));
   b.type = 'button'; b.onclick = () => call('reveal-export').catch(err => notice('error', err.message));
-  notice('done', ...lines, b);
-};
+  notice('done', ...lines, ...more, b);
+}
 
 // ---- Restore ----
 

@@ -19,11 +19,11 @@ Presentation: [English](https://fgouteroux.github.io/riddim-crate/en.html), [fra
 | **Live now** | Follows the history of Serato and suggests tracks for the one that is playing. Drag a track by its handle to a deck, or click it to copy the title and show Serato. Can shrink to a small window that stays on top. |
 | **Most played** | The tracks you play the most, from the history of Serato, to listen to and save as a crate. |
 | **Find matches** | Tracks that go well after another: same riddim, close tempo, compatible key, and the quality you want. The tracks have a handle here too. |
-| **Build a set** | A whole set from one first track, with the other tracks that you want in it, to adjust and save as a crate. It tells when a saved set already has half of these tracks or more. |
+| **Build a set** | A whole set from one first track, with the other tracks that you want in it, to adjust and save as a crate, or export to rekordbox. It tells when a saved set already has half of these tracks or more. |
 | **Duplicates** | The same recording in several folders, even when the names or tags differ. |
 | **Problems** | Files that are unreadable, cut short, badly named, or without tags. An MP3 inside a WAV file can be repaired without loss. |
 | **Clean copy** | Copies the music to another drive without the duplicates, with the crates. |
-| **Rekordbox** | Playlists, BPM, keys, cue points and loops, in a file that rekordbox can import. |
+| **Rekordbox** | Playlists, BPM, keys, cue points and loops, in a file that rekordbox can import. A set exported from *Build a set* is added to this file; exporting the crates or a folder replaces it. |
 | **Serato backups** | Puts the crates and the history of Serato back as they were before a change. You can see what a backup holds and what changed since, make one at any time, or delete one. Music files are not part of it. |
 | **Log** | Everything that was removed or changed, with a search and filters. |
 | **Settings** | Language, first tab to open, choices to remember, and the skill for an AI. |
