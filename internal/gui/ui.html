@@ -223,7 +223,7 @@ progress { width: 260px; accent-color: var(--accent); }
     <div id="chosen" class="notice" hidden>
       <div class="row"><strong id="chosenName" class="grow"></strong><button id="back" type="button">Choose another track</button></div>
       <div class="row" style="margin-top:8px">
-        <label class="option">Tempo within <select id="gap"><option value="1">1 BPM</option><option value="2">2 BPM</option><option value="3" selected>3 BPM</option><option value="5">5 BPM</option></select></label>
+        <label class="option" title="Half and double count as the same tempo: 140 goes with 70, and shows as the same BPM. The gap applies around both.">Tempo within <select id="gap"><option value="1">1 BPM</option><option value="2">2 BPM</option><option value="3" selected>3 BPM</option><option value="5">5 BPM</option></select></label>
         <label class="option">Lyrics <select id="words"><option value="" selected>all</option><option value="clean">Clean only</option><option value="notraw">all but Raw / Dirty</option><option value="raw">Raw / Dirty only</option></select></label>
         <label class="option">Quality <select id="quality"><option value="0" selected>all</option><option value="160">at least 160 kbit/s</option><option value="192">at least 192 kbit/s</option><option value="256">at least 256 kbit/s</option><option value="320">320 kbit/s</option></select></label>
         <label class="option"><input id="goodKey" type="checkbox"> Compatible keys only</label>
@@ -240,7 +240,7 @@ progress { width: 260px; accent-color: var(--accent); }
       <div id="liveDecks" class="row" style="margin:4px 8px 12px"></div>
       <div class="row full" style="margin:0 8px">
         <button id="miniOn" type="button" title="RiddimCrate becomes a small window that stays above Serato">Small window</button>
-        <label class="option">Tempo within <select id="liveGap"><option value="1">1 BPM</option><option value="2">2 BPM</option><option value="3" selected>3 BPM</option><option value="5">5 BPM</option><option value="8">8 BPM</option></select></label>
+        <label class="option" title="Half and double count as the same tempo: 140 goes with 70, and shows as the same BPM. The gap applies around both.">Tempo within <select id="liveGap"><option value="1">1 BPM</option><option value="2">2 BPM</option><option value="3" selected>3 BPM</option><option value="5">5 BPM</option><option value="8">8 BPM</option></select></label>
         <label class="option">Lyrics <select id="liveWords"><option value="" selected>all</option><option value="clean">Clean only</option><option value="notraw">all but Raw / Dirty</option><option value="raw">Raw / Dirty only</option></select></label>
         <label class="option">Quality <select id="liveQuality"><option value="0" selected>all</option><option value="160">at least 160 kbit/s</option><option value="192">at least 192 kbit/s</option><option value="256">at least 256 kbit/s</option><option value="320">320 kbit/s</option></select></label>
         <label class="option"><input id="liveKey" type="checkbox"> Compatible keys only</label>

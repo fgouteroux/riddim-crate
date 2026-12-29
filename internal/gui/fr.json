@@ -161,6 +161,7 @@
     "Choose a music folder to see the crates it would create.": "Choisissez un dossier de musique pour voir les crates qu'il créerait.",
     "Choose another track": "Choisir un autre morceau",
     "Tempo within": "Écart de tempo",
+    "Half and double count as the same tempo: 140 goes with 70, and shows as the same BPM. The gap applies around both.": "La moitié et le double comptent comme le même tempo : 140 va avec 70, et s'affiche « même BPM ». L'écart s'applique autour des deux.",
     "Compatible keys only": "Tonalités compatibles seulement",
     "Same riddim only": "Même riddim seulement",
     "Length": "Durée",
