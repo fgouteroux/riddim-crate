@@ -8,6 +8,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -18,6 +19,10 @@ const darkR, darkG, darkB = 0x14, 0x15, 0x17
 
 // native is the window of the program, or 0 if the page is in a browser.
 var native atomic.Uintptr
+
+// InWindow tells whether the page is in the window of the program, and not in a
+// browser.
+func InWindow() bool { return native.Load() != 0 }
 
 // small tells whether MiniWindow made it small.
 var small atomic.Bool
@@ -33,14 +38,20 @@ const (
 	msgDPIChanged = 0x02E0
 	msgEnd        = 0x8000 // ours: close, from another thread
 	msgTellPlace  = 0x8001 // ours: tell the page where the small window is
+	msgLost       = 0x8002 // ours: WebView2 stopped
 )
 
 // nativeWindow is what the thread of the window knows. There is only one.
 type nativeWindow struct {
 	handle windows.HWND
+	create *windows.Proc
+	url    string
+	began  time.Time // last start of WebView2
 	web    *webView
 	err    error // why the page could not be shown
 }
+
+var duringMessage func() // for the tests
 
 var (
 	shown         *nativeWindow // only used by the thread of the window
@@ -93,6 +104,9 @@ func scaled(window windows.HWND, size int32) int32 {
 }
 
 func windowMessage(window windows.HWND, msg uint32, w, l uintptr) uintptr {
+	if duringMessage != nil {
+		duringMessage()
+	}
 	usual := func() uintptr {
 		r, _, _ := User32.NewProc("DefWindowProcW").Call(uintptr(window), uintptr(msg), w, l)
 		return r
@@ -138,6 +152,17 @@ func windowMessage(window windows.HWND, msg uint32, w, l uintptr) uintptr {
 		return 0
 	case msgTellPlace:
 		s.tellPlace()
+		return 0
+	case msgLost:
+		if s.web != nil {
+			s.web.close()
+			s.web = nil
+		}
+		if time.Since(s.began) < 10*time.Second { // it cannot run here
+			destroy(window)
+		} else {
+			s.start()
+		}
 		return 0
 	case msgClose, msgEnd:
 		destroy(window)
@@ -209,7 +234,7 @@ func openNative(url string) (*nativeWindow, error) {
 	if handle == 0 {
 		return nil, err
 	}
-	s := &nativeWindow{handle: windows.HWND(handle)}
+	s := &nativeWindow{handle: windows.HWND(handle), create: create, url: url}
 	shown = s
 	dark := int32(1)
 	const darkTitle = 20 // refused by the first versions of Windows 10
@@ -217,7 +242,14 @@ func openNative(url string) (*nativeWindow, error) {
 	s.place()
 	User32.NewProc("ShowWindow").Call(handle, windows.SW_SHOWNORMAL)
 	User32.NewProc("SetForegroundWindow").Call(handle)
-	if err := startWebView(create, s.handle, url, func(v *webView, err error) {
+	s.start()
+	return s, nil
+}
+
+// start shows the page in the window.
+func (s *nativeWindow) start() {
+	s.began = time.Now()
+	if err := startWebView(s.create, s.handle, s.url, func(v *webView, err error) {
 		if err != nil {
 			s.fail(err)
 			return
@@ -225,11 +257,10 @@ func openNative(url string) (*nativeWindow, error) {
 		s.web = v
 		v.fit(s.handle)
 		v.focus()
-	}, func() { post(s.handle, msgEnd) }); err != nil {
+	}, func() { post(s.handle, msgLost) }); err != nil {
 		s.fail(err)
 	}
-	User32.NewProc("SetTimer").Call(handle, 1, 30_000, 0)
-	return s, nil
+	User32.NewProc("SetTimer").Call(uintptr(s.handle), 1, 30_000, 0)
 }
 
 // place puts the window in the middle of its screen, no larger than it.
@@ -276,6 +307,8 @@ func Show(url string, _ func(french bool) []string, serve func(closed <-chan str
 			post(windows.HWND(w), msgEnd)
 		}
 	}()
+	// Each & is in the call itself, which keeps m at the same place: Go moves the
+	// variables of a function when it needs more or less room.
 	var m struct {
 		window  windows.HWND
 		message uint32
@@ -284,13 +317,12 @@ func Show(url string, _ func(french bool) []string, serve func(closed <-chan str
 		at      [2]int32
 		private uint32
 	}
-	message := uintptr(unsafe.Pointer(&m))
 	for {
-		if r, _, _ := User32.NewProc("GetMessageW").Call(message, 0, 0, 0); int32(r) <= 0 {
+		if r, _, _ := User32.NewProc("GetMessageW").Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0); int32(r) <= 0 {
 			break
 		}
-		User32.NewProc("TranslateMessage").Call(message)
-		User32.NewProc("DispatchMessageW").Call(message)
+		User32.NewProc("TranslateMessage").Call(uintptr(unsafe.Pointer(&m)))
+		User32.NewProc("DispatchMessageW").Call(uintptr(unsafe.Pointer(&m)))
 	}
 	native.Store(0)
 	small.Store(false)

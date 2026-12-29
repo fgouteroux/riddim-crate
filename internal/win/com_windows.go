@@ -12,6 +12,11 @@ type comObject struct {
 	methods *[64]uintptr
 }
 
+// call calls a method. What args point to must stay where it is until the end,
+// but Go can move the variables of a function: uintptrescapes keeps those that
+// are converted in the call itself, as LazyProc.Call does.
+//
+//go:uintptrescapes
 func (c *comObject) call(method int, args ...uintptr) error {
 	args = append([]uintptr{uintptr(unsafe.Pointer(c))}, args...)
 	hr, _, _ := syscall.SyscallN(c.methods[method], args...)

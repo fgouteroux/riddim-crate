@@ -66,6 +66,22 @@ func TestNativeWindow(t *testing.T) {
 	}
 	refused = func(id windows.GUID) { t.Log("refused:", id) }
 	defer func() { refused = nil }()
+	// Go moves the variables of the functions when it frees memory, as after a
+	// large analysis: the window must not notice.
+	stop := make(chan struct{})
+	defer close(stop)
+	go func() {
+		for {
+			select {
+			case <-stop:
+				return
+			case <-time.After(time.Millisecond):
+				runtime.GC()
+			}
+		}
+	}()
+	duringMessage = func() { deep(200) }
+	defer func() { duringMessage = nil }()
 	err := Show(srv.URL+"/", nil, func(closed <-chan struct{}) error {
 		width, err := wait("ready") // it also tried to leave the page
 		if err != nil {
@@ -116,6 +132,16 @@ func TestNativeWindow(t *testing.T) {
 	if err != nil {
 		t.Error(err)
 	}
+}
+
+// deep needs more room than a goroutine has at first, and gives it back.
+func deep(n int) byte {
+	var room [512]byte
+	room[n%len(room)] = byte(n)
+	if n > 0 {
+		room[0] += deep(n - 1)
+	}
+	return room[0] + room[n%len(room)]
 }
 
 // dragOut moves the mouse from the page to a window that takes files.

@@ -34,6 +34,10 @@ func CanDrag() bool { return native.Load() }
 
 var native atomic.Bool // the page is in the window of the program
 
+// InWindow tells whether the page is in the window of the program, and not in a
+// browser.
+func InWindow() bool { return native.Load() }
+
 // Show opens url in a window of the program while serve runs, and returns the
 // error of serve. The window is closed at the end of serve, and closed is closed
 // when the user closes the window: serve must then end by itself. menu gives its texts, in the

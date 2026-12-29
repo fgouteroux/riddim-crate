@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"sync"
 	"time"
 
@@ -139,13 +140,50 @@ func Serve(o job.Options) error {
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(ln) }()
 
+	if o.Out == "" {
+		defer keepCrash(g.settings)()
+	}
 	url := "http://" + g.host + "/?token=" + g.token
 	fmt.Println("Opening the window. If it does not appear, open this address:", url)
 	return win.Show(url, g.menu, func(closed <-chan struct{}) error { return g.wait(srv, failed, closed) })
 }
 
-// wait returns when the window is closed, or if the server fails. closed is nil
-// for a browser: there, the end of its connection tells it.
+// crashName is next to the preferences.
+const crashName = "riddimcrate-crash.txt"
+
+// keepCrash writes why the program stops by itself in a file: started with a
+// double-click, it has nowhere else to say it. The file is removed at a normal
+// end if it is empty.
+func keepCrash(settings string) (end func()) {
+	if settings == "" {
+		return func() {}
+	}
+	name := filepath.Join(filepath.Dir(settings), crashName)
+	mode := os.O_APPEND
+	if info, err := os.Stat(name); err == nil && info.Size() > 1<<20 {
+		mode = os.O_TRUNC
+	}
+	if os.MkdirAll(filepath.Dir(name), 0o755) != nil {
+		return func() {}
+	}
+	f, err := os.OpenFile(name, mode|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return func() {}
+	}
+	defer f.Close() // Go keeps its own copy
+	if debug.SetCrashOutput(f, debug.CrashOptions{}) != nil {
+		return func() {}
+	}
+	return func() {
+		debug.SetCrashOutput(nil, debug.CrashOptions{})
+		if info, err := os.Stat(name); err == nil && info.Size() == 0 {
+			os.Remove(name)
+		}
+	}
+}
+
+// wait returns when the window is closed, or if the server fails. closed tells it
+// for the window of the program. For a browser, the end of its connection does.
 func (g *gui) wait(srv *http.Server, failed <-chan error, closed <-chan struct{}) error {
 	tick := time.NewTicker(250 * time.Millisecond)
 	defer tick.Stop()
@@ -155,7 +193,7 @@ func (g *gui) wait(srv *http.Server, failed <-chan error, closed <-chan struct{}
 			return err
 		case <-closed:
 		case <-tick.C:
-			if !g.abandoned() {
+			if win.InWindow() || !g.abandoned() {
 				continue
 			}
 		}

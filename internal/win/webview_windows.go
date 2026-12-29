@@ -107,6 +107,10 @@ var webViewOptions = func() *struct{ methods *[11]uintptr } {
 	}}
 }()
 
+// eventToken receives the number of each event. It is not used, as they are never
+// removed.
+var eventToken int64
+
 // webView is the page in our window. It is only used by the thread of the window.
 type webView struct {
 	controller, view *comObject
@@ -225,8 +229,7 @@ func (v *webView) open(window windows.HWND, url string, lost func()) error {
 
 	// Only the page of the program is shown here.
 	home := url[:strings.LastIndex(url, "/")+1]
-	var token int64
-	at := uintptr(unsafe.Pointer(&token))
+	at := uintptr(unsafe.Pointer(&eventToken))
 	if err := v.view.call(viewOnNavigationStarting, newHandler("{9ADBE429-F36D-432B-9DDC-F8881FBD76E3}", func(_, args uintptr) {
 		var uri *uint16
 		if pointer(args).call(navigationURI, uintptr(unsafe.Pointer(&uri))) != nil {
