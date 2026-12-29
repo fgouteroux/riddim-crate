@@ -329,6 +329,7 @@
     "Import {0:crate}": "Importer {0:crate}",
     "Close Serato to import.": "Fermez Serato pour importer.",
     "Waiting for the state of Serato…": "En attente de l'état de Serato…",
+    "Waiting for Serato to be ready…": "En attente de Serato…",
     "Everything is already up to date.": "Tout est déjà à jour.",
     "Reading the folders…": "Lecture des dossiers…",
     "{0:crate} found elsewhere in Serato: not created again.": "{0:crate} trouvée{0?s} ailleurs dans Serato : non recréée{0?s}.",

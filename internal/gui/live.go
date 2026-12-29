@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -32,10 +33,26 @@ FROM history_entry
 WHERE session_id = (SELECT id FROM history_session WHERE ifnull(end_time, -1) <= 0 ORDER BY id DESC LIMIT 1)
 ORDER BY id DESC LIMIT 500`
 
+// readSerato runs a query on the main database of a folder. While Serato has not
+// opened it, it has no file of recent changes next to it, and a Mac can refuse to
+// read it because it cannot make one: it is then read as a file that nobody changes.
+func readSerato(dir string, mode uintptr, query string) ([][]string, error) {
+	file := filepath.Join(dir, "master.sqlite")
+	rows, err := win.QuerySQL(file, mode, query)
+	if err != nil && mode == win.SQLReadOnly {
+		if _, wal := os.Stat(file + "-wal"); errors.Is(wal, os.ErrNotExist) {
+			if again, err := win.QuerySQL(file, win.SQLFrozen, query); err == nil {
+				return again, nil
+			}
+		}
+	}
+	return rows, err
+}
+
 // readHistory returns the tracks of the evening, the last one first. A session
 // that was not closed, after a crash, is too old to be this one.
 func readHistory(database string, now time.Time) ([]playRow, error) {
-	rows, err := win.QuerySQL(filepath.Join(database, "master.sqlite"), win.SQLReadOnly, historyQuery)
+	rows, err := readSerato(database, win.SQLReadOnly, historyQuery)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read the history of Serato: %w", err)
 	}

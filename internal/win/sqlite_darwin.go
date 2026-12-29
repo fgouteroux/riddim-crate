@@ -13,11 +13,6 @@ import (
 	"time"
 )
 
-const (
-	SQLReadOnly = 1
-	SQLCreate   = 2 | 4 // read, write and create: only for tests
-)
-
 // QuerySQL runs one statement on a database, with the sqlite3 command of macOS,
 // which closes it at once, so that Serato is never kept waiting. Every value
 // comes as text, "" for a null.
@@ -28,8 +23,11 @@ func QuerySQL(file string, mode uintptr, query string) ([][]string, error) {
 	}
 	// without the settings of the user, which could change the answer
 	args := []string{"-init", "/dev/null", "-batch", "-bail", "-json", "-cmd", ".timeout 300"}
-	if mode == SQLReadOnly {
+	if mode == SQLReadOnly || mode == SQLFrozen {
 		args = append(args, "-readonly")
+	}
+	if mode == SQLFrozen {
+		file = frozen(file)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()

@@ -79,6 +79,11 @@ func TestMostPlayed(t *testing.T) {
 	if got, l := top(0, 9); got != "" || l.Rows == nil {
 		t.Error(got)
 	}
+	h.alone()
+	before = files()
+	if got, _ := top(30, 2); got != "B2 A2" {
+		t.Error("closed by Serato:", got)
+	}
 	if after := files(); after != before {
 		t.Errorf("files next to the database: %s, then %s", before, after)
 	}

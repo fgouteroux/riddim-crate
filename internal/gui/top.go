@@ -40,18 +40,20 @@ const playsQuery = `SELECT portable_id, artist, name, start_time FROM history_en
 WHERE played = 1 AND (ifnull(end_time, -1) <= 0 OR end_time - start_time >= 30) ORDER BY start_time`
 
 // plays reads the whole history. When Serato is closed, a copy is read:
-// opening its database could leave files next to it.
+// opening its database could leave files next to it. SQLite can write next to
+// the copy, which it needs on a Mac to read it.
 func (g *gui) plays() ([][]string, error) {
 	l, err := g.library()
 	if err != nil {
 		return nil, err
 	}
-	dir := l.Database
+	dir, mode := l.Database, uintptr(win.SQLReadOnly)
 	if g.checkClosed() == nil {
 		if dir, err = os.MkdirTemp("", "riddimcrate"); err != nil {
 			return nil, err
 		}
 		defer os.RemoveAll(dir)
+		mode = win.SQLReadWrite
 		for _, name := range []string{"master.sqlite", "master.sqlite-wal"} { // the second one is there after a crash
 			err := copyFile(filepath.Join(l.Database, name), filepath.Join(dir, name))
 			if err != nil && (name == "master.sqlite" || !errors.Is(err, os.ErrNotExist)) {
@@ -59,7 +61,7 @@ func (g *gui) plays() ([][]string, error) {
 			}
 		}
 	}
-	rows, err := win.QuerySQL(filepath.Join(dir, "master.sqlite"), win.SQLReadOnly, playsQuery)
+	rows, err := readSerato(dir, mode, playsQuery)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read the history of Serato: %w", err)
 	}

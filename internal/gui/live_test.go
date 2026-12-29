@@ -37,6 +37,18 @@ func (h history) run(query string) {
 	}
 }
 
+// alone leaves the database without the files of recent changes, as when Serato
+// has closed it. The SQLite of a Mac can keep them.
+func (h history) alone() {
+	h.t.Helper()
+	h.run(`PRAGMA wal_checkpoint(TRUNCATE)`)
+	for _, end := range []string{"-wal", "-shm"} {
+		if err := os.Remove(h.file + end); err != nil && !errors.Is(err, os.ErrNotExist) {
+			h.t.Fatal(err)
+		}
+	}
+}
+
 func (h history) play(id, session, deck int, at time.Time, file, artist, title string, bpm float64, key string) {
 	h.t.Helper()
 	q := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
@@ -68,6 +80,10 @@ func TestHistory(t *testing.T) {
 	}
 	if rows, _ := readHistory(dir, now.Add(13*time.Hour)); len(rows) != 0 {
 		t.Error("a session left open by a crash is shown")
+	}
+	h.alone()
+	if rows, err := readHistory(dir, now); err != nil || len(rows) != 3 {
+		t.Error("closed by Serato:", rows, err)
 	}
 	// nothing can be written, and nothing is created
 	if _, err := win.QuerySQL(h.file, win.SQLReadOnly, `DELETE FROM history_entry`); err == nil {

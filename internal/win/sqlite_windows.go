@@ -23,9 +23,6 @@ var (
 )
 
 const (
-	SQLReadOnly = 1
-	SQLCreate   = 2 | 4 // read, write and create: only for tests
-
 	sqlRow = 100
 	sqlEnd = 101
 )
@@ -35,6 +32,9 @@ const (
 func QuerySQL(file string, mode uintptr, query string) ([][]string, error) {
 	if err := sqliteDLL.Load(); err != nil {
 		return nil, err
+	}
+	if mode == SQLFrozen {
+		file = frozen(file)
 	}
 	name, err := windows.BytePtrFromString(file)
 	if err != nil {

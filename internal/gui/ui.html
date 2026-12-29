@@ -1218,6 +1218,11 @@ $('saveTop').onclick = () => save('save-auto', { kind: 'top', ...topChoice() }, 
 // listened to here: the sound could go to the speakers.
 let liveRows = [], liveFrom = null, livePinned = 0, liveFound = [], liveAsk = 0, liveState = '', liveBusy = false, liveError = '';
 
+// While Serato starts or stops, its history cannot be read for a few seconds:
+// that is no error, unless it lasts.
+const LIVE_WAIT = 20000;
+let liveFailed = 0, nextFailed = 0; // since when
+
 // followLive reads the history once, and draws what is new.
 async function followLive() {
   if (tab !== 'live' || !music || busy || liveBusy || serato !== 'open') return;
@@ -1226,6 +1231,7 @@ async function followLive() {
   try {
     const r = await call('live', { source: folderNow() });
     if (from !== music) return;
+    liveFailed = 0;
     const state = JSON.stringify(r.rows), was = liveRows[0]?.id;
     if (state === liveState && !liveError) return;
     liveState = state; liveRows = r.rows; liveError = '';
@@ -1235,7 +1241,11 @@ async function followLive() {
     if (other) { liveFound = null; nextLive(); }
     if (tab === 'live') drawLive();
   } catch (err) {
-    if (serato === 'open' && tab === 'live') { liveError = err.message; drawLive(); }
+    if (serato !== 'open' || tab !== 'live') return;
+    liveFailed ||= Date.now();
+    if (Date.now() - liveFailed > LIVE_WAIT) liveError = err.message;
+    else if (!liveRows.length) liveError = tr('Waiting for Serato to be ready…');
+    drawLive();
   } finally { liveBusy = false; }
 }
 setInterval(followLive, 1000);
@@ -1247,9 +1257,15 @@ async function nextLive() {
     const r = await call('live-next', { source: folderNow(), track: liveFrom.path, gap: +$('liveGap').value, goodKey: $('liveKey').checked,
       words: $('liveWords').value, quality: +$('liveQuality').value, without: liveVersions.get() });
     if (mine !== liveAsk) return;
-    liveFound = r.rows;
+    if (nextFailed) notice('');
+    liveFound = r.rows; nextFailed = 0;
     if (tab === 'live') { drawLive(); document.querySelector('main').scrollTop = 0; }
-  } catch (err) { if (mine === liveAsk && tab === 'live') notice('error', err.message); }
+  } catch (err) {
+    if (mine !== liveAsk || serato !== 'open') return;
+    nextFailed ||= Date.now();
+    if (Date.now() - nextFailed <= LIVE_WAIT) setTimeout(() => { if (mine === liveAsk && serato === 'open') nextLive(); }, 1000);
+    else if (tab === 'live') notice('error', err.message);
+  }
 }
 
 function drawLive() {
@@ -2464,6 +2480,9 @@ events.onerror = () => setSerato('lost');
 function setSerato(state) {
   if (state === serato) return;
   serato = state; seratoSeen = true; paintSerato();
+  if (tab === 'live' && nextFailed) notice('');
+  liveFailed = nextFailed = 0; liveError = '';
+  if (state === 'closed') { liveRows = []; liveFrom = null; livePinned = 0; liveState = ''; liveAsk++; } // the evening is over
   if (tab === 'live') { drawLive(); followLive(); }
   refresh();
 }
