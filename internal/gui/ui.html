@@ -172,7 +172,7 @@ progress { width: 260px; accent-color: var(--accent); }
     <span>Mix</span>
     <button type="button" data-tab="live" aria-pressed="false">Live now</button>
     <button type="button" data-tab="top" aria-pressed="false">Most played</button>
-    <button type="button" data-tab="past" aria-pressed="false">Past evenings</button>
+    <button type="button" data-tab="past" aria-pressed="false">Past events</button>
     <button type="button" data-tab="match" aria-pressed="false">Find matches</button>
     <button type="button" data-tab="set" aria-pressed="false">Build a set</button>
     <span>Clean up</span>
@@ -283,7 +283,7 @@ progress { width: 260px; accent-color: var(--accent); }
     <ul id="topList" class="list"></ul>
   </section>
   <section id="pastView" data-view="past" hidden>
-    <div class="row"><select id="pastWhich" aria-label="Evening" style="max-width:100%"></select></div>
+    <div class="row"><select id="pastWhich" aria-label="Event" style="max-width:100%"></select></div>
     <p id="pastNote" class="muted" style="margin-top:6px" hidden></p>
     <ul id="pastList" class="list"></ul>
   </section>
@@ -1228,7 +1228,7 @@ function topLine(s) {
 $('topDays').onchange = $('topLeast').onchange = () => { notice(''); loadTop(); };
 $('saveTop').onclick = () => save('save-auto', { kind: 'top', ...topChoice() }, '', r => tr('Saved: {0}', r.last));
 
-// ---- Past evenings ----
+// ---- Past events ----
 
 // The evenings of the history of Serato, to save one again as a set.
 let pastRows = [], pastOut = new Set(), pastFor = '', pastAsk = 0; // pastOut: places in the list of the tracks left out
@@ -1270,7 +1270,7 @@ async function openPast(mine) {
     stopListening();
     pastFor = now; pastRows = rows; pastOut = new Set();
     rows.forEach((s, i) => { if (!s.here || s.seconds >= 0 && s.seconds < TRIED) pastOut.add(i); });
-    $('pastName').value = tr('Evening of {0}', new Date(evening.start * 1000).toLocaleDateString('sv'));
+    $('pastName').value = tr('Event of {0}', new Date(evening.start * 1000).toLocaleDateString('sv'));
   }
   drawPast();
 }
