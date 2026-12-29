@@ -41,7 +41,7 @@ A *riddim* is the instrumental of a reggae or dancehall song. Many artists recor
 ## Use
 
 - **Windows**: [download RiddimCrate.exe](https://github.com/fgouteroux/riddim-crate/releases/latest/download/RiddimCrate.exe) (64-bit Windows 10 or 11).
-- **Mac**: [download RiddimCrate-0.0.9-mac.zip](https://github.com/fgouteroux/riddim-crate/releases/download/v0.0.9-mac/RiddimCrate-0.0.9-mac.zip) (macOS 13 or later), then see [On a Mac](#on-a-mac).
+- **Mac**: [download RiddimCrate-mac.zip](https://github.com/fgouteroux/riddim-crate/releases/latest/download/RiddimCrate-mac.zip) (macOS 13 or later), then see [On a Mac](#on-a-mac).
 
 ### On Windows
 
@@ -67,9 +67,9 @@ The settings and the log are in `%APPDATA%\RiddimCrate`.
 
 ### On a Mac
 
-It does the same as on Windows, and needs macOS 13 or later. The [same download](https://github.com/fgouteroux/riddim-crate/releases/download/v0.0.9-mac/RiddimCrate-0.0.9-mac.zip) is for Intel and Apple chips, but **it was never run on an Apple chip yet** (M1 and later): [tell us](https://github.com/fgouteroux/riddim-crate/issues) if you try it.
+It does the same as on Windows, and needs macOS 13 or later. The [same download](https://github.com/fgouteroux/riddim-crate/releases/latest/download/RiddimCrate-mac.zip) is for Intel and Apple chips, but **it was never run on an Apple chip yet** (M1 and later): [tell us](https://github.com/fgouteroux/riddim-crate/issues) if you try it.
 
-1. Open `RiddimCrate-0.0.9-mac.zip`, and move `RiddimCrate.app` to the Applications folder.
+1. Open `RiddimCrate-mac.zip`, and move `RiddimCrate.app` to the Applications folder.
 2. Double-click it. It is not signed with an account of Apple, so macOS refuses the first time.
 3. Open *System Settings*, then *Privacy & Security*. At the bottom, next to the message about RiddimCrate, click *Open Anyway*, and confirm. [Apple explains it](https://support.apple.com/guide/mac-help/mh40616/mac).
 4. macOS may ask to let RiddimCrate read a disk or a folder: allow it for those that hold your music. It can ask again after an update.
