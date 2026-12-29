@@ -205,8 +205,23 @@ func TestGUIRekordboxSet(t *testing.T) {
 		t.Errorf("%+v", n)
 	}
 
-	// what is refused leaves the file as it is
 	file := filepath.Join(out, rekordboxName)
+	// a track without a BPM or a key goes too, and nothing false is said of it
+	bare := filepath.Join(root, "bare.mp3")
+	fixture.WriteTrack(t, bare, "bare", "", "")
+	_, f = export(set("Bare", a, disk.Track(disk.Of(root), bare)))
+	sets := f.Playlists.Root.Nodes[0].Nodes
+	if got := titles(f, sets[len(sets)-1]); got != "a bare" {
+		t.Error(got)
+	}
+	data, _ := os.ReadFile(file)
+	for _, line := range strings.Split(string(data), "\n") {
+		if strings.Contains(line, `Name="bare"`) && (strings.Contains(line, "AverageBpm") || strings.Contains(line, "Tonality")) {
+			t.Error(line)
+		}
+	}
+
+	// what is refused leaves the file as it is
 	before, _ := os.ReadFile(file)
 	for _, bad := range []request{set("x"), set(" ", a), set("x", "nowhere.mp3")} {
 		bad.Source = root
