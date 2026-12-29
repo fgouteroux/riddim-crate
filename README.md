@@ -109,6 +109,7 @@ This part is optional, and it is not offline: what you ask, and the titles, arti
 
 ## Limits
 
+- It was tested with Serato DJ Pro 4, and not with Serato DJ Pro 5 yet.
 - It never loads or starts a track by itself: you drop the track on the deck.
 - It does not compute BPMs or keys. It uses those that Serato, or another program, wrote in the files. For suggestions, only the BPMs and keys of MP3s are read: a track in another format is suggested only when it is on the same riddim.
 - It only suggests tracks of the music folder that you chose, with its subfolders, and not the rest of your Serato library.
