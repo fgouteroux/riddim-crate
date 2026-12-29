@@ -16,6 +16,24 @@ type detailRow struct {
 	Kbps    int     `json:"kbps"`
 }
 
+// lengthOf returns the length of a track in seconds, and its mean bitrate in
+// kbit/s. Both are 0 if they are unknown.
+func lengthOf(x *music.Index, t *music.Track) (float64, int) {
+	ext := strings.ToLower(path.Ext(t.Path))
+	if ext != ".mp3" && ext != ".m4a" {
+		return 0, 0
+	}
+	f, err := os.Open(x.File(t.Path))
+	if err != nil {
+		return 0, 0
+	}
+	defer f.Close()
+	if ext == ".mp3" {
+		return music.SoundLength(f, t.Audio)
+	}
+	return music.M4aLength(f, t.Size)
+}
+
 // copyDetails returns the length and the quality of some tracks.
 func (g *gui) copyDetails(req request) (any, error) {
 	g.work.Lock()
@@ -32,17 +50,7 @@ func (g *gui) copyDetails(req request) (any, error) {
 			return nil, errors.New("track not found")
 		}
 		row := detailRow{Path: p}
-		ext := strings.ToLower(path.Ext(p))
-		if ext == ".mp3" || ext == ".m4a" {
-			if f, err := os.Open(x.File(p)); err == nil {
-				if ext == ".mp3" {
-					row.Seconds, row.Kbps = music.SoundLength(f, t.Audio)
-				} else {
-					row.Seconds, row.Kbps = music.M4aLength(f, t.Size)
-				}
-				f.Close()
-			}
-		}
+		row.Seconds, row.Kbps = lengthOf(x, t)
 		rows = append(rows, row)
 	}
 	return map[string]any{"rows": rows}, nil

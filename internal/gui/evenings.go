@@ -21,7 +21,8 @@ type eveningRow struct {
 type playedRow struct {
 	trackRow
 	Start   int64 `json:"start"`   // Unix time
-	Seconds int64 `json:"seconds"` // on the deck, -1 if Serato wrote no end
+	Seconds int64 `json:"seconds"` // on the deck, played or not; -1 if Serato wrote no end
+	Length  int64 `json:"length"`  // of the file, in seconds, 0 if it is unknown
 	Here    bool  `json:"here"`    // in the music folder
 }
 
@@ -67,7 +68,10 @@ WHERE session_id = ` + strconv.FormatInt(req.Evening, 10) + ` AND played = 1 ORD
 	for _, r := range rows {
 		t := find(r[0], r[1], r[2])
 		p := playedRow{Here: t != nil, Seconds: -1}
-		if t == nil {
+		if t != nil {
+			seconds, _ := lengthOf(x, t)
+			p.Length = int64(seconds + 0.5)
+		} else {
 			t = &music.Track{Path: r[0]}
 			t.Artist, t.Title, t.Key = r[1], r[2], music.Camelot(r[5])
 			t.BPM, _ = strconv.ParseFloat(r[4], 64)

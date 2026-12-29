@@ -35,7 +35,8 @@ type topList struct {
 	Missing int      `json:"missing"` // songs that are not in the music folder
 }
 
-// A track that was only tried, for less than 30 seconds, was not played.
+// A track that was only tried, for less than 30 seconds, was not played. Serato
+// only gives the time on the deck, which can be longer than the time played.
 const wasPlayed = `played = 1 AND (ifnull(end_time, -1) <= 0 OR end_time - start_time >= 30)`
 
 const playsQuery = `SELECT portable_id, artist, name, start_time FROM history_entry WHERE ` + wasPlayed + ` ORDER BY start_time`
